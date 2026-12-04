@@ -4,6 +4,27 @@ A Swiss pharmacy-counter assistant: answers vaccination questions with sources, 
 
 Plan, decisions and the decision flow: [Miro board](https://miro.com/app/board/uXjVEG5K2kA=/). Shared data contract: [FORMATS.md](FORMATS.md). Case text: [CASE_BRIEF_ORIGINAL.txt](CASE_BRIEF_ORIGINAL.txt).
 
+## Start here
+
+Everyone first: do the setup below, read [FORMATS.md](FORMATS.md) and the three flowcharts on Miro, then tick your name on the sign-off card.
+
+**Jan (rules and sources).** You own `src/engine/`, `rules/` and both scripts.
+1. Write the per-vaccine rule files in `rules/vaccines/` (all 8), starting with FSME and dT/dTpa.
+2. Make `evaluate()` in `src/engine/index.ts` follow the decision flow: age → doctor needed → due? → pharmacy permission → insurance → same visit.
+3. Every rule step cites a source id. Add missing quotes in `scripts/build_sources.py` and rerun it. Never edit `rules/*.json` that a script generates.
+4. First goal: B1 end to end for FSME and dT/dTpa, with "Show calculation" and sources.
+5. Checkpoint: if FSME and dT are not done by the first-slice time, say so and Maxi or Nils take COVID and RSV using your template.
+
+**Maxi (booklet reader and tests).** You own `src/reader/` and `tests/`.
+1. Pick the reading method (on-device first, see Miro card 2) behind `readBooklet()`.
+2. Write the expected outputs for B1–B5 in `tests/booklets/` and about 10 counter cases in `tests/counter/`.
+3. First goal: B1 photos → entries with confidence, unclear rows flagged for review.
+
+**Nils (frontend and language).** You own the UI in `src/` and `src/i18n/`.
+1. Counter screen: input form, answer at a glance (status · may give · insurance), details one click away.
+2. Confirmation screen for booklet entries, and the patient view (plain language, no brands).
+3. Every text as a key in both `de.json` and `fr.json`. First goal: show a verdict from the engine in DE and FR.
+
 ## Setup
 
 1. Install Node.js 20 or newer.
