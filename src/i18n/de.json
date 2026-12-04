@@ -1,0 +1,10 @@
+{
+  "app.title": "Impf-Navigator",
+  "app.new_patient": "Neue Person",
+  "app.today": "Stichtag: {date}",
+  "app.placeholder": "Platzhalter. Hier entstehen Theke, Impfausweis-Leser und Patienteninfo.",
+  "status.up_to_date": "Aktuell",
+  "status.booster_due": "Auffrischimpfung fällig",
+  "status.catch_up_needed": "Nachholimpfung nötig",
+  "status.information_missing": "Angaben fehlen"
+}

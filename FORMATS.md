@@ -1,0 +1,200 @@
+# Entry and verdict formats (draft v0.2)
+
+The shared contract between the booklet reader (Person 2), the rules engine (Person 1) and the frontend (Person 3). Agree on this first, then work in parallel. Field names are English. Every text shown to users is a dictionary key with parameters, so DE and FR give the same result.
+
+"Today" is a setting, default `2026-12-05` (README). Insurance (OKP) rules from the KLV are dated `2027-01-01` and are reported separately.
+
+v0.2 changes after the GPT and Gemini reviews: separate answers for recommendation, pharmacy permission and insurance; pharmacy canton separate from the patient's address; finer vaccine types; stamp and self-reported flags; calculation steps as dictionary keys; structured "I don't know"; patient explainer fields; B1 example age corrected (34).
+
+## 1. Entry: one vaccination line
+
+Produced by the booklet reader or by manual entry. The rules engine only accepts entries the pharmacist has confirmed.
+
+```json
+{
+  "entry_id": "B1-p4-r1",
+  "vaccine": "tbe",
+  "product_raw": "FSME-Immun 0,5 ml",
+  "page_heading_raw": "Frühsommer-Meningoenzephalitis (FSME)",
+  "date_raw": "3.4.15",
+  "date": "2015-04-03",
+  "date_precision": "day",
+  "dose_label": null,
+  "lot": "VR2Q41",
+  "has_stamp": true,
+  "self_reported": false,
+  "source": { "kind": "booklet", "file": "B1_Meier_p3-4.jpg", "page": 4, "row": 1 },
+  "confidence": "medium",
+  "issues": ["short date format, read as D.M.YY"],
+  "confirmed_by_pharmacist": false
+}
+```
+
+| Field | Values | Notes |
+|---|---|---|
+| `vaccine` | `influenza`, `covid_19`, `tbe`, `herpes_zoster`, `tetanus`, `dt`, `dt_ipv`, `dtpa`, `dtpa_ipv`, `pneumo_pcv`, `pneumo_ppv23`, `men_acwy`, `men_b`, `rsv`, `other`, `unknown` | Classified from the product text, **not** the page heading: B2's flu page contains a COVID entry (Spikevax), and "Andere Impfungen" pages mix vaccines |
+| `page_heading_raw` | text | A hint only |
+| `date` / `date_precision` | ISO date or `null` / `day`, `month`, `year` | `1977` → `year`. Never guess the missing parts |
+| `has_stamp` | bool | No stamp or signature → shown to the pharmacist |
+| `self_reported` | bool | "lt. Pat" (laut Patient), "recopié" (copied) → shown to the pharmacist |
+| `confidence` | `high`, `medium`, `low` | `low` or any `issues` → confirmation screen |
+
+### Booklet page 1
+
+Only what the rules need. Name and street are not extracted.
+
+```json
+{
+  "birth_date": "1992-03-14",
+  "postcode": "8003",
+  "allergies_raw": null,
+  "remarks_raw": null
+}
+```
+
+`allergies_raw` / `remarks_raw` are shown to the pharmacist as-is and never interpreted (B3 has "Penicillin?").
+
+## 2. Counter input
+
+```json
+{
+  "pharmacy_canton": "ZH",
+  "language": "de",
+  "age": 34,
+  "conditions": {
+    "pregnant": false,
+    "immunodeficient": false,
+    "risk_conditions": [],
+    "contraindication_or_allergy_noted": null,
+    "post_exposure": false
+  },
+  "history_known": true,
+  "entries": ["B1-p2-r1", "B1-p4-r1"],
+  "question": { "vaccines": ["tbe", "dtpa"] }
+}
+```
+
+- `pharmacy_canton` is where the pharmacy is. It decides the permission and is **not** taken from the patient's postcode.
+- Unknown facts are `null`, never `false`. When a `null` changes the answer, the engine returns a follow-up question instead of a verdict.
+- The structured form is the main input. Free-text parsing is optional and comes later.
+
+## 3. Verdict: one per vaccine
+
+Three separate answers, each with its own sources.
+
+```json
+{
+  "vaccine": "tbe",
+  "result": "answer",
+  "recommendation": {
+    "status": "booster_due",
+    "reason": { "key": "tbe.booster_due", "params": { "due_since": "2026-01-19" } },
+    "calculation": [
+      { "key": "calc.tbe.basic_series_complete", "params": { "doses": ["2015-04-03", "2015-05-08", "2016-01-19"] }, "source": "src-impfplan-tbe" },
+      { "key": "calc.add_years", "params": { "from": "2016-01-19", "years": 10, "result": "2026-01-19" }, "source": "src-impfplan-tbe" },
+      { "key": "calc.compare_today", "params": { "date": "2026-01-19", "today": "2026-12-05" }, "source": null }
+    ],
+    "sources": ["src-impfplan-tbe"]
+  },
+  "pharmacy": {
+    "canton": "ZH",
+    "permission": "allowed",
+    "min_age": 16,
+    "conditions_key": "canton.zh.general",
+    "sources": ["src-ct-zh-tbe"]
+  },
+  "insurance": {
+    "as_of": "2027-01-01",
+    "covered": "yes",
+    "sources": ["src-klv-tbe"]
+  },
+  "doctor_needed": { "value": false, "reasons": [] },
+  "needs_review": [],
+  "rules_version": "2026-12-02"
+}
+```
+
+| Field | Values |
+|---|---|
+| `result` | `answer`, `follow_up_question`, `unknown` |
+| `recommendation.status` | **Only the 4 brief statuses:** `up_to_date`, `booster_due`, `catch_up_needed`, `information_missing`. `up_to_date` also covers "not recommended for this person (yet)", and the `reason` says which (e.g. `zoster.not_yet_recommended`, from age 65). `information_missing` is used only when there is no record at all. One unclear entry goes to `needs_review` instead |
+| `pharmacy.permission` | `allowed`, `follow_up_only`, `not_in_cantonal_list`, `not_confirmed` (e.g. dT where only dTpa is listed) |
+| `insurance.covered` | `yes`, `no`, `medical_order_needed`, `unknown`. Example: RSV for non-pregnant adults is not reimbursed |
+| `doctor_needed` | From National_2027: pregnancy, immunodeficiency, unknown status without a record, live vaccines, post-exposure, etc. |
+| `needs_review` | Entry IDs to confirm. Kept separate from `status` |
+| `calculation` | Required for at least two vaccines (start with TBE and dT/dTpa). Dictionary keys with parameters, so DE and FR match |
+
+When `result` is `unknown`:
+
+```json
+{ "result": "unknown", "where_to_check": { "key": "check.cantonal_text", "url": "https://..." } }
+```
+
+When `result` is `follow_up_question`:
+
+```json
+{ "result": "follow_up_question", "question": { "key": "ask.pregnant", "field": "conditions.pregnant" } }
+```
+
+### Same visit: several vaccines together
+
+Returned once per visit when the question names more than one vaccine (deck slide 10: "Allowed together?").
+
+```json
+{
+  "vaccines": ["influenza", "herpes_zoster"],
+  "same_visit": "allowed",
+  "reason": { "key": "coadmin.inactivated_any_interval" },
+  "sources": ["src-impfplan-coadmin"]
+}
+```
+
+`same_visit` is `allowed`, `interval_needed` (two live vaccines: same day or at least 4 weeks apart) or `unknown`. All 8 case vaccines are non-live, so the normal answer is `allowed`. Source: Impfplan 2026, chapter 5a, PDF page 43: "Die gleichzeitige Verabreichung verschiedener Impfstoffe in einem bestimmten Alter ist aus immunologischer Sicht ohne signifikante Erhöhung der Nebenwirkungsrate möglich." and "Bei inaktivierten Impfstoffen oder sequentieller Gabe von inaktivierten und Lebendimpfstoffen ist ein solcher Abstand nicht nötig". The page is set in two columns, so check the exact wording of the herpes zoster sentence in the PDF before quoting it.
+
+## 4. Source
+
+```json
+{
+  "id": "src-impfplan-tbe",
+  "document": "Schweizerischer Impfplan 2026",
+  "publisher": "BAG / EKIF",
+  "version": "Stand Februar 2026",
+  "date": "2026-02",
+  "file": "BAG_Schweizerischer_Impfplan_2026_DE.pdf",
+  "locator": { "pdf_page": 22 },
+  "quote": "Eine Auffrischimpfung wird alle 10 Jahre empfohlen.",
+  "url": "https://www.bag.admin.ch/de/schweizerischer-impfplan"
+}
+```
+
+- `locator` is `pdf_page` for PDFs, or `{ "sheet": "Rules", "row": 101 }` for the cantonal table.
+- Quotes are copied exactly, never paraphrased.
+
+## 5. Patient explainer: one per vaccine
+
+```json
+{
+  "vaccine": "tbe",
+  "protects_against_key": "explain.tbe.protects",
+  "why_recommended_key": "explain.tbe.why",
+  "side_effects_key": "explain.tbe.side_effects",
+  "sources": ["src-infovac-tbe"]
+}
+```
+
+Plain language and neutral: no brand names, no diagnosis.
+
+## Open points
+
+- The B1 TBE reading above is a draft by Claude. Person 2 checks it against the photo, especially `3.4.15` and the handwritten 19.1.16 entry with no label or lot.
+- Mentor questions: does a dTpa permission cover dT? Is a hosted open vision model acceptable for fictional images, given that slide 11 says "nothing leaves the device"?
+- Script the cantonal table (xlsx) into JSON rather than copying it by hand.
+
+## Checked in the PDFs (2026-12-05)
+
+- **dT interval** (Impfplan p.15, 1.5a): "Wenn eine Impfdosis vor dem Alter von 65 Jahren verabreicht wurde, gilt ein Intervall von 20 Jahren bis zur nächsten Auffrischimpfung." There is no cap at 65.
+- **Incomplete dT series** (Impfplan p.21, 2.3 and Table 4): "Bei einer unterbrochenen Impfserie muss nicht wieder von vorne begonnen werden." Table 4 gives the dose plan by age, doses received and interval. Unknown status: 1× dT-IPV, then serology.
+- **No dT vaccine available** (Impfplan p.21): "mangels eines dT-Impfstoffs auf dT-IPV bzw. dTpa (-IPV)-Impfstoffe ausweichen". In practice the booster is often dTpa, which the cantonal table does list.
+- **Same visit** (Impfplan p.43, 5a): the herpes zoster sentence really says "mit anderen inaktivierten Lebendimpfstoffen" (likely a typo in the source). Quote it exactly, but base the rule on the general sentence.
+- **Insurance** (KLV reference document 2027, ch. 2): no cover for occupational or travel indications, and the vaccine must be on the Spezialitätenliste. RSV (4.20, p.21): "Keine Kostenübernahme der RSV-Impfung für erwachsene Personen unabhängig vom Alter und von Risikofaktoren ausser für schwangere Personen in der 32 0/7–36 0/7 Schwangerschaftswoche". Pregnancy itself means a doctor is needed (National_2027).
+- **Insurance follow-up question:** "Is this for work or travel?" A yes means not covered by OKP.

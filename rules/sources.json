@@ -1,0 +1,262 @@
+[
+  {
+    "id": "src-impfplan-tbe-area",
+    "document": "Schweizerischer Impfplan 2026",
+    "publisher": "BAG / EKIF",
+    "version": "Stand Februar 2026",
+    "date": "2026-02",
+    "file": "BAG_Schweizerischer_Impfplan_2026_DE.pdf",
+    "locator": {
+      "pdf_page": 22
+    },
+    "quote": "Die ganze Schweiz, mit Ausnahme des Kantons Tessin, gilt als FSME-Risikogebiet",
+    "url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf"
+  },
+  {
+    "id": "src-impfplan-tbe-who",
+    "document": "Schweizerischer Impfplan 2026",
+    "publisher": "BAG / EKIF",
+    "version": "Stand Februar 2026",
+    "date": "2026-02",
+    "file": "BAG_Schweizerischer_Impfplan_2026_DE.pdf",
+    "locator": {
+      "pdf_page": 22
+    },
+    "quote": "Die Impfung wird allen Erwachsenen und Kindern im Allgemeinen neu bereits ab 3 Jahren empfohlen (vor 2024 ab 6 Jahren), die in einem Risikogebiet wohnen oder sich dort zeitweise aufhalten",
+    "url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf"
+  },
+  {
+    "id": "src-impfplan-tbe-schedule",
+    "document": "Schweizerischer Impfplan 2026",
+    "publisher": "BAG / EKIF",
+    "version": "Stand Februar 2026",
+    "date": "2026-02",
+    "file": "BAG_Schweizerischer_Impfplan_2026_DE.pdf",
+    "locator": {
+      "pdf_page": 22
+    },
+    "quote": "3 Dosen zu den Zeitpunkten 0, 1 und 6 – 12 Monate (Intervall zwischen 2. und 3. Dosis gemäss Zulassung für den verwendeten Impfstoff).",
+    "url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf"
+  },
+  {
+    "id": "src-impfplan-tbe-booster",
+    "document": "Schweizerischer Impfplan 2026",
+    "publisher": "BAG / EKIF",
+    "version": "Stand Februar 2026",
+    "date": "2026-02",
+    "file": "BAG_Schweizerischer_Impfplan_2026_DE.pdf",
+    "locator": {
+      "pdf_page": 22
+    },
+    "quote": "Eine Auffrischimpfung wird alle 10 Jahre empfohlen.",
+    "url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf"
+  },
+  {
+    "id": "src-impfplan-dt-adult",
+    "document": "Schweizerischer Impfplan 2026",
+    "publisher": "BAG / EKIF",
+    "version": "Stand Februar 2026",
+    "date": "2026-02",
+    "file": "BAG_Schweizerischer_Impfplan_2026_DE.pdf",
+    "locator": {
+      "pdf_page": 14
+    },
+    "quote": "Personen im Alter von 16 – 64 Jahren mit vollständiger Grundimmunisierung wird eine Auffrischimpfung gegen Diphtherie, Tetanus und Pertussis im Alter von 25 Jahren mit einem dTpa -Kombinationsimpfstoff empfohlen",
+    "url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf"
+  },
+  {
+    "id": "src-impfplan-dt-45-65",
+    "document": "Schweizerischer Impfplan 2026",
+    "publisher": "BAG / EKIF",
+    "version": "Stand Februar 2026",
+    "date": "2026-02",
+    "file": "BAG_Schweizerischer_Impfplan_2026_DE.pdf",
+    "locator": {
+      "pdf_page": 14
+    },
+    "quote": "Weitere Auffrischimpfungen gegen Diphtherie und Tetanus sollen im Alter von 45 und 65 Jahren erfolgen",
+    "url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf"
+  },
+  {
+    "id": "src-impfplan-dt-interval",
+    "document": "Schweizerischer Impfplan 2026",
+    "publisher": "BAG / EKIF",
+    "version": "Stand Februar 2026",
+    "date": "2026-02",
+    "file": "BAG_Schweizerischer_Impfplan_2026_DE.pdf",
+    "locator": {
+      "pdf_page": 14
+    },
+    "quote": "Dabei bestimmt das Alter bei Verabreichung einer Auffrischimpfung das Intervall zur nächsten Impfung: wurde eine dT-Impfdosis im Alter von 16– 24 Jahren verabreicht, so wird die nächste Auffrischimpfung 10 Jahre später empfohlen respektive 20 Jahre später, wenn die Impfung im Alter von 25– 64 Jahre erfolgte.",
+    "url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf"
+  },
+  {
+    "id": "src-impfplan-dt-65",
+    "document": "Schweizerischer Impfplan 2026",
+    "publisher": "BAG / EKIF",
+    "version": "Stand Februar 2026",
+    "date": "2026-02",
+    "file": "BAG_Schweizerischer_Impfplan_2026_DE.pdf",
+    "locator": {
+      "pdf_page": 15
+    },
+    "quote": "Wenn eine Impfdosis vor dem Alter von 65 Jahren verabreicht wurde, gilt ein Intervall von 20 Jahren bis zur nächsten Auffrischimpfung.",
+    "url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf"
+  },
+  {
+    "id": "src-impfplan-dt-65-interval",
+    "document": "Schweizerischer Impfplan 2026",
+    "publisher": "BAG / EKIF",
+    "version": "Stand Februar 2026",
+    "date": "2026-02",
+    "file": "BAG_Schweizerischer_Impfplan_2026_DE.pdf",
+    "locator": {
+      "pdf_page": 15
+    },
+    "quote": "wird eine Auffrischimpfung im Alter von 65 Jahren und anschliessend je eine Impfdosis alle 10 Jahre empfohlen",
+    "url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf"
+  },
+  {
+    "id": "src-impfplan-dt-catchup",
+    "document": "Schweizerischer Impfplan 2026",
+    "publisher": "BAG / EKIF",
+    "version": "Stand Februar 2026",
+    "date": "2026-02",
+    "file": "BAG_Schweizerischer_Impfplan_2026_DE.pdf",
+    "locator": {
+      "pdf_page": 21
+    },
+    "quote": "Bei einer unterbrochenen Impfserie muss nicht wieder von vorne begonnen werden.",
+    "url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf"
+  },
+  {
+    "id": "src-impfplan-dt-substitute",
+    "document": "Schweizerischer Impfplan 2026",
+    "publisher": "BAG / EKIF",
+    "version": "Stand Februar 2026",
+    "date": "2026-02",
+    "file": "BAG_Schweizerischer_Impfplan_2026_DE.pdf",
+    "locator": {
+      "pdf_page": 21
+    },
+    "quote": "mangels eines dT-Impfstoffs auf dT-IPV- bzw. dTpa (-IPV)-Impfstoffe ausweichen wie in Tabelle 4 und in den dT-Ersatzempfehlungen beschrieben",
+    "url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf"
+  },
+  {
+    "id": "src-impfplan-zoster-65",
+    "document": "Schweizerischer Impfplan 2026",
+    "publisher": "BAG / EKIF",
+    "version": "Stand Februar 2026",
+    "date": "2026-02",
+    "file": "BAG_Schweizerischer_Impfplan_2026_DE.pdf",
+    "locator": {
+      "pdf_page": 15
+    },
+    "quote": "2 Dosen des adjuvantierten Subunit-Impfstoffs (Shingrix®) zu den Zeitpunkten 0 und 2 Monate.",
+    "url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf"
+  },
+  {
+    "id": "src-impfplan-flu-65",
+    "document": "Schweizerischer Impfplan 2026",
+    "publisher": "BAG / EKIF",
+    "version": "Stand Februar 2026",
+    "date": "2026-02",
+    "file": "BAG_Schweizerischer_Impfplan_2026_DE.pdf",
+    "locator": {
+      "pdf_page": 15
+    },
+    "quote": "Die jährliche Impfung gegen saisonale Influenza wird Personen im Alter von ≥ 65 Jahre als ergänzende Impfung primär für den individuellen Schutz empfohlen.",
+    "url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf"
+  },
+  {
+    "id": "src-impfplan-pneumo-65",
+    "document": "Schweizerischer Impfplan 2026",
+    "publisher": "BAG / EKIF",
+    "version": "Stand Februar 2026",
+    "date": "2026-02",
+    "file": "BAG_Schweizerischer_Impfplan_2026_DE.pdf",
+    "locator": {
+      "pdf_page": 15
+    },
+    "quote": "Seit 2024 wird allen Personen im Alter von ≥ 65 Jahre eine einmalige Impfdosis mit einem zugelassenen und vergüteten konjugierten Pneumokokken-Impfstoff (PCV) als ergänzende Impfung empfohlen",
+    "url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf"
+  },
+  {
+    "id": "src-impfplan-covid-65",
+    "document": "Schweizerischer Impfplan 2026",
+    "publisher": "BAG / EKIF",
+    "version": "Stand Februar 2026",
+    "date": "2026-02",
+    "file": "BAG_Schweizerischer_Impfplan_2026_DE.pdf",
+    "locator": {
+      "pdf_page": 16
+    },
+    "quote": "Die Impfung umfasst eine Dosis und erfolgt frühestens sechs Monate nach der letzten Impfung gegen Covid-19 oder bestätigten Infektion mit SARS-CoV-2.",
+    "url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf"
+  },
+  {
+    "id": "src-impfplan-coadmin",
+    "document": "Schweizerischer Impfplan 2026",
+    "publisher": "BAG / EKIF",
+    "version": "Stand Februar 2026",
+    "date": "2026-02",
+    "file": "BAG_Schweizerischer_Impfplan_2026_DE.pdf",
+    "locator": {
+      "pdf_page": 43
+    },
+    "quote": "Die gleichzeitige Verabreichung verschiedener Impfstoffe in einem bestimmten Alter ist aus immunologischer Sicht ohne signifikante Erhöhung der Nebenwirkungsrate möglich.",
+    "url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf"
+  },
+  {
+    "id": "src-impfplan-coadmin-inactivated",
+    "document": "Schweizerischer Impfplan 2026",
+    "publisher": "BAG / EKIF",
+    "version": "Stand Februar 2026",
+    "date": "2026-02",
+    "file": "BAG_Schweizerischer_Impfplan_2026_DE.pdf",
+    "locator": {
+      "pdf_page": 43
+    },
+    "quote": "Bei inaktivierten Impfstoffen oder sequentieller Gabe von inaktivierten und Lebendimpfstoffen ist ein solcher Abstand nicht nötig",
+    "url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf"
+  },
+  {
+    "id": "src-klv-rsv",
+    "document": "Referenzdokument Prophylaktische Impfungen (Art. 12a KLV)",
+    "publisher": "BAG",
+    "version": "Version vom 1. Januar 2027",
+    "date": "2027-01-01",
+    "file": "BAG_KLV_Art12a_Referenzdokument_Impfungen_2027-01-01.pdf",
+    "locator": {
+      "pdf_page": 21
+    },
+    "quote": "Keine Kostenübernahme der RSV-Impfung für erwachsene Personen - unabhängig vom Alter und von Risikofaktoren - ausser für schwangere Personen in der 32 0/7–36 0/7 Schwangerschaftswoche",
+    "url": "https://www.bag.admin.ch/dam/de/sd-web/i47oc0NkmKhD/KLV_Art.%2012a_Referenzdokument%20Prophylaktische%20Impfungen%20vom%201.%20Januar%202027.pdf"
+  },
+  {
+    "id": "src-klv-travel-work",
+    "document": "Referenzdokument Prophylaktische Impfungen (Art. 12a KLV)",
+    "publisher": "BAG",
+    "version": "Version vom 1. Januar 2027",
+    "date": "2027-01-01",
+    "file": "BAG_KLV_Art12a_Referenzdokument_Impfungen_2027-01-01.pdf",
+    "locator": {
+      "pdf_page": 2
+    },
+    "quote": "Bei beruflichen und reisemedizinischen Indikationen erfolgt keine Kostenübernahme durch die OKP.",
+    "url": "https://www.bag.admin.ch/dam/de/sd-web/i47oc0NkmKhD/KLV_Art.%2012a_Referenzdokument%20Prophylaktische%20Impfungen%20vom%201.%20Januar%202027.pdf"
+  },
+  {
+    "id": "src-rsv-adults",
+    "document": "Empfehlungen zur Impfung und Immunisierung gegen RSV, Update 2026 (BAG-Bulletin)",
+    "publisher": "BAG / EKIF",
+    "version": "Publiziert 29.09.2026",
+    "date": "2026-09-29",
+    "file": "BAG_Bulletin_2026_RSV_Impfempfehlung.pdf",
+    "locator": {
+      "pdf_page": 6
+    },
+    "quote": "1. Als ergänzende Impfung für alle Personen ab 75 Jahren. 2. Als Risikogruppenimpfung für Personen zwischen 65 und 74 Jahren mit einem hohen Risiko für eine schwere RSV-Erkrankung.",
+    "url": "https://www.bag.admin.ch/de/bag-bulletin-2026-1-36"
+  }
+]

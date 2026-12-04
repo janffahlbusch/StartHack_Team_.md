@@ -1,0 +1,10 @@
+{
+  "app.title": "Navigateur vaccinal",
+  "app.new_patient": "Nouvelle personne",
+  "app.today": "Date de référence : {date}",
+  "app.placeholder": "Espace réservé. Ici viendront le comptoir, le lecteur de carnet et l'information patient.",
+  "status.up_to_date": "À jour",
+  "status.booster_due": "Rappel dû",
+  "status.catch_up_needed": "Rattrapage nécessaire",
+  "status.information_missing": "Informations manquantes"
+}

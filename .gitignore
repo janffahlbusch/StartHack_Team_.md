@@ -1,0 +1,15 @@
+# Organizer data pack: keep it local, never commit it
+GSK_Data_Pack/
+*.partial
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Build and tools
+node_modules/
+dist/
+.vercel/
+coverage/
+__pycache__/
