@@ -438,8 +438,8 @@
     id: "speed",
     html: `
       <p class="eyebrow">Backup · Speed</p>
-      <h2>${f1(ours.sPerBooklet)} s per booklet on a laptop CPU: as fast as most cloud APIs, without the upload</h2>
-      <p class="sub">Wall-clock time from photos to structured rows. Cloud models were sent 3 pages in parallel.</p>
+      <h2>${f1(ours.sPerBooklet)} s per booklet on a laptop CPU: as fast as the cloud, and the photo never leaves the pharmacy</h2>
+      <p class="sub">Time from booklet photos to filled-in vaccination rows. Cloud times include sending the photos to their servers (3 pages at once) and waiting for the answer.</p>
       <div class="body">
         ${legend}
         ${barChart(bySpeed, (r) => r.sPerBooklet, {
