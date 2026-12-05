@@ -1,0 +1,528 @@
+{
+  "booklet": "R2",
+  "canton_of_pharmacy": "ZH",
+  "page1": {
+    "birth_date": "1975-03-30",
+    "allergies_raw": null,
+    "remarks_raw": null
+  },
+  "entries": [
+    {
+      "entry_id": "R2-p1-r1",
+      "vaccine": "dtpa_ipv",
+      "product_raw": "Infanrix™ Hexa DTPa-HepB-IPV+Hib",
+      "page_heading_raw": "Basisimpfungen (Stand 2019)",
+      "date_raw": "28.5.75",
+      "date": "1975-05-28",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R2_Aebischer_p1.jpg",
+        "page": 1,
+        "row": 1
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R2-p1-r2",
+      "vaccine": "pneumo_pcv13",
+      "product_raw": "Prevenar 13",
+      "page_heading_raw": "Basisimpfungen (Stand 2019)",
+      "date_raw": "28.5.75",
+      "date": "1975-05-28",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R2_Aebischer_p1.jpg",
+        "page": 1,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R2-p1-r3",
+      "vaccine": "dtpa_ipv",
+      "product_raw": "Infanrix™ Hexa DTPa-HepB-IPV+Hib",
+      "page_heading_raw": "Basisimpfungen (Stand 2019)",
+      "date_raw": "6.8.75",
+      "date": "1975-08-06",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R2_Aebischer_p1.jpg",
+        "page": 1,
+        "row": 3
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R2-p1-r4",
+      "vaccine": "pneumo_pcv13",
+      "product_raw": "Prevenar 13*",
+      "page_heading_raw": "Basisimpfungen (Stand 2019)",
+      "date_raw": "6.8.75",
+      "date": "1975-08-06",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R2_Aebischer_p1.jpg",
+        "page": 1,
+        "row": 4
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R2-p1-r5",
+      "vaccine": "other",
+      "product_raw": "Priorix-Tetra MMRV/RORV",
+      "page_heading_raw": "Basisimpfungen (Stand 2019)",
+      "date_raw": "4.1.76",
+      "date": "1976-01-04",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R2_Aebischer_p1.jpg",
+        "page": 1,
+        "row": 5
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R2-p1-r6",
+      "vaccine": "dtpa_ipv",
+      "product_raw": "Infanrix hexa DTPa-IPV-HepB+Hib",
+      "page_heading_raw": "Basisimpfungen (Stand 2019)",
+      "date_raw": "09.04.76",
+      "date": "1976-04-09",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R2_Aebischer_p1.jpg",
+        "page": 1,
+        "row": 6
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R2-p1-r7",
+      "vaccine": "pneumo_pcv13",
+      "product_raw": "Prevenar 13*",
+      "page_heading_raw": "Basisimpfungen (Stand 2019)",
+      "date_raw": "09.04.76",
+      "date": "1976-04-09",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R2_Aebischer_p1.jpg",
+        "page": 1,
+        "row": 7
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R2-p1-r8",
+      "vaccine": "other",
+      "product_raw": "Priorix-Tetra MMRV/RORV",
+      "page_heading_raw": "Basisimpfungen (Stand 2019)",
+      "date_raw": "09.04.76",
+      "date": "1976-04-09",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R2_Aebischer_p1.jpg",
+        "page": 1,
+        "row": 8
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R2-p1-r9",
+      "vaccine": "dtpa_ipv",
+      "product_raw": "Infanrix™ DTPa-IPV",
+      "page_heading_raw": "Basisimpfungen (Stand 2019)",
+      "date_raw": "11.6.81",
+      "date": "1981-06-11",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R2_Aebischer_p1.jpg",
+        "page": 1,
+        "row": 9
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R2-p1-r10",
+      "vaccine": "dt",
+      "product_raw": "Td-pur Ch 39811",
+      "page_heading_raw": "Basisimpfungen (Stand 2019)",
+      "date_raw": "14.03.91",
+      "date": "1991-03-14",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "39811",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R2_Aebischer_p1.jpg",
+        "page": 1,
+        "row": 10
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R2-p1-r11",
+      "vaccine": "dtpa",
+      "product_raw": "Boostrix Ch. AC37A045BB",
+      "page_heading_raw": "Basisimpfungen (Stand 2019)",
+      "date_raw": "22.08.2000",
+      "date": "2000-08-22",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "AC37A045BB",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R2_Aebischer_p1.jpg",
+        "page": 1,
+        "row": 11
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R2-p2-r1",
+      "vaccine": "men_b",
+      "product_raw": "BEXSERO",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "16.10.75",
+      "date": "1975-10-16",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "ABX842AD",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R2_Aebischer_p2.jpg",
+        "page": 2,
+        "row": 1
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R2-p2-r2",
+      "vaccine": "men_b",
+      "product_raw": "BEXSERO",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "4.1.76",
+      "date": "1976-01-04",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "ABX842AD",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R2_Aebischer_p2.jpg",
+        "page": 2,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R2-p2-r3",
+      "vaccine": "other",
+      "product_raw": "Priorix-Tetra MMRV/RORV",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "4.1.76",
+      "date": "1976-01-04",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R2_Aebischer_p2.jpg",
+        "page": 2,
+        "row": 3
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R2-p2-r4",
+      "vaccine": "other",
+      "product_raw": "Priorix-Tetra MMRV/RORV",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "09.04.76",
+      "date": "1976-04-09",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R2_Aebischer_p2.jpg",
+        "page": 2,
+        "row": 4
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R2-p2-r5",
+      "vaccine": "men_b",
+      "product_raw": "BEXSERO",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "7. Mai 76",
+      "date": "1976-05-07",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "ABX842AD",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R2_Aebischer_p2.jpg",
+        "page": 2,
+        "row": 5
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R2-p2-r6",
+      "vaccine": "men_acwy",
+      "product_raw": "Menveo MenA,C,W,Y",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "15.10.76",
+      "date": "1976-10-15",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R2_Aebischer_p2.jpg",
+        "page": 2,
+        "row": 6
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R2-p2-r7",
+      "vaccine": "tbe",
+      "product_raw": "Encepur N Kinder FSME/MEVE",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "28.06.79",
+      "date": "1979-06-28",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R2_Aebischer_p2.jpg",
+        "page": 2,
+        "row": 7
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R2-p2-r8",
+      "vaccine": "tbe",
+      "product_raw": "Encepur N Kinder FSME/MEVE",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "06.09.79",
+      "date": "1979-09-06",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R2_Aebischer_p2.jpg",
+        "page": 2,
+        "row": 8
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R2-p2-r9",
+      "vaccine": "tbe",
+      "product_raw": "Encepur N Kinder FSME/MEVE",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "22.12.80",
+      "date": "1980-12-22",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R2_Aebischer_p2.jpg",
+        "page": 2,
+        "row": 9
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R2-p2-r10",
+      "vaccine": "tbe",
+      "product_raw": "FSME-Immun Ch. VNR1D11A",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "15.04.1994",
+      "date": "1994-04-15",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "VNR1D11A",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R2_Aebischer_p2.jpg",
+        "page": 2,
+        "row": 10
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R2-p2-r11",
+      "vaccine": "other",
+      "product_raw": "Twinrix 720/20",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "12.2.08",
+      "date": "2008-02-12",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "AHABB417AD",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R2_Aebischer_p2.jpg",
+        "page": 2,
+        "row": 11
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R2-p2-r12",
+      "vaccine": "tbe",
+      "product_raw": "Encepur N Ch. 309741D",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "03.05.17",
+      "date": "2017-05-03",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "309741D",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R2_Aebischer_p2.jpg",
+        "page": 2,
+        "row": 12
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    }
+  ],
+  "needs_review": [],
+  "expected": {
+    "dt": {
+      "status": "booster_due",
+      "next_due": "2020-08-22"
+    },
+    "tbe": {
+      "status": "up_to_date",
+      "next_due": "2027-05-03"
+    }
+  }
+}

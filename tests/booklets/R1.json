@@ -1,0 +1,505 @@
+{
+  "booklet": "R1",
+  "canton_of_pharmacy": "BE",
+  "page1": {
+    "birth_date": "1996-02-01",
+    "allergies_raw": null,
+    "remarks_raw": null
+  },
+  "entries": [
+    {
+      "entry_id": "R1-p1-r1",
+      "vaccine": "dtpa_ipv",
+      "product_raw": "Infanrix hexa DTPa-IPV-HepB+Hib",
+      "page_heading_raw": "Basisimpfungen",
+      "date_raw": "4.4.96",
+      "date": "1996-04-04",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R1_Bruegger_p1.jpg",
+        "page": 1,
+        "row": 1
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R1-p1-r2",
+      "vaccine": "pneumo_pcv13",
+      "product_raw": "Prevenar 13",
+      "page_heading_raw": "Basisimpfungen",
+      "date_raw": "4.4.96",
+      "date": "1996-04-04",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R1_Bruegger_p1.jpg",
+        "page": 1,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R1-p1-r3",
+      "vaccine": "dtpa_ipv",
+      "product_raw": "Infanrix hexa DTPa-IPV-HepB+Hib",
+      "page_heading_raw": "Basisimpfungen",
+      "date_raw": "02. JUNI 1996",
+      "date": "1996-06-02",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R1_Bruegger_p1.jpg",
+        "page": 1,
+        "row": 3
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R1-p1-r4",
+      "vaccine": "pneumo_pcv13",
+      "product_raw": "Prevenar 13*",
+      "page_heading_raw": "Basisimpfungen",
+      "date_raw": "02. JUNI 1996",
+      "date": "1996-06-02",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R1_Bruegger_p1.jpg",
+        "page": 1,
+        "row": 4
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R1-p1-r5",
+      "vaccine": "other",
+      "product_raw": "ProQuad® Measles-Mumps-Rubella-Varicella",
+      "page_heading_raw": "Basisimpfungen",
+      "date_raw": "11. NOV. 1996",
+      "date": "1996-11-11",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R1_Bruegger_p1.jpg",
+        "page": 1,
+        "row": 5
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R1-p1-r6",
+      "vaccine": "dtpa_ipv",
+      "product_raw": "Infanrix hexa DTPa-IPV-HepB+Hib",
+      "page_heading_raw": "Basisimpfungen",
+      "date_raw": "03. FEB. 1997",
+      "date": "1997-02-03",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R1_Bruegger_p1.jpg",
+        "page": 1,
+        "row": 6
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R1-p1-r7",
+      "vaccine": "pneumo_pcv13",
+      "product_raw": "Prevenar 13*",
+      "page_heading_raw": "Basisimpfungen",
+      "date_raw": "03. FEB. 1997",
+      "date": "1997-02-03",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R1_Bruegger_p1.jpg",
+        "page": 1,
+        "row": 7
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R1-p1-r8",
+      "vaccine": "other",
+      "product_raw": "ProQuad® Measles-Mumps-Rubella-Varicella",
+      "page_heading_raw": "Basisimpfungen",
+      "date_raw": "03. FEB. 1997",
+      "date": "1997-02-03",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R1_Bruegger_p1.jpg",
+        "page": 1,
+        "row": 8
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R1-p1-r9",
+      "vaccine": "dtpa_ipv",
+      "product_raw": "Infanrix DTPa-IPV",
+      "page_heading_raw": "Basisimpfungen",
+      "date_raw": "14.6.07",
+      "date": "2007-06-14",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "A20CB118A",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R1_Bruegger_p1.jpg",
+        "page": 1,
+        "row": 9
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R1-p1-r10",
+      "vaccine": "dtpa_ipv",
+      "product_raw": "Boostrix Polio",
+      "page_heading_raw": "Basisimpfungen",
+      "date_raw": "22.9.09",
+      "date": "2009-09-22",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "AC20B227AA",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R1_Bruegger_p1.jpg",
+        "page": 1,
+        "row": 10
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R1-p1-r11",
+      "vaccine": "dtpa",
+      "product_raw": "Boostrix",
+      "page_heading_raw": "Basisimpfungen",
+      "date_raw": "14.05.2021",
+      "date": "2021-05-14",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "AC37B572BC",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R1_Bruegger_p1.jpg",
+        "page": 1,
+        "row": 11
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R1-p2-r1",
+      "vaccine": "men_b",
+      "product_raw": "BEXSERO",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "12. AUG. 1996",
+      "date": "1996-08-12",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "ABXC29FA",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R1_Bruegger_p2.jpg",
+        "page": 2,
+        "row": 1
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R1-p2-r2",
+      "vaccine": "other",
+      "product_raw": "ProQuad® Measles-Mumps-Rubella-Varicella",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "11. NOV. 1996",
+      "date": "1996-11-11",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R1_Bruegger_p2.jpg",
+        "page": 2,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R1-p2-r3",
+      "vaccine": "other",
+      "product_raw": "ProQuad® Measles-Mumps-Rubella-Varicella",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "03. FEB. 1997",
+      "date": "1997-02-03",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R1_Bruegger_p2.jpg",
+        "page": 2,
+        "row": 3
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R1-p2-r4",
+      "vaccine": "men_b",
+      "product_raw": "BEXSERO",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "08. JUNI 1997",
+      "date": "1997-06-08",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "ABXC29FA",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R1_Bruegger_p2.jpg",
+        "page": 2,
+        "row": 4
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R1-p2-r5",
+      "vaccine": "men_acwy",
+      "product_raw": "Menveo MenA,C,W,Y",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "11. AUG. 1997",
+      "date": "1997-08-11",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R1_Bruegger_p2.jpg",
+        "page": 2,
+        "row": 5
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R1-p2-r6",
+      "vaccine": "men_b",
+      "product_raw": "Bexsero Meningokokken B",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "16. FEB. 1998",
+      "date": "1998-02-16",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R1_Bruegger_p2.jpg",
+        "page": 2,
+        "row": 6
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R1-p2-r7",
+      "vaccine": "tbe",
+      "product_raw": "Encepur N Kinder FSME/MEVE",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "2.3.00",
+      "date": "2000-03-02",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R1_Bruegger_p2.jpg",
+        "page": 2,
+        "row": 7
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R1-p2-r8",
+      "vaccine": "tbe",
+      "product_raw": "Encepur N Kinder FSME/MEVE",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "04.05.00",
+      "date": "2000-05-04",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R1_Bruegger_p2.jpg",
+        "page": 2,
+        "row": 8
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R1-p2-r9",
+      "vaccine": "other",
+      "product_raw": "Havrix 1440",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "18.03.2018",
+      "date": "2018-03-18",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "AHAVB592AC",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R1_Bruegger_p2.jpg",
+        "page": 2,
+        "row": 9
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R1-p2-r10",
+      "vaccine": "covid_19",
+      "product_raw": "Spikevax COVID-19",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "12.06.21",
+      "date": "2021-06-12",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R1_Bruegger_p2.jpg",
+        "page": 2,
+        "row": 10
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "R1-p2-r11",
+      "vaccine": "covid_19",
+      "product_raw": "Spikevax COVID-19",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "10.07.21",
+      "date": "2021-07-10",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "R1_Bruegger_p2.jpg",
+        "page": 2,
+        "row": 11
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    }
+  ],
+  "needs_review": [],
+  "expected": {
+    "dt": {
+      "status": "up_to_date",
+      "next_due": "2041-05-14"
+    },
+    "pertussis": {
+      "status": "up_to_date"
+    }
+  }
+}

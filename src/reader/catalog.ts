@@ -149,6 +149,7 @@ const VACCINE_RULES: ReadonlyArray<{ vaccine: VaccineKey; patterns: RegExp[] }> 
       /\bmen\s*c\b/i,
       /\bengerix\b/i,
       /\btwin[rv]ix\b/i,
+      /\b720\s*\/\s*20\b/,
       /\bhavrix\b/i,
       /\bepaxal\b/i,
       /\bgardasil\b/i,

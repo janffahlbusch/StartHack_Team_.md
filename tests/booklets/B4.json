@@ -27,8 +27,7 @@
       },
       "confidence": "medium",
       "issues": [
-        "no official stamp (signature only)",
-        "short date format, read as D.M.YY"
+        "no official stamp (signature only)"
       ],
       "confirmed_by_pharmacist": true
     },
@@ -52,8 +51,7 @@
       },
       "confidence": "medium",
       "issues": [
-        "no official stamp (signature only)",
-        "short date format, read as D.M.YY"
+        "no official stamp (signature only)"
       ],
       "confirmed_by_pharmacist": true
     },
@@ -101,8 +99,7 @@
       },
       "confidence": "medium",
       "issues": [
-        "no official stamp (signature only)",
-        "short date format, read as D.M.YY"
+        "no official stamp (signature only)"
       ],
       "confirmed_by_pharmacist": true
     },

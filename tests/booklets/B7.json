@@ -1,0 +1,296 @@
+{
+  "booklet": "B7",
+  "canton_of_pharmacy": "TI",
+  "page1": {
+    "birth_date": "1948-09-14",
+    "allergies_raw": null,
+    "remarks_raw": null
+  },
+  "entries": [
+    {
+      "entry_id": "B7-p2-r1",
+      "vaccine": "tetanus",
+      "product_raw": "Tetano (dichiarato)",
+      "page_heading_raw": "Difterite · Tetano · Pertosse · Poliomielite",
+      "date_raw": "1966",
+      "date": "1966",
+      "date_precision": "year",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": false,
+      "self_reported": true,
+      "source": {
+        "kind": "booklet",
+        "file": "B7_Bernasconi_p1-2.jpg",
+        "page": 2,
+        "row": 1
+      },
+      "confidence": "low",
+      "issues": [
+        "year-only date",
+        "self-reported/copied entry",
+        "no stamp or signature"
+      ],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B7-p2-r2",
+      "vaccine": "dt",
+      "product_raw": "Td",
+      "page_heading_raw": "Difterite · Tetano · Pertosse · Poliomielite",
+      "date_raw": "3.5.95",
+      "date": "1995-05-03",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B7_Bernasconi_p1-2.jpg",
+        "page": 2,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B7-p2-r3",
+      "vaccine": "dt_ipv",
+      "product_raw": "Revaxis® dT-IPV",
+      "page_heading_raw": "Difterite · Tetano · Pertosse · Poliomielite",
+      "date_raw": "14.04.2014",
+      "date": "2014-04-14",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "S2B031V",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B7_Bernasconi_p1-2.jpg",
+        "page": 2,
+        "row": 3
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B7-p3-r1",
+      "vaccine": "influenza",
+      "product_raw": "Fluad® Tetra Influenza 2022/23",
+      "page_heading_raw": "Influenza stagionale",
+      "date_raw": "19.10.22",
+      "date": "2022-10-19",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "W01944",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B7_Bernasconi_p3-4.jpg",
+        "page": 3,
+        "row": 1
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B7-p3-r2",
+      "vaccine": "influenza",
+      "product_raw": "Fluad® Tetra Influenza 2023/24",
+      "page_heading_raw": "Influenza stagionale",
+      "date_raw": "24.10.23",
+      "date": "2023-10-24",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "X02311",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B7_Bernasconi_p3-4.jpg",
+        "page": 3,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B7-p3-r3",
+      "vaccine": "influenza",
+      "product_raw": "Fluad® Influenza 2024/25",
+      "page_heading_raw": "Influenza stagionale",
+      "date_raw": "22.10.24",
+      "date": "2024-10-22",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "Y20817",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B7_Bernasconi_p3-4.jpg",
+        "page": 3,
+        "row": 3
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B7-p3-r4",
+      "vaccine": "influenza",
+      "product_raw": "Fluad® Influenza 2025/26",
+      "page_heading_raw": "Influenza stagionale",
+      "date_raw": "28.10.25",
+      "date": "2025-10-28",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "Y61209",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B7_Bernasconi_p3-4.jpg",
+        "page": 3,
+        "row": 4
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B7-p4-r1",
+      "vaccine": "herpes_zoster",
+      "product_raw": "Shingrix® Herpes zoster",
+      "page_heading_raw": "Altre vaccinazioni",
+      "date_raw": "10.02.2023",
+      "date": "2023-02-10",
+      "date_precision": "day",
+      "dose_label": "1a dose",
+      "lot": "AZOSE28AB",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B7_Bernasconi_p3-4.jpg",
+        "page": 4,
+        "row": 1
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B7-p4-r2",
+      "vaccine": "herpes_zoster",
+      "product_raw": "Shingrix® Herpes zoster",
+      "page_heading_raw": "Altre vaccinazioni",
+      "date_raw": "14.04.2023",
+      "date": "2023-04-14",
+      "date_precision": "day",
+      "dose_label": "2a dose",
+      "lot": "AZOSE31AA",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B7_Bernasconi_p3-4.jpg",
+        "page": 4,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B7-p4-r3",
+      "vaccine": "covid_19",
+      "product_raw": "Comirnaty LP.8.1 (COVID-19)",
+      "page_heading_raw": "Altre vaccinazioni",
+      "date_raw": "08.11.25",
+      "date": "2025-11-08",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B7_Bernasconi_p3-4.jpg",
+        "page": 4,
+        "row": 3
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B7-p4-r4",
+      "vaccine": "covid_19",
+      "product_raw": "Comirnaty 1",
+      "page_heading_raw": "Altre vaccinazioni",
+      "date_raw": "16.5.21",
+      "date": "2021-05-16",
+      "date_precision": "day",
+      "dose_label": "1",
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B7_Bernasconi_p3-4.jpg",
+        "page": 4,
+        "row": 4
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B7-p4-r5",
+      "vaccine": "covid_19",
+      "product_raw": "Comirnaty 2",
+      "page_heading_raw": "Altre vaccinazioni",
+      "date_raw": "13.6.21",
+      "date": "2021-06-13",
+      "date_precision": "day",
+      "dose_label": "2",
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B7_Bernasconi_p3-4.jpg",
+        "page": 4,
+        "row": 5
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    }
+  ],
+  "needs_review": [
+    "B7-p2-r1"
+  ],
+  "expected": {
+    "dt": {
+      "status": "catch_up_needed"
+    },
+    "herpes_zoster": {
+      "status": "up_to_date"
+    },
+    "influenza": {
+      "status": "booster_due"
+    },
+    "covid_19": {
+      "status": "booster_due"
+    }
+  }
+}

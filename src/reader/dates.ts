@@ -326,11 +326,8 @@ export function parseSwissDate(
     confidenceCap = "low";
   }
 
-  if (sep1 === "/" || sep2 === "/") {
+  if ((sep1 === "/" || sep2 === "/") && day <= 12 && month <= 12 && day !== month) {
     issues.push(isTwoDigitYear ? "date_slash_short_year" : "date_slash");
-    confidenceCap = "medium";
-  } else if (isTwoDigitYear && dayStr.length === 1 && monthStr.length === 1) {
-    issues.push("date_short");
     confidenceCap = "medium";
   }
 
