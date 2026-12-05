@@ -2,7 +2,7 @@ import { evaluateBooklets, hasDataPackBooklets, loadGoldenBooklet } from "../tes
 import type { ReadBookletOptions, ReaderBackend } from "../src/reader";
 
 function parseArgs(argv: string[]) {
-  let backend: ReaderBackend = "tesseract";
+  let backend: ReaderBackend = "paddle";
   let model: string | undefined;
   let booklets = ["B1"];
 
@@ -31,9 +31,7 @@ export async function main(argv: string[] = process.argv.slice(2)) {
   const { backend, model, booklets } = parseArgs(argv);
   const options: ReadBookletOptions = {
     backend,
-    ...(backend === "ollama" && model ? { ollamaModel: model } : {}),
     ...(backend === "paddle" && model ? { paddleModel: model } : {}),
-    ...(backend === "webgpu" && model ? { webgpuModel: model } : {}),
   };
 
   console.log(`\n=== Benchmark: backend=${backend}${model ? ` model=${model}` : ""} booklets=${booklets.join(",")} ===`);

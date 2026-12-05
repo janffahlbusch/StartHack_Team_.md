@@ -1,4 +1,11 @@
-import type { PixelBox, PreparedPage, PreparedSpread } from "./types";
+import type { PixelBox, PreparedPage } from "./types";
+
+export interface RectBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 
 function inferPageNumbers(fileName: string, index: number, isSpread: boolean): [number, number] {
   const pairMatch = fileName.match(/p(\d+)-(\d+)/i);
@@ -296,43 +303,163 @@ export async function preparePages(
   return pages;
 }
 
-/**
- * Keeps full double-page spreads intact (1 resized JPEG per photo) for multi-column VLM reading.
- */
-export async function prepareSpreads(images: File[], opts?: { maxDim?: number }): Promise<PreparedSpread[]> {
-  const maxDim = opts?.maxDim ?? 1280;
-  const spreads: PreparedSpread[] = [];
+interface DecodedPagePixels {
+  data: Uint8Array | Uint8ClampedArray;
+  width: number;
+  height: number;
+  channels: number;
+}
 
-  for (let i = 0; i < images.length; i++) {
-    const file = images[i];
-    let isSpread = false;
-    let leftPageNumber = i * 2 + 1;
-    let rightPageNumber = i * 2 + 2;
-
-    const [encoded] = await encodeRegions(
-      file,
-      (w, h) => {
-        isSpread = w > h * 1.15;
-        [leftPageNumber, rightPageNumber] = inferPageNumbers(file.name, i, isSpread);
-        return [{ sx: 0, sy: 0, sw: w, sh: h, side: "single", pageNumber: leftPageNumber }];
-      },
-      maxDim,
-      false,
+async function decodePagePixels(page: PreparedPage): Promise<DecodedPagePixels> {
+  if (typeof createImageBitmap !== "undefined") {
+    const bitmap = await createImageBitmap(
+      new Blob([new Uint8Array(page.jpegBuffer)], { type: "image/jpeg" }),
     );
-
-    spreads.push({
-      fileName: file.name,
-      isSpread,
-      leftPageNumber,
-      rightPageNumber,
-      width: encoded.width,
-      height: encoded.height,
-      jpegBuffer: encoded.jpegBuffer,
-      base64: encoded.base64,
-    });
+    try {
+      let ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null = null;
+      if (typeof OffscreenCanvas !== "undefined") {
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        ctx = canvas.getContext("2d");
+      } else {
+        const canvas = document.createElement("canvas");
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        ctx = canvas.getContext("2d");
+      }
+      if (!ctx) {
+        throw new Error("2D context unavailable");
+      }
+      ctx.drawImage(bitmap, 0, 0);
+      const imgData = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+      return {
+        data: imgData.data,
+        width: imgData.width,
+        height: imgData.height,
+        channels: 4,
+      };
+    } finally {
+      bitmap.close();
+    }
   }
 
-  return spreads;
+  const pkg = "sharp";
+  const sharpMod = await import(/* @vite-ignore */ pkg);
+  const sharp = sharpMod.default ?? sharpMod;
+  const { data, info } = await sharp(Buffer.from(page.jpegBuffer))
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  return {
+    data,
+    width: info.width,
+    height: info.height,
+    channels: info.channels,
+  };
+}
+
+/**
+ * Tightens a Stage-2 OCR search box around actual foreground ink pixels while keeping
+ * a proportional quiet-zone margin, strictly clamped inside `searchBox`.
+ * Restores vertical glyph resolution when DBNet detection polygons carry excess blank paper.
+ */
+export function computeInkFramedBox(
+  pixels: Uint8Array | Uint8ClampedArray,
+  imgWidth: number,
+  imgHeight: number,
+  channels: number,
+  searchBox: RectBox,
+): RectBox {
+  const sx0 = Math.max(0, Math.floor(searchBox.x));
+  const sy0 = Math.max(0, Math.floor(searchBox.y));
+  const sx1 = Math.min(imgWidth, Math.ceil(searchBox.x + searchBox.width));
+  const sy1 = Math.min(imgHeight, Math.ceil(searchBox.y + searchBox.height));
+  const W = sx1 - sx0;
+  const H = sy1 - sy0;
+
+  if (W < 8 || H < 8 || channels < 3) {
+    return searchBox;
+  }
+
+  const gray = new Float32Array(W * H);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const idx = ((sy0 + y) * imgWidth + (sx0 + x)) * channels;
+      gray[y * W + x] = 0.299 * pixels[idx] + 0.587 * pixels[idx + 1] + 0.114 * pixels[idx + 2];
+    }
+  }
+
+  const sorted = Float32Array.from(gray).sort();
+  const paper = sorted[Math.floor(sorted.length * 0.85)];
+  const inkThresh = paper - 28;
+
+  let minY = H;
+  let maxY = -1;
+  for (let y = 0; y < H; y++) {
+    let darkPx = 0;
+    for (let x = 0; x < W; x++) {
+      if (gray[y * W + x] < inkThresh) {
+        darkPx++;
+      }
+    }
+    if (darkPx >= 2) {
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+  }
+
+  if (maxY <= minY + 5) {
+    return searchBox;
+  }
+
+  let minX = W;
+  let maxX = -1;
+  for (let x = 0; x < W; x++) {
+    let darkPx = 0;
+    for (let y = minY; y <= maxY; y++) {
+      if (gray[y * W + x] < inkThresh) {
+        darkPx++;
+      }
+    }
+    if (darkPx >= 1) {
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+    }
+  }
+
+  if (maxX <= minX + 10) {
+    return searchBox;
+  }
+
+  const ih = maxY - minY + 1;
+  const my = Math.max(3, Math.round(ih * 0.18));
+  const mx = Math.max(5, Math.round(ih * 0.25));
+  const fx0 = Math.max(sx0, sx0 + minX - mx);
+  const fy0 = Math.max(sy0, sy0 + minY - my);
+  const fx1 = Math.min(sx1, sx0 + maxX + 1 + mx);
+  const fy1 = Math.min(sy1, sy0 + maxY + 1 + my);
+
+  return {
+    x: fx0,
+    y: fy0,
+    width: Math.max(1, fx1 - fx0),
+    height: Math.max(1, fy1 - fy0),
+  };
+}
+
+/**
+ * Decodes a prepared page once and returns ink-framed crops for unresolved Stage-2 boxes.
+ */
+export async function frameInkBoxesInPage(
+  page: PreparedPage,
+  boxes: ReadonlyArray<RectBox>,
+): Promise<RectBox[]> {
+  if (boxes.length === 0 || page.jpegBuffer.byteLength === 0) {
+    return [...boxes];
+  }
+  const decoded = await decodePagePixels(page);
+  return boxes.map((box) =>
+    computeInkFramedBox(decoded.data, decoded.width, decoded.height, decoded.channels, box),
+  );
 }
 
 /**
@@ -439,43 +566,11 @@ export async function detectStampInkInBoxes(
     return boxes.map(() => false);
   }
 
-  if (typeof createImageBitmap !== "undefined") {
-    const bitmap = await createImageBitmap(
-      new Blob([new Uint8Array(page.jpegBuffer)], { type: "image/jpeg" }),
-    );
-    try {
-      let ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null = null;
-      if (typeof OffscreenCanvas !== "undefined") {
-        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-        ctx = canvas.getContext("2d");
-      } else {
-        const canvas = document.createElement("canvas");
-        canvas.width = bitmap.width;
-        canvas.height = bitmap.height;
-        ctx = canvas.getContext("2d");
-      }
-      if (!ctx) {
-        throw new Error("2D context unavailable");
-      }
-      ctx.drawImage(bitmap, 0, 0);
-      const imgData = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
-      return boxes.map(
-        (box) => analyzeStampInkPixels(imgData.data, imgData.width, imgData.height, 4, box).hasStampInk,
-      );
-    } finally {
-      bitmap.close();
-    }
-  }
-
-  const pkg = "sharp";
-  const sharpMod = await import(/* @vite-ignore */ pkg);
-  const sharp = sharpMod.default ?? sharpMod;
-  const { data, info } = await sharp(Buffer.from(page.jpegBuffer))
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-
+  const decoded = await decodePagePixels(page);
   return boxes.map(
-    (box) => analyzeStampInkPixels(data, info.width, info.height, info.channels, box).hasStampInk,
+    (box) =>
+      analyzeStampInkPixels(decoded.data, decoded.width, decoded.height, decoded.channels, box)
+        .hasStampInk,
   );
 }
 

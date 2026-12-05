@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { readBooklet } from "../src/reader";
 import {
   evaluateBooklets,
   hasDataPackBooklets,
@@ -33,24 +32,14 @@ describe.skipIf(!hasPack)("Booklet reader accuracy & safety against B1-B5", () =
       }
 
       const reviewRecall = t.reviewTP / Math.max(1, t.reviewTP + t.reviewFN);
-      expect(reviewRecall).toBeGreaterThanOrEqual(0.85);
+      expect(reviewRecall).toBeGreaterThanOrEqual(0.95);
 
-      if (activeBackend === "ollama") {
-        expect(t.strictExact / t.expectedRows).toBeGreaterThanOrEqual(0.75);
-        expect(t.vaccineExact / t.expectedRows).toBeGreaterThanOrEqual(0.88);
-        expect(t.coreStrictExact / t.coreExpected).toBeGreaterThanOrEqual(0.75);
-        expect(t.birthDateMatches).toBeGreaterThanOrEqual(4);
-
-        // Verify cross-page product-over-heading classification and B3 allergy extraction
-        const { loadBookletFiles } = await import("./booklet-eval");
-        const b2 = await readBooklet(loadBookletFiles("B2"), { backend: "auto" });
-        const b2Spikevax = b2.entries.find((e) => e.entry_id === "B2-p3-r3");
-        expect(b2Spikevax?.vaccine).toBe("covid_19");
-
-        const b3 = await readBooklet(loadBookletFiles("B3"), { backend: "auto" });
-        expect(b3.page1?.allergies_raw).toMatch(/penicillin/i);
-        const b3Comirnaty = b3.entries.find((e) => e.entry_id === "B3-p4-r4");
-        expect(b3Comirnaty?.vaccine).toBe("covid_19");
+      if (activeBackend === "paddle") {
+        expect(t.strictExact / t.expectedRows).toBeGreaterThanOrEqual(0.90);
+        expect(t.vaccineExact / t.expectedRows).toBeGreaterThanOrEqual(0.98);
+        expect(t.coreStrictExact / t.coreExpected).toBeGreaterThanOrEqual(0.88);
+        expect(t.birthDateMatches).toBe(5);
+        expect(t.reviewFP).toBeLessThanOrEqual(2);
       }
     },
     240_000,

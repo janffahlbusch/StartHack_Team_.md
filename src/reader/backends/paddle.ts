@@ -1,6 +1,6 @@
 import { classifyVaccine } from "../catalog";
 import { parseSwissDate } from "../dates";
-import { detectStampInkInBoxes } from "../preprocess";
+import { detectStampInkInBoxes, frameInkBoxesInPage, type RectBox } from "../preprocess";
 import type { PixelBox, PreparedPage, RawPageExtraction, RawRow } from "../types";
 import { normalizeDateRawText, parseOcrBoxesToPage, type OcrBox } from "./layout-parser";
 
@@ -473,6 +473,39 @@ function applyStage2DateCandidate(
   return false;
 }
 
+async function runDateCropRetryPass(
+  recognizer: RecognitionServiceLike,
+  dict: string[],
+  page: PreparedPage,
+  pageTasks: ReadonlyArray<Stage2Task>,
+  taskIndices: ReadonlyArray<number>,
+  cropByIndex: ReadonlyArray<RectBox>,
+  resolved: Set<number>,
+  birthYear: number | null,
+): Promise<void> {
+  if (taskIndices.length === 0) {
+    return;
+  }
+  const uniqueInputs = Array.from(new Map(cropByIndex.map((b) => [boxKey(b), b])).values());
+  const recognized = await recognizer.run(
+    toArrayBuffer(page.jpegBuffer),
+    uniqueInputs,
+    dict,
+    "per-box",
+    { minimumConfidence: 0.20, spaceRecovery: false },
+  );
+  const resultByBox = new Map<string, PaddleRecognitionItem>();
+  for (const item of recognized) {
+    resultByBox.set(boxKey(item.box), item);
+  }
+  for (let j = 0; j < taskIndices.length; j++) {
+    const idx = taskIndices[j];
+    if (applyStage2DateCandidate(pageTasks[idx], resultByBox.get(boxKey(cropByIndex[j])), birthYear)) {
+      resolved.add(idx);
+    }
+  }
+}
+
 async function runStage2RecognitionPass(
   mod: PaddleModuleLike,
   presetName: string,
@@ -540,17 +573,21 @@ async function runStage2RecognitionPass(
         }
       }
 
-      // Second-scale tight crop retry for unresolved dates/DOBs so form underlines don't merge digits.
-      const tightIndices: number[] = [];
-      for (let i = 0; i < pageTasks.length; i++) {
-        const task = pageTasks[i];
-        if (!resolved.has(i) && (task.kind === "dob" || task.kind === "date")) {
-          tightIndices.push(i);
+      const unresolvedDateIndices = () => {
+        const out: number[] = [];
+        for (let i = 0; i < pageTasks.length; i++) {
+          const task = pageTasks[i];
+          if (!resolved.has(i) && (task.kind === "dob" || task.kind === "date")) {
+            out.push(i);
+          }
         }
-      }
+        return out;
+      };
 
+      // Pass 2: tight fixed-fraction crop retry so form underlines don't merge digits.
+      const tightIndices = unresolvedDateIndices();
       if (tightIndices.length > 0) {
-        const tightByTask = tightIndices.map((idx) =>
+        const tightBoxes = tightIndices.map((idx) =>
           padCropBox(
             pageTasks[idx].rawBox,
             page.width,
@@ -559,27 +596,35 @@ async function runStage2RecognitionPass(
             STAGE2_TIGHT_PAD_X,
           ),
         );
-        const tightInputs = Array.from(
-          new Map(tightByTask.map((b) => [boxKey(b), b])).values(),
-        );
-        const tightRecognized = await recognizer.run(
-          toArrayBuffer(page.jpegBuffer),
-          tightInputs,
+        await runDateCropRetryPass(
+          recognizer,
           dict,
-          "per-box",
-          { minimumConfidence: 0.20, spaceRecovery: false },
+          page,
+          pageTasks,
+          tightIndices,
+          tightBoxes,
+          resolved,
+          birthYear,
         );
-        const tightResultByBox = new Map<string, PaddleRecognitionItem>();
-        for (const item of tightRecognized) {
-          tightResultByBox.set(boxKey(item.box), item);
-        }
-        for (let j = 0; j < tightIndices.length; j++) {
-          applyStage2DateCandidate(
-            pageTasks[tightIndices[j]],
-            tightResultByBox.get(boxKey(tightByTask[j])),
-            birthYear,
-          );
-        }
+      }
+
+      // Pass 3: ink-content tight framing on still-unresolved date/DOB boxes to remove excess blank paper.
+      const inkIndices = unresolvedDateIndices();
+      if (inkIndices.length > 0) {
+        const framedBoxes = await frameInkBoxesInPage(
+          page,
+          inkIndices.map((idx) => paddedByTask[idx]),
+        );
+        await runDateCropRetryPass(
+          recognizer,
+          dict,
+          page,
+          pageTasks,
+          inkIndices,
+          framedBoxes,
+          resolved,
+          birthYear,
+        );
       }
     }
   } finally {

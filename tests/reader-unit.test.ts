@@ -4,12 +4,11 @@ import { describe, expect, it } from "vitest";
 import type { VaccineKey } from "../src/engine/types";
 import { readBooklet } from "../src/reader";
 import { parseOcrBoxesToPage } from "../src/reader/backends/layout-parser";
-import { assertLoopbackUrl } from "../src/reader/backends/ollama";
 import { isSafeStage2DateCandidate, isSafeStage2ProductCandidate } from "../src/reader/backends/paddle";
 import { classifyVaccine } from "../src/reader/catalog";
 import { parseSwissDate } from "../src/reader/dates";
 import { normalizeExtractions } from "../src/reader/normalize";
-import { analyzeStampInkPixels, cropRowPreviewDataUrl } from "../src/reader/preprocess";
+import { analyzeStampInkPixels, computeInkFramedBox, cropRowPreviewDataUrl } from "../src/reader/preprocess";
 import type { GoldenBooklet } from "./booklet-eval";
 
 const VALID_VACCINES = new Set<VaccineKey>([
@@ -420,6 +419,56 @@ describe("analyzeStampInkPixels (stamp-column ink fallback)", () => {
     expect(res.spanX).toBeGreaterThanOrEqual(0.5);
     expect(res.spanY).toBeGreaterThanOrEqual(0.45);
   });
+
+  it("tightens ink bounding boxes around foreground glyphs without leaving the search box", () => {
+    const W = 180;
+    const H = 90;
+    const img = new Uint8Array(W * H * 3);
+    for (let i = 0; i < img.length; i += 3) {
+      img[i] = 246;
+      img[i + 1] = 240;
+      img[i + 2] = 225;
+    }
+
+    const searchBox = { x: 20, y: 15, width: 140, height: 60 };
+    for (let y = 33; y < 55; y++) {
+      for (let x = 40; x < 140; x++) {
+        if ((x - 40) % 10 < 4) {
+          const idx = (y * W + x) * 3;
+          img[idx] = 45;
+          img[idx + 1] = 45;
+          img[idx + 2] = 55;
+        }
+      }
+    }
+
+    const framed = computeInkFramedBox(img, W, H, 3, searchBox);
+    expect(framed.height).toBeLessThan(42);
+    expect(framed.y).toBeLessThanOrEqual(33);
+    expect(framed.y + framed.height).toBeGreaterThanOrEqual(55);
+    expect(framed.x).toBeGreaterThanOrEqual(searchBox.x);
+    expect(framed.x + framed.width).toBeLessThanOrEqual(searchBox.x + searchBox.width);
+
+    // Clamps strictly to searchBox even when dark pixels touch all edges
+    const edgeBox = { x: 10, y: 10, width: 100, height: 40 };
+    for (let y = 10; y < 50; y++) {
+      for (let x = 10; x < 110; x++) {
+        const idx = (y * W + x) * 3;
+        img[idx] = 35;
+        img[idx + 1] = 35;
+        img[idx + 2] = 35;
+      }
+    }
+    const clamped = computeInkFramedBox(img, W, H, 3, edgeBox);
+    expect(clamped.x).toBeGreaterThanOrEqual(edgeBox.x);
+    expect(clamped.y).toBeGreaterThanOrEqual(edgeBox.y);
+    expect(clamped.x + clamped.width).toBeLessThanOrEqual(edgeBox.x + edgeBox.width);
+    expect(clamped.y + clamped.height).toBeLessThanOrEqual(edgeBox.y + edgeBox.height);
+
+    // Blank patch returns searchBox unchanged
+    const blank = new Uint8Array(W * H * 3).fill(244);
+    expect(computeInkFramedBox(blank, W, H, 3, searchBox)).toEqual(searchBox);
+  });
 });
 
 describe("Stage 2 candidate safety guards & row crop previews", () => {
@@ -591,13 +640,6 @@ describe("normalizeExtractions & privacy guardrails", () => {
     expect(entries[0].confidence).toBe("medium");
     expect(entries[0].issues).toContain("fuzzy-matched product from OCR — please verify");
     expect(entries[0].confirmed_by_pharmacist).toBe(false);
-  });
-
-  it("rejects non-loopback Ollama endpoints so photos never leave the device", () => {
-    expect(() => assertLoopbackUrl("http://127.0.0.1:11434")).not.toThrow();
-    expect(() => assertLoopbackUrl("http://localhost:11434")).not.toThrow();
-    expect(() => assertLoopbackUrl("https://api.openai.com/v1")).toThrow(/never leave the device/i);
-    expect(() => assertLoopbackUrl("http://192.168.1.50:11434")).toThrow(/never leave the device/i);
   });
 
   it("returns empty result on empty image list", async () => {

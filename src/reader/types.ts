@@ -1,14 +1,10 @@
 import type { BookletPage1, Entry } from "../engine/types";
 
-export type ReaderBackend = "auto" | "ollama" | "paddle" | "webgpu" | "tesseract";
+export type ReaderBackend = "auto" | "paddle" | "tesseract";
 
 export interface ReadBookletOptions {
   backend?: ReaderBackend;
-  ollamaUrl?: string;
-  ollamaModel?: string;
-  ollamaMode?: "spread" | "page";
   paddleModel?: string;
-  webgpuModel?: string;
   includeRowPreviews?: boolean;
   onProgress?: (stage: string) => void;
 }
@@ -42,17 +38,6 @@ export interface PreparedPage {
   width: number;
   height: number;
   isBlank?: boolean;
-  jpegBuffer: Uint8Array;
-  base64: string;
-}
-
-export interface PreparedSpread {
-  fileName: string;
-  isSpread: boolean;
-  leftPageNumber: number;
-  rightPageNumber: number;
-  width: number;
-  height: number;
   jpegBuffer: Uint8Array;
   base64: string;
 }

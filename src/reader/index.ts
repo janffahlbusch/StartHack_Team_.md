@@ -1,20 +1,10 @@
-// Booklet reader (Maxi). Turns photos into unconfirmed entries.
-// Keep the method behind this one function so it can be swapped
-// (in-browser OCR, on-device model, or local Ollama model).
-// Never persist or log the image or the extracted data.
-import { GLM_OCR_MODEL, readPagesWithGlmOcr } from "./backends/glm-ocr";
-import {
-  checkOllama,
-  DEFAULT_OLLAMA_MODEL,
-  DEFAULT_OLLAMA_URL,
-  readPagesWithOllama,
-  readSpreadsWithOllama,
-} from "./backends/ollama";
+// Booklet reader (Maxi). Turns photos into unconfirmed entries 100% in-browser
+// (2-stage PaddleOCR primary, Tesseract emergency fallback).
+// Never persist, upload, or log images or extracted patient data.
 import { DEFAULT_PADDLE_MODEL, readPagesWithPaddle } from "./backends/paddle";
 import { readPagesWithTesseract } from "./backends/tesseract";
-import { DEFAULT_WEBGPU_MODEL, readPagesWithWebGpu } from "./backends/webgpu";
 import { normalizeExtractions } from "./normalize";
-import { cropRowPreviewDataUrl, preparePages, prepareSpreads } from "./preprocess";
+import { cropRowPreviewDataUrl, preparePages } from "./preprocess";
 import type { PreparedPage, RawPageExtraction, ReadBookletOptions, ReadResult, ReaderBackend } from "./types";
 
 export type { ReadBookletOptions, ReadMeta, ReadResult, ReaderBackend } from "./types";
@@ -24,53 +14,6 @@ async function runBackend(
   images: File[],
   options?: ReadBookletOptions,
 ): Promise<{ paired: Array<{ page: PreparedPage; raw: RawPageExtraction }>; model?: string }> {
-  if (backend === "ollama") {
-    const model = options?.ollamaModel ?? DEFAULT_OLLAMA_MODEL;
-    const ollamaUrl = options?.ollamaUrl ?? DEFAULT_OLLAMA_URL;
-
-    if (model.startsWith(GLM_OCR_MODEL)) {
-      const pages = await preparePages(images, { maxDim: 768, page1MaxDim: 832, trimEmptyTable: true });
-      const rawPages = await readPagesWithGlmOcr(pages, {
-        ollamaUrl,
-        model,
-        onProgress: options?.onProgress,
-      });
-      return {
-        paired: pages.map((page, i) => ({
-          page,
-          raw: rawPages[i] ?? { is_page1: false, page_heading_raw: null, rows: [] },
-        })),
-        model,
-      };
-    }
-
-    const mode = options?.ollamaMode ?? "spread";
-
-    if (mode === "spread") {
-      const spreads = await prepareSpreads(images, { maxDim: 1280 });
-      const paired = await readSpreadsWithOllama(spreads, {
-        ollamaUrl,
-        model,
-        onProgress: options?.onProgress,
-      });
-      return { paired, model };
-    }
-
-    const pages = await preparePages(images, { maxDim: 1024 });
-    const rawPages = await readPagesWithOllama(pages, {
-      ollamaUrl,
-      model,
-      onProgress: options?.onProgress,
-    });
-    return {
-      paired: pages.map((page, i) => ({
-        page,
-        raw: rawPages[i] ?? { is_page1: false, page_heading_raw: null, rows: [] },
-      })),
-      model,
-    };
-  }
-
   if (backend === "paddle") {
     const requestedModel = options?.paddleModel ?? DEFAULT_PADDLE_MODEL;
     const pages = await preparePages(images, { maxDim: 1600 });
@@ -88,22 +31,6 @@ async function runBackend(
         raw: rawPages[i] ?? { is_page1: false, page_heading_raw: null, rows: [] },
       })),
       model: modelLabel,
-    };
-  }
-
-  if (backend === "webgpu") {
-    const model = options?.webgpuModel ?? DEFAULT_WEBGPU_MODEL;
-    const pages = await preparePages(images, { maxDim: 1024 });
-    const rawPages = await readPagesWithWebGpu(pages, {
-      model,
-      onProgress: options?.onProgress,
-    });
-    return {
-      paired: pages.map((page, i) => ({
-        page,
-        raw: rawPages[i] ?? { is_page1: false, page_heading_raw: null, rows: [] },
-      })),
-      model,
     };
   }
 
@@ -133,23 +60,8 @@ export async function readBooklet(
   const requested = options?.backend ?? "auto";
 
   let fallbackReason: string | undefined;
-  let candidates: Array<Exclude<ReaderBackend, "auto">>;
-
-  if (requested === "auto") {
-    const ollamaUrl = options?.ollamaUrl ?? DEFAULT_OLLAMA_URL;
-    const ollamaModel = options?.ollamaModel ?? DEFAULT_OLLAMA_MODEL;
-    const status = await checkOllama(ollamaUrl, ollamaModel);
-    if (status.available && status.modelInstalled) {
-      candidates = ["ollama", "paddle", "tesseract"];
-    } else {
-      candidates = ["paddle", "tesseract"];
-      fallbackReason = status.available
-        ? `Ollama model "${ollamaModel}" not installed`
-        : "Local Ollama daemon not reachable";
-    }
-  } else {
-    candidates = [requested];
-  }
+  const candidates: Array<Exclude<ReaderBackend, "auto">> =
+    requested === "auto" ? ["paddle", "tesseract"] : [requested];
 
   let chosenBackend: Exclude<ReaderBackend, "auto"> = candidates[0];
   let paired: Array<{ page: PreparedPage; raw: RawPageExtraction }> = [];
