@@ -215,13 +215,6 @@ export const de: Dict = {
       optional: 'Optional: macht das Resultat genauer',
       basics: 'Basisangabe, bei jeder Person erfragt',
     },
-    basicsWhy: {
-      birth_date: "Das Alter entscheidet über fast jede Empfehlung, über das kantonale Mindestalter für Impfungen in der Apotheke und über die OKP-Übernahme ab 16.",
-      visit_reason: "Eine Verletzung verlangt eine Tetanus-Kontrolle (postexpositionell). Beruf und Reise eröffnen weitere Indikationen.",
-      history_known: "Ohne Impfausweis ist der Impfstatus unbekannt; die OKP verlangt dann für die Impfung in der Apotheke eine ärztliche Verordnung.",
-      risk_screen: "Schwangerschaft, Autoimmunerkrankungen und bekannte Allergien entscheiden, welche Impfungen die Apotheke geben darf.",
-      risk_groups: "Risikogruppen entscheiden, welche Impfungen empfohlen sind und von der OKP bezahlt werden.",
-    },
     presets: {
       senior: 'Routinekontrolle, 68 Jahre, mit Impfausweis',
       pregnant: 'Schwanger, 31 Jahre, Kanton Aargau',

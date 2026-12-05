@@ -214,13 +214,6 @@ export const en = {
       optional: 'Optional: makes the result more precise',
       basics: 'Basic information, asked for every patient',
     },
-    basicsWhy: {
-      birth_date: "Age decides almost every recommendation, the canton’s minimum age for pharmacy vaccination and OKP coverage from 16.",
-      visit_reason: "An injury calls for a tetanus check (post-exposure). Work and travel open other indications.",
-      history_known: "Without a record the vaccination status is unknown, and OKP then needs a medical order for pharmacy vaccination.",
-      risk_screen: "Pregnancy, autoimmune disease and known allergies decide which vaccines a pharmacy may give.",
-      risk_groups: "Risk groups decide which vaccinations are recommended and paid by OKP.",
-    },
     presets: {
       senior: 'Routine check, age 68, with booklet',
       pregnant: 'Pregnant, age 31, canton Aargau',
