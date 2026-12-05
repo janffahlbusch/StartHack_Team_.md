@@ -24,7 +24,7 @@ export default function App() {
   );
   const activeParam = useStore((s) => s.activeParam);
   const due = useStore((s) => s.response?.results.filter(isDue).length ?? 0);
-  const otherOverlayOpen = useStore((s) => s.dataOpen || s.scanOpen);
+  const otherOverlayOpen = useStore((s) => s.dataOpen || s.scanDialog !== null);
   const [reader, setReader] = useState<ReaderSelection>();
   const dismissDisabled = !!reader || otherOverlayOpen;
   const [tab, setTab] = useState<'chat' | 'result'>('chat');

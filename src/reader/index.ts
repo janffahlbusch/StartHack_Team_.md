@@ -90,14 +90,7 @@ export async function readBooklet(
   if (options?.includeRowPreviews) {
     const previews: Record<string, string> = {};
     for (const entry of normalized.entries) {
-      const flagged =
-        entry.confidence !== "high" ||
-        entry.issues.length > 0 ||
-        !entry.has_stamp ||
-        entry.self_reported ||
-        entry.date === null ||
-        entry.vaccine === "unknown";
-      if (!flagged || entry.source.kind !== "booklet") {
+      if (entry.source.kind !== "booklet") {
         continue;
       }
       const { file, page: pageNum, row: rowNum } = entry.source;

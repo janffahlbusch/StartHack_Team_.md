@@ -10,7 +10,7 @@ import { basicsMissing, displayValue, openQuestions, useStore, type StreamItem }
 import { VaccineGlyph } from './Glyphs';
 import { QuestionCard, RecordCard, StatusCard } from './QuestionCard';
 import { DocumentLinks, type ReaderSelection } from './SourceReader';
-import { Icon, cx } from './ui';
+import { Icon, IconButton, cx } from './ui';
 
 /**
  * One big question card in the middle. Each answer shrinks into a small box
@@ -451,29 +451,35 @@ function ScanNode({ item }: { item: ScanItem }) {
   const lang = useStore((s) => s.lang);
   const doses = useStore((s) => s.doses);
   const removeDose = useStore((s) => s.removeDose);
+  const setScanDialog = useStore((s) => s.setScanDialog);
   const [open, setOpen] = useState(false);
   const t = DICTS[lang];
   const mine = doses.filter((d) => item.doseIds.includes(d.id));
   const missing = mine.filter((d) => d.confidence === 'low').length;
   return (
     <NodeShell layoutId={item.id}>
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center gap-2 px-4 py-2.5 text-left">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.1em] text-muted">
-            <Icon.scan width={11} height={11} />
-            {fmt(t.ui.dosesOnRecord, { n: mine.length })}
+      <div className="flex items-center pr-3">
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-2 py-2.5 pl-4 pr-2 text-left">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.1em] text-muted">
+              <Icon.scan width={11} height={11} />
+              {fmt(t.ui.dosesOnRecord, { n: mine.length })}
+            </div>
+            <div className="truncate text-[15px] font-semibold leading-snug">
+              {[...new Set(mine.map((d) => t.vaccines[d.vaccine].short))].join(' · ')}
+            </div>
           </div>
-          <div className="truncate text-[15px] font-semibold leading-snug">
-            {[...new Set(mine.map((d) => t.vaccines[d.vaccine].short))].join(' · ')}
-          </div>
-        </div>
-        {missing > 0 && (
-          <span title={t.ui.scanLow} className="hatch flex h-5 shrink-0 items-center rounded-full border border-line px-1.5 text-[10px] font-semibold">
-            ! {missing}
-          </span>
-        )}
-        <Icon.chevron width={13} height={13} className={cx('shrink-0 text-faint transition-transform', open && 'rotate-180')} />
-      </button>
+          {missing > 0 && (
+            <span title={t.ui.scanLow} className="hatch flex h-5 shrink-0 items-center rounded-full border border-line px-1.5 text-[10px] font-semibold">
+              ! {missing}
+            </span>
+          )}
+          <Icon.chevron width={13} height={13} className={cx('shrink-0 text-faint transition-transform', open && 'rotate-180')} />
+        </button>
+        <IconButton onClick={() => setScanDialog({ kind: 'edit', scanId: item.id })} aria-label={t.ui.scanEdit} title={t.ui.scanEdit}>
+          <Icon.pencil width={15} height={15} />
+        </IconButton>
+      </div>
       <AnimatePresence initial={false}>
         {open && (
           <motion.ul
@@ -485,16 +491,15 @@ function ScanNode({ item }: { item: ScanItem }) {
             {mine.map((d) => {
               const f = formatDose(d, lang);
               return (
-                <li key={d.id} className="group flex items-center gap-3 py-1.5 text-[13px]">
+                <li key={d.id} className="flex items-center gap-3 py-1.5 text-[13px]">
                   <span className="w-20 shrink-0 font-semibold">{f.name}</span>
                   <span className="min-w-0 flex-1 truncate text-muted">{f.detail}</span>
                   <button
                     type="button"
-                    aria-label={t.ui.remove}
                     onClick={() => removeDose(d.id)}
-                    className="text-faint opacity-0 transition-opacity hover:text-fg focus-visible:opacity-100 group-hover:opacity-100"
+                    className="shrink-0 rounded-lg px-2 py-1 font-medium text-review hover:bg-raised"
                   >
-                    <Icon.cross width={12} height={12} />
+                    {t.ui.delete}
                   </button>
                 </li>
               );

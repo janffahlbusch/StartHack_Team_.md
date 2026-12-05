@@ -5,37 +5,49 @@ import { parseDate } from '../domain/parse';
 import { DICTS, fmt, formatDate } from '../i18n';
 import { useStore } from '../store';
 import { VACCINE_CODES, type Dose, type VaccineCode } from '../types';
+import { BookletCamera } from './BookletCamera';
 import { BookletArt } from './Glyphs';
 import { Button, Icon, IconButton, cx } from './ui';
 
 type Stage = 'pick' | 'reading' | 'review';
 interface Row extends Dose {
-  key: number;
-  include: boolean;
+  key: string;
+  storedId?: string;
   dateText: string;
   dateBad: boolean;
+  previewOpen: boolean;
 }
 
-const toRow = (d: Dose, key: number): Row => ({
+const isDateIssue = (issue: string) => /\b(?:date|year)\b/.test(issue);
+const fuzzyProductIssue = 'fuzzy-matched product from OCR — please verify';
+const reviewField = 'aria-invalid:border-review aria-invalid:text-review aria-invalid:placeholder:text-review aria-invalid:focus:border-review aria-invalid:focus:ring-1 aria-invalid:focus:ring-review';
+
+const toRow = (d: Dose, key: string, storedId?: string): Row => ({
   ...d,
   key,
-  include: true,
+  storedId,
   dateText: d.date ? formatDate(d.date, d.date_precision) : '',
   dateBad: false,
+  previewOpen: d.confidence !== 'high',
 });
 
 export function ScanFlow() {
-  const open = useStore((s) => s.scanOpen);
-  const setOpen = useStore((s) => s.setScanOpen);
+  const dialog = useStore((s) => s.scanDialog);
+  const setDialog = useStore((s) => s.setScanDialog);
   const addScanned = useStore((s) => s.addScanned);
+  const updateScanned = useStore((s) => s.updateScanned);
   const lang = useStore((s) => s.lang);
   const today = useStore((s) => s.values.consultation_date as string);
   const knownBirthDate = useStore((s) => !!s.values.birth_date);
+  const editId = dialog?.kind === 'edit' ? dialog.scanId : undefined;
   const t = DICTS[lang];
 
   const [stage, setStage] = useState<Stage>('pick');
   const [image, setImage] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
+  const [removedIds, setRemovedIds] = useState<string[]>([]);
+  const [readingRows, setReadingRows] = useState<Row[]>([]);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
   const [usedSample, setUsedSample] = useState(false);
@@ -43,61 +55,89 @@ export function ScanFlow() {
   const [birthInclude, setBirthInclude] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const birthEdited = useRef(false);
   const run = useRef(0);
 
   useEffect(() => {
-    if (!open) return;
-    setStage('pick');
-    setRows([]);
     setImage(null);
+    setCameraOpen(false);
+    setReadingRows([]);
+    setRemovedIds([]);
     setProgress(null);
-    setBirthText('');
     setError(null);
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    setUsedSample(false);
+    setBirthInclude(true);
+    birthEdited.current = false;
+    const { doses, stream, values } = useStore.getState();
+    const scan = editId ? stream.find((item) => item.id === editId) : undefined;
+    setStage(scan?.type === 'scan' ? 'review' : 'pick');
+    setRows(scan?.type === 'scan' ? doses.filter((dose) => scan.doseIds.includes(dose.id)).map((dose) => toRow(dose, dose.id, dose.id)) : []);
+    setBirthText(scan?.type === 'scan' ? formatDate(values.birth_date as string | undefined) : '');
+    if (!dialog) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDialog(null);
     window.addEventListener('keydown', onKey);
     return () => {
       run.current++;
       window.removeEventListener('keydown', onKey);
     };
-  }, [open, setOpen]);
+  }, [dialog, editId, setDialog]);
 
   useEffect(() => () => void (image && URL.revokeObjectURL(image)), [image]);
 
-  async function start(source: File[] | 'sample') {
+  async function start(source: File[] | 'sample', append = false) {
     const id = ++run.current;
+    setCameraOpen(false);
     setImage(source === 'sample' ? null : URL.createObjectURL(source[0]));
-    setUsedSample(source === 'sample');
-    setRows([]);
+    setReadingRows([]);
     setError(null);
     setStage('reading');
     try {
       const read = await readBooklet(
         source,
         (dose, i) => {
-          if (id === run.current) setRows((r) => [...r, toRow(dose, i)]);
+          if (id === run.current) setReadingRows((r) => [...r, toRow(dose, `${id}-${i}`)]);
         },
         (stage) => id === run.current && setProgress(stage),
       );
       if (id !== run.current) return;
-      setRows(read.doses.map(toRow));
-      setBirthText(read.birthDate ? formatDate(read.birthDate) : '');
-      setBirthInclude(true);
+      if (!read.doses.length && !read.birthDate) {
+        setError(t.ui.scanNoEntries);
+        setStage(append ? 'review' : 'pick');
+        return;
+      }
+      const additions = read.doses.map((dose, i) => toRow(dose, `${id}-${i}`));
+      setRows((current) => append ? [...current, ...additions] : additions);
+      if (!append) {
+        birthEdited.current = false;
+        setBirthText(formatDate(read.birthDate));
+        setBirthInclude(true);
+        setUsedSample(source === 'sample');
+      } else if (!birthEdited.current && read.birthDate) {
+        setBirthText((current) => current.trim() ? current : formatDate(read.birthDate));
+      }
       setStage('review');
     } catch (e) {
       if (id !== run.current) return;
       setError(e instanceof Error ? e.message : String(e));
-      setStage('pick');
+      setStage(append ? 'review' : 'pick');
     } finally {
-      if (id === run.current) setProgress(null);
+      if (id === run.current) {
+        setImage(null);
+        setReadingRows([]);
+        setProgress(null);
+      }
     }
   }
 
   const imagesOf = (files: FileList | null | undefined) =>
-    [...(files ?? [])].filter((f) => f.type.startsWith('image/')).sort((a, b) => a.name.localeCompare(b.name));
+    [...(files ?? [])].filter((f) => f.type.startsWith('image/')).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
   const birth = birthText.trim() ? parseDate(birthText, today, true) : null;
-  const birthBad = !knownBirthDate && birthInclude && !!birthText.trim() && (!birth || birth.precision !== 'day' || birth.iso > today);
+  const showBirth = !!editId || (!knownBirthDate && (!usedSample || !!birthText || rows.some((row) => row.reader)));
+  const birthBad = showBirth && birthInclude && !!birthText.trim() && (!birth || birth.precision !== 'day' || birth.iso > today);
+  const birthNeedsReview = birthInclude && (!birthText.trim() || birthBad);
+  const birthLabel = editId ? t.params.birth_date.label : t.ui.scanBirthDate;
 
-  function patch(key: number, change: Partial<Row>) {
+  function patch(key: string, change: Partial<Row>) {
     setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...change } : r)));
   }
 
@@ -105,40 +145,52 @@ export function ScanFlow() {
     const parsed = text.trim() ? parseDate(text, today, true) : null;
     if (!text.trim()) return patch(row.key, { dateText: text, date: null, date_precision: 'unknown', dateBad: false });
     if (!parsed || parsed.iso > today) return patch(row.key, { dateText: text, dateBad: true });
-    // A date the pharmacist typed is a confirmed one.
-    patch(row.key, { dateText: text, date: parsed.iso, date_precision: parsed.precision, dateBad: false, confidence: 'high' });
+    // Correcting the date does not resolve other reader warnings.
+    const hasOtherIssues = row.reader?.issues.some((issue) => !isDateIssue(issue));
+    patch(row.key, {
+      dateText: text,
+      date: parsed.iso,
+      date_precision: parsed.precision,
+      dateBad: false,
+      reader: row.reader && { ...row.reader, correctedDate: true },
+      confidence: hasOtherIssues || parsed.precision !== 'day' ? row.confidence : 'high',
+    });
   }
 
-  const chosen = rows.filter((r) => r.include && !r.dateBad);
+  function deleteRow({ key, storedId }: Row) {
+    setRows((current) => current.filter((row) => row.key !== key));
+    if (storedId) setRemovedIds((current) => [...current, storedId]);
+  }
+
+  const canConfirm = (rows.length > 0 || removedIds.length > 0) && !birthBad && !rows.some((row) => row.dateBad);
 
   function confirm() {
-    addScanned(
-      chosen.map(({ vaccine, product, date, date_precision, confidence, reader }) => ({
-        vaccine,
-        product: product || null,
-        date,
-        date_precision,
-        confidence,
-        reader,
-      })),
-      !knownBirthDate && birthInclude && birth && !birthBad ? birth.iso : null,
-    );
+    if (!canConfirm) return;
+    const additions: Dose[] = [];
+    const edits: (Dose & { id: string })[] = [];
+    for (const { storedId, vaccine, product, date, date_precision, confidence, reader } of rows) {
+      const dose = { vaccine, product: product || null, date, date_precision, confidence, reader };
+      if (storedId) edits.push({ ...dose, id: storedId });
+      else additions.push(dose);
+    }
+    if (editId) updateScanned(editId, edits, additions, removedIds, birth?.iso ?? null);
+    else addScanned(additions, showBirth && birthInclude ? birth?.iso : null);
   }
 
   return (
     <AnimatePresence>
-      {open && (
+      {dialog && (
         <motion.div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}
+          onMouseDown={(e) => e.target === e.currentTarget && setDialog(null)}
         >
           <motion.div
             role="dialog"
             aria-modal
-            aria-label={t.ui.scanTitle}
+            aria-label={editId ? t.ui.scanEdit : t.ui.scanTitle}
             initial={{ opacity: 0, y: 24, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.98 }}
@@ -146,13 +198,35 @@ export function ScanFlow() {
             className="flex max-h-full w-full max-w-[920px] flex-col overflow-hidden rounded-[32px] border border-line bg-bg"
           >
             <div className="flex h-16 shrink-0 items-center justify-between border-b border-line pl-7 pr-4">
-              <h2 className="text-[17px] font-semibold tracking-tight">{stage === 'review' ? t.ui.scanReview : t.ui.scanTitle}</h2>
-              <IconButton onClick={() => setOpen(false)} aria-label={t.ui.close}>
+              <h2 className="text-[17px] font-semibold tracking-tight">{editId ? t.ui.scanEdit : stage === 'review' ? t.ui.scanReview : t.ui.scanTitle}</h2>
+              <IconButton onClick={() => setDialog(null)} aria-label={t.ui.close}>
                 <Icon.cross />
               </IconButton>
             </div>
 
-            {stage === 'pick' && (
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              multiple
+              hidden
+              onChange={(e) => {
+                const files = imagesOf(e.target.files);
+                e.target.value = '';
+                if (files.length) void start(files, stage === 'review');
+              }}
+            />
+
+            {cameraOpen && (
+              <BookletCamera
+                copy={t.ui}
+                onBack={() => setCameraOpen(false)}
+                onChoose={() => fileRef.current?.click()}
+                onScan={(photos) => void start(photos, stage === 'review')}
+              />
+            )}
+
+            {!cameraOpen && stage === 'pick' && (
               <div className="p-7">
                 <div
                   onDragOver={(e) => {
@@ -179,28 +253,17 @@ export function ScanFlow() {
                       <Icon.scan />
                       {t.ui.scanChoose}
                     </Button>
+                    <Button onClick={() => setCameraOpen(true)}>{t.ui.scanCamera}</Button>
                     <Button onClick={() => void start('sample')}>
                       {t.ui.scanSample}
                     </Button>
                   </div>
-                  <input
-                    ref={fileRef}
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    hidden
-                    onChange={(e) => {
-                      const files = imagesOf(e.target.files);
-                      e.target.value = '';
-                      if (files.length) void start(files);
-                    }}
-                  />
                 </div>
               </div>
             )}
 
             {stage === 'reading' && (
-              <div className="grid min-h-0 gap-7 p-7 md:grid-cols-[300px_1fr]">
+              <div className="scroll-quiet grid min-h-0 gap-7 overflow-y-auto p-7 md:grid-cols-[300px_1fr]">
                 <div className="relative mx-auto h-[380px] w-[300px] overflow-hidden rounded-2xl">
                   {image ? (
                     <img src={image} alt="" className="h-full w-full object-cover grayscale" />
@@ -211,9 +274,9 @@ export function ScanFlow() {
                 </div>
                 <div className="min-w-0">
                   <div className="shimmer text-[15px] font-medium">{t.ui.scanReading}</div>
-                  <div className="mt-1 text-[13px] tabular-nums text-muted">{progress ?? fmt(t.ui.scanFound, { n: rows.length })}</div>
+                  <div className="mt-1 text-[13px] tabular-nums text-muted">{progress ?? fmt(t.ui.scanFound, { n: readingRows.length })}</div>
                   <ul className="mt-5 space-y-1.5">
-                    {rows.map((r) => (
+                    {readingRows.map((r) => (
                       <motion.li
                         key={r.key}
                         initial={{ opacity: 0, x: -12 }}
@@ -230,72 +293,75 @@ export function ScanFlow() {
               </div>
             )}
 
-            {stage === 'review' && (
+            {!cameraOpen && stage === 'review' && (
               <>
                 <div className="scroll-quiet min-h-0 flex-1 overflow-y-auto px-7 py-5">
-                  <p className="mb-4 text-[13px] text-muted">{t.ui.scanReviewHint}</p>
-                  {!usedSample && !knownBirthDate && (
+                  <p className="mb-4 text-[13px] text-muted">
+                    {rows.length ? t.ui.scanReviewHint : fmt(t.ui.dosesOnRecord, { n: 0 })}
+                  </p>
+                  {error && <p role="alert" className="mb-4 text-[13px] text-review">{error}</p>}
+                  {showBirth && (
                     <div
                       className={cx(
                         'mb-4 flex flex-wrap items-center gap-3 rounded-2xl border p-3',
-                        !birthText.trim() ? 'hatch border-fg' : 'border-line',
+                        birthNeedsReview ? 'border-review' : 'border-line',
                         !birthInclude && 'opacity-40',
                       )}
                     >
-                      <button
-                        type="button"
-                        role="checkbox"
-                        aria-checked={birthInclude}
-                        aria-label={t.ui.include}
-                        onClick={() => setBirthInclude(!birthInclude)}
-                        className={cx('flex h-6 w-6 items-center justify-center rounded-lg border', birthInclude ? 'border-fg bg-fg text-bg' : 'border-faint')}
-                      >
-                        {birthInclude && <Icon.check width={13} height={13} />}
-                      </button>
-                      <span className="text-[14px] font-semibold">{t.ui.scanBirthDate}</span>
+                      {!editId && (
+                        <button
+                          type="button"
+                          role="checkbox"
+                          aria-checked={birthInclude}
+                          aria-label={t.ui.include}
+                          onClick={() => setBirthInclude(!birthInclude)}
+                          className={cx('flex h-6 w-6 items-center justify-center rounded-lg border', birthInclude ? 'border-fg bg-fg text-bg' : 'border-faint')}
+                        >
+                          {birthInclude && <Icon.check width={13} height={13} />}
+                        </button>
+                      )}
+                      <span className="text-[14px] font-semibold">{birthLabel}</span>
                       <input
                         value={birthText}
-                        onChange={(e) => setBirthText(e.target.value)}
+                        onChange={(e) => {
+                          birthEdited.current = true;
+                          setBirthText(e.target.value);
+                        }}
                         placeholder={t.ui.datePlaceholder}
-                        aria-label={t.ui.scanBirthDate}
-                        aria-invalid={birthBad}
+                        aria-label={birthLabel}
+                        aria-invalid={birthNeedsReview}
                         className={cx(
-                          'h-9 w-40 rounded-xl border bg-bg px-3 text-[14px] tabular-nums',
-                          birthBad ? 'border-fg underline decoration-wavy' : 'border-line focus:border-fg',
+                          'h-9 w-40 rounded-xl border border-line bg-bg px-3 text-[14px] tabular-nums focus:border-fg',
+                          reviewField,
                         )}
                       />
+                      {birthNeedsReview && <span className="text-[11px] font-semibold text-review">{t.ui.scanNeedsReview}</span>}
                     </div>
                   )}
                   <ul className="space-y-2">
                     {rows.map((r) => {
-                      const low = r.confidence === 'low';
+                      const uncertain = r.confidence !== 'high';
+                      const dateUncertain = !r.reader?.correctedDate && r.reader?.issues.some(isDateIssue);
+                      const productUncertain = !r.reader?.correctedProduct && r.reader?.issues.includes(fuzzyProductIssue);
+                      const dateNeedsReview = r.dateBad || !r.date || (uncertain && (dateUncertain || r.date_precision !== 'day'));
+                      const vaccineNeedsReview = r.vaccine === 'unknown';
+                      const productNeedsReview = !r.product?.trim() || vaccineNeedsReview || (uncertain && productUncertain);
+                      const needsReview = uncertain || dateNeedsReview || vaccineNeedsReview || productNeedsReview;
+                      const preview = r.reader?.preview;
                       return (
                         <li
                           key={r.key}
                           className={cx(
-                            'grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2 rounded-2xl border p-3 transition-opacity md:grid-cols-[auto_190px_150px_1fr_auto]',
-                            low ? 'hatch border-fg' : 'border-line',
-                            !r.include && 'opacity-40',
+                            'relative isolate grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-2xl border p-3 md:grid-cols-[minmax(0,190px)_150px_minmax(0,1fr)_auto]',
+                            needsReview ? 'border-review' : 'border-line',
                           )}
                         >
-                          <button
-                            type="button"
-                            role="checkbox"
-                            aria-checked={r.include}
-                            aria-label={t.ui.include}
-                            onClick={() => patch(r.key, { include: !r.include })}
-                            className={cx(
-                              'flex h-6 w-6 items-center justify-center rounded-lg border',
-                              r.include ? 'border-fg bg-fg text-bg' : 'border-faint',
-                            )}
-                          >
-                            {r.include && <Icon.check width={13} height={13} />}
-                          </button>
                           <select
                             value={r.vaccine}
                             onChange={(e) => patch(r.key, { vaccine: e.target.value as VaccineCode })}
                             aria-label={t.ui.stepVaccine}
-                            className="h-9 min-w-0 rounded-xl border border-line bg-bg px-2.5 text-[14px] font-semibold"
+                            aria-invalid={vaccineNeedsReview}
+                            className={cx('relative z-10 h-9 min-w-0 rounded-xl border border-line bg-bg px-2.5 text-[14px] font-semibold', reviewField)}
                           >
                             {VACCINE_CODES.map((c) => (
                               <option key={c} value={c}>
@@ -308,42 +374,87 @@ export function ScanFlow() {
                             onChange={(e) => editDate(r, e.target.value)}
                             placeholder={t.ui.datePlaceholder}
                             aria-label={t.ui.stepDate}
-                            aria-invalid={r.dateBad}
+                            aria-invalid={dateNeedsReview}
                             className={cx(
-                              'col-start-2 h-9 min-w-0 rounded-xl border bg-bg px-3 text-[14px] tabular-nums md:col-start-auto',
-                              r.dateBad ? 'border-fg underline decoration-wavy' : 'border-line focus:border-fg',
+                              'relative z-10 col-span-full h-9 min-w-0 rounded-xl border border-line bg-bg px-3 text-[14px] tabular-nums focus:border-fg md:col-span-1',
+                              reviewField,
                             )}
                           />
                           <input
                             value={r.product ?? ''}
-                            onChange={(e) => patch(r.key, { product: e.target.value })}
+                            onChange={(e) => patch(r.key, {
+                              product: e.target.value,
+                              reader: r.reader && { ...r.reader, correctedProduct: true },
+                            })}
                             placeholder={t.ui.stepProduct}
                             aria-label={t.ui.stepProduct}
-                            className="col-start-2 h-9 min-w-0 rounded-xl border border-line bg-bg px-3 text-[14px] focus:border-fg md:col-start-auto"
+                            aria-invalid={productNeedsReview}
+                            className={cx(
+                              'relative z-10 col-span-full h-9 min-w-0 rounded-xl border border-line bg-bg px-3 text-[14px] focus:border-fg md:col-span-1',
+                              reviewField,
+                            )}
                           />
-                          {low && r.reader ? (
-                            <button
-                              type="button"
-                              onClick={() => patch(r.key, { confidence: 'high' })}
-                              className="col-start-2 justify-self-start rounded-full bg-fg px-2.5 py-1 text-[11px] font-semibold text-bg md:col-start-auto md:justify-self-end"
-                            >
-                              {t.ui.scanMarkChecked}
-                            </button>
-                          ) : (
-                            <span
-                              className={cx(
-                                'col-start-2 justify-self-start rounded-full px-2.5 py-1 text-[11px] font-semibold md:col-start-auto md:justify-self-end',
-                                low ? 'bg-fg text-bg' : 'border border-line text-muted',
+                          <div className="col-start-2 row-start-1 flex items-center justify-end gap-1 md:col-start-auto md:row-start-auto">
+                            {uncertain && r.reader ? (
+                              <button
+                                type="button"
+                                onClick={() => patch(r.key, { confidence: 'high' })}
+                                className="relative z-10 rounded-full bg-review px-2.5 py-1 text-[11px] font-semibold text-bg"
+                              >
+                                {t.ui.scanMarkChecked}
+                              </button>
+                            ) : (
+                              <span
+                                className={cx(
+                                  'rounded-full border px-2.5 py-1 text-[11px] font-semibold',
+                                  needsReview ? 'border-review text-review' : 'border-line text-muted',
+                                )}
+                              >
+                                {needsReview ? t.ui.scanNeedsReview : r.reader?.issues.length ? t.ui.scanChecked : t.ui.confidence[r.confidence]}
+                              </span>
+                            )}
+                            {(preview || editId) && (
+                              <IconButton
+                                aria-label={preview ? t.ui.scanPhoto : t.ui.scanEntryDetails}
+                                aria-expanded={r.previewOpen}
+                                onClick={() => patch(r.key, { previewOpen: !r.previewOpen })}
+                                className={cx(
+                                  'after:absolute after:inset-0 after:rounded-2xl',
+                                  needsReview && 'text-review hover:text-review',
+                                )}
+                              >
+                                {needsReview ? <Icon.warning className="text-review" /> : <Icon.chevron className={cx(r.previewOpen && 'rotate-180')} />}
+                              </IconButton>
+                            )}
+                          </div>
+                          {r.previewOpen && (preview || editId) && (
+                            <div className="col-span-full flex flex-wrap items-start justify-between gap-2">
+                              {preview && <img src={preview} alt={t.ui.scanPhoto} className="max-h-24 max-w-full rounded-lg border border-line" />}
+                              {editId && (
+                                <button
+                                  type="button"
+                                  onClick={() => deleteRow(r)}
+                                  className="relative z-10 ml-auto rounded-lg px-2 py-1 text-[13px] font-medium text-review hover:bg-raised"
+                                >
+                                  {t.ui.delete}
+                                </button>
                               )}
-                            >
-                              {low ? t.ui.scanLow : r.reader && r.reader.issues.length ? t.ui.scanChecked : t.ui.confidence[r.confidence]}
-                            </span>
+                            </div>
                           )}
-                          {r.reader && (r.reader.preview || r.reader.issues.length > 0) && (
-                            <div className="col-span-full col-start-2 space-y-1.5">
-                              {r.reader.preview && <img src={r.reader.preview} alt="" className="max-h-24 max-w-full rounded-lg border border-line" />}
+                          {!!r.reader?.issues.length && (
+                            <div className="col-span-full space-y-1.5">
                               {r.reader.issues.map((issue) => (
-                                <div key={issue} className="text-[12px] text-muted">{issue}</div>
+                                <div
+                                  key={issue}
+                                  className={cx(
+                                    'text-[12px]',
+                                    uncertain && (isDateIssue(issue) ? dateNeedsReview : issue !== fuzzyProductIssue || productNeedsReview)
+                                      ? 'text-review'
+                                      : 'text-muted',
+                                  )}
+                                >
+                                  {issue}
+                                </div>
                               ))}
                             </div>
                           )}
@@ -353,11 +464,15 @@ export function ScanFlow() {
                   </ul>
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-3 border-t border-line px-7 py-4">
+                  <Button onClick={() => fileRef.current?.click()}>{t.ui.scanAddPages}</Button>
+                  <Button onClick={() => setCameraOpen(true)}>{t.ui.scanCamera}</Button>
                   {usedSample && <span className="text-[12px] text-muted">{t.ui.scanSampleNote}</span>}
                   <div className="flex-1" />
-                  <Button onClick={() => setStage('pick')}>{t.ui.scanBack}</Button>
-                  <Button variant="solid" onClick={confirm} disabled={chosen.length === 0 || birthBad || rows.some((row) => row.include && row.dateBad)} autoFocus>
-                    {fmt(t.ui.scanAdd, { n: chosen.length })}
+                  {editId
+                    ? <Button onClick={() => setDialog(null)}>{t.ui.card.cancel}</Button>
+                    : <Button onClick={() => setStage('pick')}>{t.ui.scanBack}</Button>}
+                  <Button variant="solid" onClick={confirm} disabled={!canConfirm} autoFocus>
+                    {editId ? t.ui.scanSave : fmt(t.ui.scanAdd, { n: rows.length })}
                   </Button>
                 </div>
               </>
