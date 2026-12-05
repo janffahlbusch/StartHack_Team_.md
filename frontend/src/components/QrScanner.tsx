@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { importConsultationQr } from '../api/consultationQr';
+import { createQrReader, importConsultationQr } from '../api/consultationQr';
 import { evaluate } from '../api/engine';
 import { DICTS } from '../i18n';
 import { useStore } from '../store';
@@ -8,6 +8,9 @@ import { Button, Icon, IconButton } from './ui';
 type CameraState = 'opening' | 'ready' | 'unavailable';
 type ImportState = 'idle' | 'reading' | 'unavailable' | 'failed';
 
+/** Pause between two reads of the live camera. Short enough to feel instant, long enough to spare the battery. */
+const SCAN_INTERVAL_MS = 120;
+
 export function QrScanner({ onClose }: { onClose: () => void }) {
   const lang = useStore((s) => s.lang);
   const showImportedResults = useStore((s) => s.showImportedResults);
@@ -15,6 +18,8 @@ export function QrScanner({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const preview = useRef<HTMLVideoElement>(null);
   const pending = useRef<AbortController | null>(null);
+  /** The last code that failed to import, so the loop does not retry it on every frame. */
+  const rejected = useRef<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [camera, setCamera] = useState<CameraState>('opening');
   const [reading, setReading] = useState<ImportState>('idle');
@@ -42,14 +47,18 @@ export function QrScanner({ onClose }: { onClose: () => void }) {
     async function start(video: HTMLVideoElement) {
       try {
         stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } },
+          // A higher resolution lets the phone stay far enough away to focus on a code shown on a screen.
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
           audio: false,
         });
         if (disposed) {
           stop();
           return;
         }
-        stream.getVideoTracks().forEach((track) => track.addEventListener('ended', cameraEnded));
+        stream.getVideoTracks().forEach((track) => {
+          track.addEventListener('ended', cameraEnded);
+          void keepFocusing(track);
+        });
         video.srcObject = stream;
         await video.play();
         if (!disposed) setCamera('ready');
@@ -69,28 +78,41 @@ export function QrScanner({ onClose }: { onClose: () => void }) {
     };
   }, [attempt]);
 
-  async function scan() {
+  // Read the live camera until a code is found: no button, the code is taken as soon as it is seen.
+  useEffect(() => {
     const video = preview.current;
-    if (camera !== 'ready' || !video?.videoWidth || pending.current) return;
+    if (camera !== 'ready' || !video) return;
+    const read = createQrReader();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false;
 
+    async function tick(video: HTMLVideoElement) {
+      if (stopped) return;
+      if (!pending.current) {
+        const text = await read(video).catch(() => null);
+        if (!stopped && text && text !== rejected.current) await importCode(text);
+      }
+      if (!stopped) timer = setTimeout(() => void tick(video), SCAN_INTERVAL_MS);
+    }
+
+    void tick(video);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+    // importCode only reads refs and stable store actions.
+  }, [camera]);
+
+  async function importCode(text: string) {
     const controller = new AbortController();
     const { signal } = controller;
     pending.current = controller;
     setReading('reading');
     try {
-      const canvas = document.createElement('canvas');
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      const context = canvas.getContext('2d');
-      if (!context) throw new Error('Camera capture unavailable');
-      context.drawImage(video, 0, 0);
-      const frame = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-      if (signal.aborted) return;
-      if (!frame) throw new Error('Camera capture failed');
-
-      const imported = await importConsultationQr(frame, signal);
+      const imported = await importConsultationQr(text, signal);
       if (signal.aborted) return;
       if (!imported) {
+        rejected.current = text;
         setReading('unavailable');
         return;
       }
@@ -98,9 +120,13 @@ export function QrScanner({ onClose }: { onClose: () => void }) {
       const response = await evaluate(request);
       if (signal.aborted) return;
       if (response.validation_errors?.length) throw new Error('Invalid consultation');
+      navigator.vibrate?.(40);
       showImportedResults(request, response, imported.warnings);
     } catch {
-      if (!signal.aborted) setReading('failed');
+      if (!signal.aborted) {
+        rejected.current = text;
+        setReading('failed');
+      }
     } finally {
       pending.current = null;
     }
@@ -139,16 +165,23 @@ export function QrScanner({ onClose }: { onClose: () => void }) {
       </div>
       <div className="mt-5 flex flex-wrap justify-end gap-2">
         <Button onClick={onClose}>{t.card.cancel}</Button>
-        {camera === 'unavailable' ? (
+        {camera === 'unavailable' && (
           <Button variant="solid" onClick={() => { setCamera('opening'); setReading('idle'); setAttempt((n) => n + 1); }}>
             {t.retry}
-          </Button>
-        ) : (
-          <Button variant="solid" disabled={camera !== 'ready' || reading === 'reading'} onClick={() => void scan()}>
-            <Icon.scan /> {t.qr.scan}
           </Button>
         )}
       </div>
     </dialog>
   );
+}
+
+/** Ask for continuous autofocus where the browser exposes it; otherwise some phones lock focus once at start. */
+async function keepFocusing(track: MediaStreamTrack) {
+  const capabilities = track.getCapabilities?.() as { focusMode?: string[] } | undefined;
+  if (!capabilities?.focusMode?.includes('continuous')) return;
+  try {
+    await track.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] });
+  } catch {
+    // Focus stays as the browser chose it.
+  }
 }
