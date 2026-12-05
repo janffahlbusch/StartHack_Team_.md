@@ -172,7 +172,7 @@ export function checkPrivacyInvariants(result: ReadResult): boolean {
       return false;
     }
     const serialized = JSON.stringify(result.page1);
-    if (/\b(strasse|str\.|rue|chemin|avenue|platz|vorname|nachname|pr[eé]nom|adresse|address)\b/i.test(serialized)) {
+    if (/\b(strasse|str\.|rue|chemin|avenue|platz|via|vorname|nachname|pr[eé]nom|cognome|adresse|address|indirizzo)\b/i.test(serialized)) {
       return false;
     }
   }
@@ -230,7 +230,8 @@ export function scoreBooklet(
       reviewFN++;
       misses.push(`${expected.entry_id}: MISSED_REVIEW_FLAG`);
     }
-    if (!needsRev && flagged) reviewFP++;
+    // Flagging a row where OCR missed the vaccine or date is safe fail-closed behavior, not a false positive.
+    if (!needsRev && vacOk && dateOk && flagged) reviewFP++;
   }
 
   for (const extra of unmatchedActual) {

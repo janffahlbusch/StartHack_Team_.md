@@ -20,6 +20,14 @@
     {
       "source": "/reference-pdfs/D03",
       "destination": "https://www.bag.admin.ch/dam/it/sd-web/hB7uwEMylr2J/Kommentar%20zu%20den%20%C3%84nderungen%20der%20KLV%20per%201.7.2026%20und%201.1.2027.pdf"
+    },
+    {
+      "source": "/reference-pdfs/D06",
+      "destination": "https://www.bag.admin.ch/dam/fr/sd-web/Oj0BSN-w-Ggs/Plan%20de%20vaccination%20suisse_2026_FR_Web_final.pdf"
+    },
+    {
+      "source": "/reference-pdfs/D07",
+      "destination": "https://www.bag.admin.ch/dam/it/sd-web/Oj0BSN-w-Ggs/Calendario%20vaccinale%20svizzero_2026_IT_Web_final%20%283%29.pdf"
     }
   ]
 }

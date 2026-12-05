@@ -154,10 +154,9 @@ function baseCoverage(c: Ctx, rec: Rec): Ins {
 }
 
 export function insurance(c: Ctx, rec: Rec, doctor: Reason[]): Verdict["insurance"] {
+  // Before as_of the answer is what basic insurance pays from that date (KLV reference document of
+  // 1.1.2027), shown with the date; buildVerdict adds the cited "applies from" warning.
   const as_of = c.rulebook.insurance_as_of;
-  if (c.today < as_of) {
-    return { as_of, covered: "unknown", reason: { key: "ins.rules_not_yet_effective", params: { as_of } }, sources: [] };
-  }
   let ins: Ins;
   if (c.age() < 16) {
     // OKP covers pharmacy vaccinations only from 16 (ALL-I02, KOMM_2.1_AGE16). A medical

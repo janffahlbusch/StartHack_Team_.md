@@ -8,6 +8,7 @@ export const DEFAULT_PADDLE_MODEL = "v5-latin-mobile";
 const STAGE2_PRIMARY_PRESET = "v6-medium";
 const STAGE2_SECONDARY_PRESET = "v5-en-mobile";
 const STAGE2_DATE_MIN_CONFIDENCE = 0.88;
+const STAGE2_VERIFY_DATE_MIN_CONFIDENCE = 0.94;
 const STAGE2_PRODUCT_MIN_CONFIDENCE = 0.70;
 const STAGE2_TIGHT_PAD_Y = 0.12;
 const STAGE2_TIGHT_PAD_X = 0.16;
@@ -85,7 +86,7 @@ export interface ReadPaddleOptions {
 
 interface Stage2Task {
   pageIndex: number;
-  kind: "dob" | "date" | "product";
+  kind: "dob" | "date" | "date_verify" | "product";
   raw: RawPageExtraction;
   row?: RawRow;
   prevRaw: string | null | undefined;
@@ -318,9 +319,21 @@ export function isSafeStage2DateCandidate(
     return { accepted: false, dateRaw: null };
   }
 
-  // Reject 2-digit year truncation when Stage 1 already detected a 4-digit year prefix.
-  if (prevRaw && /[./](?:19|20)\d/.test(prevRaw) && /[./]\d{2}$/.test(normalized)) {
+  // Reject 2-digit year truncation when Stage 1 already detected a 4-digit year prefix (incl. OCR 'o'/'s').
+  if (prevRaw && /[./]\s*(?:19|2[0o])\s*[\dsoO]/i.test(prevRaw) && /[./]\d{2}$/.test(normalized)) {
     return { accepted: false, dateRaw: null };
+  }
+
+  // If Stage 1 saw a 4-digit year with 3+ preceding day+month digits (e.g. "411.2002"),
+  // reject a candidate that silently drops a digit before the year (e.g. "4.1.2002").
+  const prevBefore4Year = prevRaw?.trim().match(/^([\d./\s]+)[./]\s*((?:19|20)\d{2})$/);
+  const candBefore4Year = normalized.match(/^(\d{1,2})[./](\d{1,2})[./]((?:19|20)\d{2})$/);
+  if (prevBefore4Year && candBefore4Year && prevBefore4Year[2] === candBefore4Year[3]) {
+    const prevDmDigits = prevBefore4Year[1].replace(/\D/g, "").length;
+    const candDmDigits = candBefore4Year[1].length + candBefore4Year[2].length;
+    if (prevDmDigits >= 3 && candDmDigits < prevDmDigits) {
+      return { accepted: false, dateRaw: null };
+    }
   }
 
   // If Stage 1 already read two trailing year digits (e.g. "86.81") and Stage 2 proposes
@@ -363,6 +376,7 @@ export function isSafeStage2ProductCandidate(
 function collectPendingStage2Tasks(
   pages: ReadonlyArray<PreparedPage>,
   rawPages: ReadonlyArray<RawPageExtraction>,
+  includeDateVerify = false,
 ): { tasks: Stage2Task[]; birthYear: number | null } {
   let birthYear: number | null = null;
   for (const raw of rawPages) {
@@ -409,11 +423,30 @@ function collectPendingStage2Tasks(
           prevRaw: row.date_raw,
           rawBox: row.date_box,
         });
+      } else if (
+        includeDateVerify &&
+        row.date_box &&
+        row.date_raw &&
+        // Mixed zero-padded 2-digit day + 1-digit month + 4-digit year (e.g. "06.2.2021")
+        // is a classic Stage-1 dropped-"1" pattern ("06.12.2021") — verify with Stage-2 v6-medium.
+        /^0\d[./]\d[./](?:19|20)\d{2}$/.test(row.date_raw.trim())
+      ) {
+        tasks.push({
+          pageIndex: i,
+          kind: "date_verify",
+          raw,
+          row,
+          prevRaw: row.date_raw,
+          rawBox: row.date_box,
+        });
       }
 
       const cls = classifyVaccine(row.product_raw);
       if ((cls.vaccine === "unknown" || cls.fuzzy) && !/\.\.|…|\?/.test(row.product_raw ?? "")) {
-        const box = row.product_line_boxes?.[0] ?? row.product_box;
+        const firstLine = row.product_line_boxes?.[0];
+        const firstLineTooNarrow =
+          firstLine !== undefined && firstLine.x1 - firstLine.x0 < pages[i].width * 0.045;
+        const box = (!firstLineTooNarrow ? firstLine : undefined) ?? row.product_box;
         if (box) {
           tasks.push({
             pageIndex: i,
@@ -517,6 +550,23 @@ function applyStage2DateCandidate(
       return true;
     }
   }
+  if (task.kind === "date_verify" && task.row && match.confidence >= STAGE2_VERIFY_DATE_MIN_CONFIDENCE) {
+    const check = isSafeStage2DateCandidate(task.prevRaw, match.text, match.confidence, birthYear);
+    if (check.accepted && check.dateRaw) {
+      const prevParsed = parseSwissDate(task.prevRaw ?? null, { birthYear });
+      const nextParsed = parseSwissDate(check.dateRaw, { birthYear });
+      if (
+        prevParsed.date &&
+        nextParsed.date &&
+        nextParsed.date_precision === "day" &&
+        prevParsed.date.slice(0, 4) === nextParsed.date.slice(0, 4) &&
+        prevParsed.date.slice(8, 10) === nextParsed.date.slice(8, 10)
+      ) {
+        task.row.date_raw = check.dateRaw;
+        return true;
+      }
+    }
+  }
   return false;
 }
 
@@ -609,7 +659,7 @@ async function runStage2RecognitionPass(
           continue;
         }
 
-        if (task.kind === "dob" || task.kind === "date") {
+        if (task.kind === "dob" || task.kind === "date" || task.kind === "date_verify") {
           if (applyStage2DateCandidate(task, match, birthYear)) {
             resolved.add(i);
           }
@@ -858,12 +908,12 @@ export async function readPagesWithPaddle(
 
   const enableStage2 = options?.stage2 ?? (modelName === DEFAULT_PADDLE_MODEL);
   if (enableStage2) {
-    const firstPass = collectPendingStage2Tasks(pages, rawPages);
+    const firstPass = collectPendingStage2Tasks(pages, rawPages, true);
     if (firstPass.tasks.length > 0) {
       options?.onProgress?.(`paddle:stage2:${STAGE2_PRIMARY_PRESET}`);
       await runStage2RecognitionPass(mod, STAGE2_PRIMARY_PRESET, pages, firstPass.tasks, firstPass.birthYear);
 
-      const remaining = collectPendingStage2Tasks(pages, rawPages);
+      const remaining = collectPendingStage2Tasks(pages, rawPages, false);
       if (remaining.tasks.length > 0) {
         options?.onProgress?.(`paddle:stage2:${STAGE2_SECONDARY_PRESET}`);
         await runStage2RecognitionPass(mod, STAGE2_SECONDARY_PRESET, pages, remaining.tasks, remaining.birthYear);

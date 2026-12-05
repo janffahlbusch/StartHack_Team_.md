@@ -43,7 +43,8 @@ Note: the anon key is public, so anyone with the URL can read the rulebook. It c
 | Mechanism | Where |
 |---|---|
 | **Unknown never becomes "no".** A rule that reads a `null` fact throws `Need`. The engine evaluates both answers: if the verdicts are identical it answers, otherwise it asks exactly that question (`follow_up_question`). So a 30-year-old asking about shingles is never asked about pregnancy, but anyone who would get a dose today is. | `src/engine/index.ts` `solve()` |
-| **Uncertain booklet data requires review.** Unconfirmed, undated, partially dated or unclassified relevant rows return `unknown`; duplicate same-day rows require review. Invalid or impossible dates return `unknown`. | `evaluateTarget()` |
+| **Uncertain booklet data requires review.** Unconfirmed, undated or unclassified relevant rows return `unknown`; duplicate same-day rows require review. Invalid or impossible dates return `unknown`. A confirmed year- or month-only date ("1975") is evaluated at the first and last day it can stand for (clamped to birth and today); the line answers only if every combination gives the same verdict, and the calculation shows the date as written and an age as a range. Otherwise `unknown`. | `evaluateTarget()`, `evaluateBracketed()` |
+| **Declared is not documented.** A row the person only declared ("lt. Pat", "dichiarato") is never counted as a dose. dT/dTpa apply Impfplan Tab. 4 fn. 3 (`IMPFPLAN_T4_UNKNOWN`: doctor, one dose plus antibody check). Other lines answer only if counting it or not gives the same verdict, else `unknown` (`check.self_reported_dose`). | `evaluateTarget()`, `dt` |
 | **"I don't know" with where to check.** Cases the documents do not settle (OPEN items below) return `unknown` with the source to read, never a default. | `OpenItem` |
 | **The calculation is the computation.** The same code that computes a date writes the "Show calculation" step, with its source. | `recommend.ts` |
 | **Structure and citations are checked.** Build and loader check required fields, source IDs, canton rows, basic bounds, content hash and version fingerprint. This cannot establish clinical correctness or that a quote supports its rule. | `validate-rulebook.mjs` |
@@ -54,13 +55,14 @@ Note: the anon key is public, so anyone with the URL can read the rulebook. It c
 ## Decisions taken in the code (review with the team)
 
 - **Plain dT:** the dT line returns `not_confirmed` in every canton until the actual formulation and cantonal permission are verified (OPEN-6).
+- **Childhood doses (README: R1/R2 "read but not counted for adult recommendations"):** pneumococcal doses before age 5 (infant schedule, `IMPFPLAN_T1_FN6_PCV_CHILD`) and MenACWY/MenB doses before 11 (`IMPFPLAN_1.3D_MEN_TEEN`) are listed in the calculation as not counted. Childhood tetanus doses DO count towards dT basic immunisation (Table 4 counts by age at first dose) and childhood TBE doses count towards the TBE series; the calculation says so. Confirm the dT/TBE reading with a mentor.
 - **dT basic immunisation** counts documented tetanus doses: 5 if the first dose was before age 1, 4 if at 1–6, otherwise 3. Fewer → catch-up, which needs a doctor. A booklet with only one adult booster therefore goes to the doctor. This is conservative; confirm with a mentor.
 - **No record at all** (`history_known: false`): `information_missing`, doctor needed and medical order (National_2027), only for lines where the vaccine would be recommended.
 - **Healthy-only cantons:** known relevant health risks trigger doctor review even when age supplies the recommendation. Otherwise the pharmacist must assess `conditions.healthy_for_pharmacy` against the canton’s conditions (OPEN-7).
 - **Confirmed booklet without an entry** for a vaccine counts as "never vaccinated" (team decision D-1).
 - **TBE series:** incomplete records require product/schedule review. For a documented three-dose series, the pharmacist must verify the product-specific schedule (`conditions.tbe_series_verified`) before the engine counts it complete. This verification has not yet been independently performed for B1.
 - **Follow-up-only cantons:** a previous date alone does not prove a doctor established the necessary first-dose eligibility; the permission remains `follow_up_only`.
-- **Insurance effective date:** before `insurance_as_of` the engine returns coverage `unknown`, rather than applying 2027 rules to the 2026 demo date. A work/travel exclusion is checked independently of a doctor order once those rules apply; mixed indications need review.
+- **Insurance effective date:** before `insurance_as_of` the engine answers what basic insurance pays from that date (KLV reference document of 1.1.2027) with its sources, and adds the cited warning `warn.insurance_rules_from` (`KLV_0_VERSION_2027`). The UI shows "rules effective 01.01.2027" beside it. A work/travel exclusion is checked independently of a doctor order once those rules apply; mixed indications need review.
 - **Doctor gates** are checked only when a dose is due now; the first one that applies is shown.
 
 ## Open items
@@ -81,5 +83,9 @@ Until a mentor answers, each item behaves as stated (never a guess).
 | OPEN-10 | Shingles dose 2 more than 6 months after dose 1 | `unknown`: review timing |
 | OPEN-11 | PCV top-up after PCV13/15 given before 2023: covered? | Insurance `unknown` |
 | OPEN-12 | MenB series that crosses the 20th birthday | `unknown` |
+
+## Official French and Italian passages
+
+Every Impfplan quote (D01) has the same passage in the official BAG French (D06) and Italian (D07) plans: source ids `<ID>__FR` / `<ID>__IT`, linked from `translations` on the German source, with their own page, version and evidence image. The pages differ from D01 (the IT plan is one page earlier around 1.5d), so each passage has its own markers in `TRANSLATIONS` in `scripts/build_sources.py`. Rules always cite the German source; the source reader shows the FR/IT passage in those languages with the German reference quote beside it. KLV, commentary and RSV bulletin exist only in German in the pack.
 
 Full rule list with quotes: [rules-inventory.md](rules-inventory.md).

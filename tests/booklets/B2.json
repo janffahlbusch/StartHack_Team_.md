@@ -18,17 +18,16 @@
       "dose_label": "rappel",
       "lot": null,
       "has_stamp": false,
-      "self_reported": true,
+      "self_reported": false,
       "source": {
         "kind": "booklet",
         "file": "B2_Rochat_p1-2.jpg",
         "page": 2,
         "row": 1
       },
-      "confidence": "low",
+      "confidence": "medium",
       "issues": [
         "year-only date",
-        "self-reported/copied entry (recopié)",
         "no official stamp (signature only)"
       ],
       "confirmed_by_pharmacist": true

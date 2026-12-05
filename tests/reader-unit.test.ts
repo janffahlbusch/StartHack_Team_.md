@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { VaccineKey } from "../src/engine/types";
 import { readBooklet } from "../src/reader";
-import { findOfficialCardTableCrop, parseOcrBoxesToPage } from "../src/reader/backends/layout-parser";
+import { findOfficialCardTableCrop, normalizeDateRawText, parseOcrBoxesToPage } from "../src/reader/backends/layout-parser";
 import { isSafeStage2DateCandidate, isSafeStage2ProductCandidate } from "../src/reader/backends/paddle";
 import { classifyVaccine } from "../src/reader/catalog";
 import { parseSwissDate } from "../src/reader/dates";
@@ -34,8 +34,8 @@ const VALID_VACCINES = new Set<VaccineKey>([
   "unknown",
 ]);
 
-describe("Golden booklet ground-truth files (B1-B5)", () => {
-  const ids = ["B1", "B2", "B3", "B4", "B5"];
+describe("Golden booklet ground-truth files (B1-B5, B7-B11, R1-R2)", () => {
+  const ids = ["B1", "B2", "B3", "B4", "B5", "B7", "B8", "B9", "B10", "B11", "R1", "R2"];
 
   for (const id of ids) {
     it(`${id}.json adheres to FORMATS.md v0.3 and excludes personal names/addresses`, () => {
@@ -46,8 +46,13 @@ describe("Golden booklet ground-truth files (B1-B5)", () => {
       expect(Object.keys(data.page1).sort()).toEqual(["allergies_raw", "birth_date", "remarks_raw"]);
       expect(data.page1.birth_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 
-      const rawJson = JSON.stringify(data);
-      expect(rawJson).not.toMatch(/\b(Laura|Pierre-Alain|Margrit|Daniel|Léa|Hardstrasse|Scheibenstrasse|Furkastrasse|Montelly|Wehntaler|Seefeldstrasse)\b/i);
+      const withoutFilenames = JSON.stringify({
+        ...data,
+        entries: data.entries.map((e) => ({ ...e, source: { ...e.source, file: "" } })),
+      });
+      expect(withoutFilenames).not.toMatch(
+        /\b(Laura|Pierre-Alain|Margrit|Daniel|Léa|Bernasconi|Dufour|Wicki|Rueegg|Rüegg|Gysin|Bruegger|Brügger|Aebischer|Hardstrasse|Scheibenstrasse|Furkastrasse|Montelly|Wehntaler|Seefeldstrasse)\b/i,
+      );
 
       const entryIds = new Set<string>();
       for (const entry of data.entries) {
@@ -100,6 +105,7 @@ describe("classifyVaccine (product text only, never heading)", () => {
     expect(classifyVaccine("Menveo MenA,C,W,Y").vaccine).toBe("men_acwy");
     expect(classifyVaccine("Bexsero Méningocoques B").vaccine).toBe("men_b");
     expect(classifyVaccine("Twinrix 720/20 Hepatitis A+B").vaccine).toBe("other");
+    expect(classifyVaccine("Tainis*720/20").vaccine).toBe("other");
     expect(classifyVaccine("ProQuad Measles-Mumps-Rubella-Varicella").vaccine).toBe("other");
     expect(classifyVaccine("Priorix-Tetra MMRV/RORV").vaccine).toBe("other");
     expect(classifyVaccine("Menjugate (Men C)").vaccine).toBe("other");
@@ -173,14 +179,21 @@ describe("parseSwissDate (never guesses missing parts)", () => {
     const d1 = parseSwissDate("3.4.15");
     expect(d1.date).toBe("2015-04-03");
     expect(d1.date_precision).toBe("day");
-    expect(d1.confidenceCap).toBe("medium");
-    expect(d1.issues).toContain("short date format, read as D.M.YY");
-    expect(d1.issueCodes).toEqual([{ code: "date_short" }]);
+    expect(d1.confidenceCap).toBe("high");
+    expect(d1.issues).toEqual([]);
+    expect(d1.issueCodes).toEqual([]);
 
     const d2 = parseSwissDate("19/1/16");
     expect(d2.date).toBe("2016-01-19");
     expect(d2.date_precision).toBe("day");
-    expect(d2.confidenceCap).toBe("medium");
+    expect(d2.confidenceCap).toBe("high");
+    expect(d2.issues).toEqual([]);
+
+    const d2Amb = parseSwissDate("3/5/16");
+    expect(d2Amb.date).toBe("2016-05-03");
+    expect(d2Amb.date_precision).toBe("day");
+    expect(d2Amb.confidenceCap).toBe("medium");
+    expect(d2Amb.issueCodes).toEqual([{ code: "date_slash_short_year" }]);
 
     const d3 = parseSwissDate("1977");
     expect(d3.date).toBe("1977");
@@ -224,6 +237,8 @@ describe("parseSwissDate (never guesses missing parts)", () => {
     expect(parseSwissDate("15 févr. 2022")).toMatchObject({ date: "2022-02-15", date_precision: "day", confidenceCap: "high" });
     expect(parseSwissDate("10 mag 2023")).toMatchObject({ date: "2023-05-10", date_precision: "day", confidenceCap: "high" });
     expect(parseSwissDate("01 02 1996")).toMatchObject({ date: "1996-02-01", date_precision: "day", confidenceCap: "high" });
+    expect(normalizeDateRawText("14.04 2014")).toBe("14.04.2014");
+    expect(normalizeDateRawText("10.03.2o 2s")).toBe("10.03.2o 2s");
   });
 });
 
@@ -577,11 +592,19 @@ describe("Stage 2 candidate safety guards & row crop previews", () => {
     expect(qRes.accepted).toBe(true);
     expect(qRes.dateRaw).toBe("?.06.2013");
 
-    // Reject 2-digit truncation over 4-digit year prefix
+    // Reject 2-digit truncation over 4-digit year prefix (including OCR 'o'/'s' in year)
     expect(isSafeStage2DateCandidate("03.11.202", "03.11.20", 0.96).accepted).toBe(false);
+    expect(isSafeStage2DateCandidate("10.03.2o 2s", "10.03.20", 0.96).accepted).toBe(false);
     expect(isSafeStage2DateCandidate("03.11.202", "03.11.2025", 0.98)).toEqual({
       accepted: true,
       dateRaw: "03.11.2025",
+    });
+
+    // Reject silently dropping a digit from a 3+ digit day+month prefix before a 4-digit year
+    expect(isSafeStage2DateCandidate("411.2002", "4.1.2002", 0.96).accepted).toBe(false);
+    expect(isSafeStage2DateCandidate("411.2002", "4.11.2002", 0.96)).toEqual({
+      accepted: true,
+      dateRaw: "4.11.2002",
     });
 
     // Reject conflicting 2-digit year and low confidence
@@ -704,6 +727,45 @@ describe("normalizeExtractions & privacy guardrails", () => {
     expect(entries[1].has_stamp).toBe(false);
     expect(entries[1].confidence).toBe("low");
     expect(entries[1].confirmed_by_pharmacist).toBe(false);
+  });
+
+  it("treats recopié/copié/übertragen as normal documented entries, while flagging lt. Pat / laut Patient / dichiarato as self_reported", () => {
+    const { entries } = normalizeExtractions([
+      {
+        page: {
+          fileName: "B2_Rochat_p1-2.jpg",
+          pageNumber: 2,
+          side: "right",
+          width: 900,
+          height: 1200,
+          jpegBuffer: new Uint8Array(),
+          base64: "",
+        },
+        raw: {
+          is_page1: false,
+          rows: [
+            { row: 1, date_raw: "1977", product_raw: "rappel Tétanos (recopié)", has_stamp: true },
+            { row: 2, date_raw: "12.05.1990", product_raw: "Td copié", has_stamp: true },
+            { row: 3, date_raw: "14.06.1995", product_raw: "Td übertragen", has_stamp: true },
+            { row: 4, date_raw: "1968", product_raw: "Tetanus lt. Pat", has_stamp: false },
+            { row: 5, date_raw: "1972", product_raw: "Tetanus laut Patient", has_stamp: false },
+            { row: 6, date_raw: "1966", product_raw: "Tetano (dichiarato)", has_stamp: false },
+            { row: 7, date_raw: "1970", product_raw: "Tétanos selon le patient", has_stamp: false },
+          ],
+        },
+      },
+    ]);
+
+    expect(entries[0]).toMatchObject({ self_reported: false, date: "1977", date_precision: "year", confidence: "medium" });
+    expect(entries[0].issue_codes).toEqual([{ code: "date_year_only" }]);
+    expect(entries[1]).toMatchObject({ self_reported: false, confidence: "high", issues: [] });
+    expect(entries[2]).toMatchObject({ self_reported: false, confidence: "high", issues: [] });
+
+    for (const idx of [3, 4, 5, 6]) {
+      expect(entries[idx].self_reported).toBe(true);
+      expect(entries[idx].confidence).toBe("low");
+      expect(entries[idx].issue_codes).toContainEqual({ code: "self_reported" });
+    }
   });
 
   it("caps confidence at medium and adds a verification issue when a product matches fuzzily", () => {

@@ -1,0 +1,272 @@
+{
+  "booklet": "B8",
+  "canton_of_pharmacy": "GE",
+  "page1": {
+    "birth_date": "1958-07-22",
+    "allergies_raw": null,
+    "remarks_raw": null
+  },
+  "entries": [
+    {
+      "entry_id": "B8-p1-r1",
+      "vaccine": "dt",
+      "product_raw": "Td-pur Lot 3381",
+      "page_heading_raw": "Vaccinations de base",
+      "date_raw": "12.5.88",
+      "date": "1988-05-12",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "3381",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B8_Dufour_p1.jpg",
+        "page": 1,
+        "row": 1
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B8-p1-r2",
+      "vaccine": "dtpa",
+      "product_raw": "Boostrix® dTpa",
+      "page_heading_raw": "Vaccinations de base",
+      "date_raw": "03.09.2008",
+      "date": "2008-09-03",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "AC37B140CA",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B8_Dufour_p1.jpg",
+        "page": 1,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B8-p1-r3",
+      "vaccine": "pneumo_pcv20",
+      "product_raw": "Prevenar 20® Pneumocoques PCV20",
+      "page_heading_raw": "Vaccinations de base",
+      "date_raw": "21.10.2024",
+      "date": "2024-10-21",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "LR8112",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B8_Dufour_p1.jpg",
+        "page": 1,
+        "row": 3
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B8-p2-r1",
+      "vaccine": "tbe",
+      "product_raw": "Encepur N 3093888",
+      "page_heading_raw": "Autres vaccinations",
+      "date_raw": "14.04.15",
+      "date": "2015-04-14",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "3093888",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B8_Dufour_p2.jpg",
+        "page": 2,
+        "row": 1
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B8-p2-r2",
+      "vaccine": "tbe",
+      "product_raw": "Encepur N 3093888",
+      "page_heading_raw": "Autres vaccinations",
+      "date_raw": "16.05.15",
+      "date": "2015-05-16",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "3093888",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B8_Dufour_p2.jpg",
+        "page": 2,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B8-p2-r3",
+      "vaccine": "tbe",
+      "product_raw": "Encepur N 312004A",
+      "page_heading_raw": "Autres vaccinations",
+      "date_raw": "21.03.16",
+      "date": "2016-03-21",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "312004A",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B8_Dufour_p2.jpg",
+        "page": 2,
+        "row": 3
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B8-p2-r4",
+      "vaccine": "herpes_zoster",
+      "product_raw": "Shingrix® Zona",
+      "page_heading_raw": "Autres vaccinations",
+      "date_raw": "10.03.2025",
+      "date": "2025-03-10",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "AZOSE40AA",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B8_Dufour_p2.jpg",
+        "page": 2,
+        "row": 4
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B8-p2-r5",
+      "vaccine": "herpes_zoster",
+      "product_raw": "Shingrix® Zona",
+      "page_heading_raw": "Autres vaccinations",
+      "date_raw": "12.05.2025",
+      "date": "2025-05-12",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "AZOSE42AC",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B8_Dufour_p2.jpg",
+        "page": 2,
+        "row": 5
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B8-p2-r6",
+      "vaccine": "influenza",
+      "product_raw": "Efluelda",
+      "page_heading_raw": "Autres vaccinations",
+      "date_raw": "18.10.24",
+      "date": "2024-10-18",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B8_Dufour_p2.jpg",
+        "page": 2,
+        "row": 6
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B8-p2-r7",
+      "vaccine": "influenza",
+      "product_raw": "Efluelda",
+      "page_heading_raw": "Autres vaccinations",
+      "date_raw": "20.10.25",
+      "date": "2025-10-20",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B8_Dufour_p2.jpg",
+        "page": 2,
+        "row": 7
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B8-p2-r8",
+      "vaccine": "covid_19",
+      "product_raw": "Comirnaty KP.2",
+      "page_heading_raw": "Autres vaccinations",
+      "date_raw": "05.11.24",
+      "date": "2024-11-05",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B8_Dufour_p2.jpg",
+        "page": 2,
+        "row": 8
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    }
+  ],
+  "needs_review": [],
+  "expected": {
+    "herpes_zoster": {
+      "status": "up_to_date"
+    },
+    "pneumococcal": {
+      "status": "up_to_date"
+    },
+    "tbe": {
+      "status": "booster_due",
+      "next_due": "2026-03-21"
+    },
+    "influenza": {
+      "status": "booster_due"
+    },
+    "covid_19": {
+      "status": "booster_due"
+    }
+  }
+}

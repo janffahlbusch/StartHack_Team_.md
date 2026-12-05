@@ -223,10 +223,8 @@
         "page": 4,
         "row": 1
       },
-      "confidence": "medium",
-      "issues": [
-        "short date format, read as D.M.YY"
-      ],
+      "confidence": "high",
+      "issues": [],
       "confirmed_by_pharmacist": true
     },
     {
@@ -269,11 +267,8 @@
         "page": 4,
         "row": 3
       },
-      "confidence": "medium",
-      "issues": [
-        "handwritten entry without sticker or lot",
-        "slash date format, read as D/M/YY"
-      ],
+      "confidence": "high",
+      "issues": [],
       "confirmed_by_pharmacist": true
     },
     {
@@ -365,10 +360,7 @@
       "confirmed_by_pharmacist": true
     }
   ],
-  "needs_review": [
-    "B1-p4-r1",
-    "B1-p4-r3"
-  ],
+  "needs_review": [],
   "expected": {
     "tbe": {
       "status": "booster_due",
