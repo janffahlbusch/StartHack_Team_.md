@@ -214,6 +214,7 @@ export const fr: Dict = {
     scanExclude: 'Ne pas compter',
     scanExcluded: 'Non comptée',
     scanRestoreEntry: 'Annuler l’exclusion',
+    scanToReview: 'À vérifier : {n}',
     scanNotesTitle: 'Notes en page 1, non confirmées',
     scanNotesHint: 'Affichées telles que lues sur la photo. Non vérifiées et non utilisées par les règles : comparez avec le carnet et demandez au patient.',
     scanAllergies: 'Allergies',

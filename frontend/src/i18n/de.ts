@@ -214,6 +214,7 @@ export const de: Dict = {
     scanExclude: 'Nicht zählen',
     scanExcluded: 'Nicht gezählt',
     scanRestoreEntry: 'Rückgängig',
+    scanToReview: 'Zu prüfen: {n}',
     scanNotesTitle: 'Notizen auf Seite 1, nicht bestätigt',
     scanNotesHint: 'Genau so angezeigt, wie vom Foto gelesen. Nicht geprüft und nicht für die Regeln verwendet: mit dem Impfausweis vergleichen und beim Patienten nachfragen.',
     scanAllergies: 'Allergien',

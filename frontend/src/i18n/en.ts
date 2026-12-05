@@ -215,6 +215,7 @@ export const en = {
     scanExclude: 'Don’t count',
     scanExcluded: 'Not counted',
     scanRestoreEntry: 'Undo',
+    scanToReview: 'To review: {n}',
     scanNotesTitle: 'Notes on page 1, not confirmed',
     scanNotesHint: 'Shown exactly as read from the photo. Not checked and not used by the rules: compare with the booklet and ask the patient.',
     scanAllergies: 'Allergies',
