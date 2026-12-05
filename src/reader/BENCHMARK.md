@@ -61,9 +61,9 @@ The run also included **Meta Muse Spark** (`meta-models/muse-spark-open`, Nebius
 
    Our reader either reads a date exactly or leaves it empty and asks the pharmacist.
 2. **Accuracy is in the cloud range.** At 94.2% strict on the fictional slice, our reader beats 5 of the 6 cost-efficient cloud models. Gemini Flash is the exception at 96.4%, 3 rows ahead and also without silent wrong dates.
-3. **Against Gemini Flash the difference is privacy and cost, not accuracy.** Every cloud model needs the booklet photo, with a patient's name and date of birth, uploaded to a third-party cloud. Under the Swiss FADP/nDSG that means a processor contract and a cross-border transfer check (US for OpenAI, Anthropic and Google). Our reader uploads 0 bytes, works offline, and costs $0 per booklet instead of about $2–13 per 1,000.
+3. **Against Gemini Flash the difference is privacy and cost, not accuracy.** Every cloud model needs the booklet photo, with a patient's name and date of birth, uploaded to a third-party cloud. Under the Swiss FADP/nDSG that means a processor contract and a cross-border transfer check (US for OpenAI, Anthropic and Google). Our reader uploads 0 bytes and costs $0 per booklet instead of about $2–13 per 1,000. It downloads its open OCR models (~100 MB) once and caches them in the browser, so scans need no network after that. The app itself has no service worker yet, so the page still needs internet to load.
 4. **It is as fast as most cloud APIs.** 7.8 s/booklet on a laptop CPU, compared with 8.3–9.5 s for GPT-6 Luna, Gemini Flash and Claude Haiku. Qwen and Nemotron on Nebius are faster at 2.4–3.3 s but make 3–4 silent date errors.
-5. **No wrong clinical verdict, end to end.** Reader output fed into the rules engine gave 0 wrong verdicts out of 120 (12 booklets × 10 vaccines). Every row the reader was unsure about turned into "check" rather than a wrong answer.
+5. **120/120 safe clinical verdicts, end to end.** Reader output fed into the rules engine gave 85 verdicts identical to the golden answer, 35 "check with the pharmacist" and 0 wrong, out of 120 (12 booklets × 10 vaccines). Every row the reader was unsure about turned into "check" rather than a wrong answer.
 
 ### Reproduce
 
@@ -82,7 +82,16 @@ A model name without a prefix goes to Nebius. `openai:`, `anthropic:` and `gemin
 
 ### Appendix: flagship models (not used in the pitch)
 
-For reference only, from the same run: Kimi K3.1 Pro (Nebius) 135/139 with 1 silent wrong date; GPT-6.2 Sol 134/139 with 1; Claude Opus 5.5 133/139 with 1; Gemini Pro 133/139 with 2. They cost about $30–95 per 1,000 booklets, and GPT-6.2 Sol and Gemini Pro made the same silent `19/1/16` → 19.11.2016 error.
+For reference only, from the same run on the same 10 fictional booklets:
+
+| Model | Strict | Wrong dates (silent) | Review TP / FN / FP | s / booklet | Cost / 1k booklets |
+|---|---:|---:|---|---:|---:|
+| Kimi K3.1 Pro (Nebius) | 135/139 (97.1%) | 2 (1) | 18 / 0 / 10 | 6.2 | ~$34 |
+| GPT-6.2 Sol | 134/139 (96.4%) | 1 (1) | 18 / 0 / 3 | 11.1 | ~$32 |
+| Claude Opus 5.5 | 133/139 (95.7%) | 1 (1) | 18 / 0 / 6 | 12.0 | ~$96 |
+| Gemini Pro | 133/139 (95.7%) | 2 (2) | 18 / 0 / 0 | 9.9 | ~$38 |
+
+Every flagship still made at least one silent wrong date. GPT-6.2 Sol and Gemini Pro made the same `19/1/16` → 19.11.2016 error as Claude Haiku, Claude Opus 5.5 read `4.11.2002` as 9.11.2002, and Gemini Pro read a 2025 COVID-19 dose as 2023.
 
 ---
 

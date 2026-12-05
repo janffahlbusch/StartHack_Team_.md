@@ -279,9 +279,9 @@
         <div class="kpis">
           <div class="kpi"><div class="v ours">${f1(pct(full.strict, full.rows))}%</div><div class="l">Rows read exactly</div><div class="d">${full.strict}/${full.rows} rows · 12 booklets incl. 2 real cards</div></div>
           <div class="kpi"><div class="v ours">${full.silentWrongDates}</div><div class="l">Silent wrong dates</div><div class="d">Every wrong date was flagged for review instead · ${full.rows} rows</div></div>
-          <div class="kpi"><div class="v ours">${full.e2eWrong}/${full.e2eTargets}</div><div class="l">Wrong clinical verdicts</div><div class="d">Reader → rules engine, end to end; unclear rows become "check"</div></div>
+          <div class="kpi"><div class="v ours">${full.e2eTargets - full.e2eWrong}/${full.e2eTargets}</div><div class="l">Safe clinical verdicts</div><div class="d">${full.e2eExact} exact · ${full.e2eSafeUnknown} "check with pharmacist" · ${full.e2eWrong} wrong</div></div>
           <div class="kpi"><div class="v ours">${full.reviewTP}/${full.reviewTP + full.reviewFN}</div><div class="l">Unclear rows caught</div><div class="d">100% review recall</div></div>
-          <div class="kpi"><div class="v ours">0 B</div><div class="l">Uploaded</div><div class="d">Runs offline in the browser · $0 per booklet</div></div>
+          <div class="kpi"><div class="v ours">0 B</div><div class="l">Uploaded</div><div class="d">Scans run in the browser · $0 per booklet</div></div>
         </div>
       </div>
       ${foot(`On-device: <code>node scripts/eval-reader.mjs --models v5-latin-mobile</code>, 12 booklets (B1–B5, B7–B11 fictional + R1–R2 anonymized real cards, kept local), ${f1(full.sPerBooklet)} s/booklet warm on a laptop CPU.`)}`,
@@ -290,12 +290,13 @@
   // 2 — Accuracy (dot plot, non-zero axis is legitimate for dots)
   const byStrict = [...rows].sort((a, b) => b.strict / b.rows - a.strict / a.rows);
   const beaten = cloud.filter((r) => r.strict < ours.strict).length;
+  const top = cloud.reduce((a, b) => (b.strict > a.strict ? b : a));
   slides.push({
     id: "accuracy",
     html: `
       <p class="eyebrow">Accuracy</p>
       <h2>More accurate than ${beaten} of ${cloud.length} cost-efficient cloud models, without uploading a single byte</h2>
-      <p class="sub">Rows where both the vaccine and the full date were read exactly.</p>
+      <p class="sub">Rows where both the vaccine and the full date were read exactly. Only Gemini Flash is ahead, by ${top.strict - ours.strict} rows, and it needs every booklet uploaded to Google at ~$${Math.round(top.usdPer1k)} per 1,000.</p>
       <div class="body">
         ${legend}
         ${dotChart(byStrict, (r) => pct(r.strict, r.rows), {
@@ -367,7 +368,7 @@
       <h2>Cloud models get accuracy by uploading patient data. Ours stays in the pharmacy, at no cost per scan.</h2>
       <div class="body">
         <div class="tbl-wrap"><table>
-          <thead><tr><th>Model</th><th>Where the booklet photo goes</th><th class="n">Strict</th><th class="n">Silent wrong dates</th><th class="n">Cost / 1,000 booklets</th><th>Offline</th><th>Swiss FADP / nDSG</th></tr></thead>
+          <thead><tr><th>Model</th><th>Where the booklet photo goes</th><th class="n">Strict</th><th class="n">Silent wrong dates</th><th class="n">Cost / 1,000 booklets</th><th>Internet per scan</th><th>Swiss FADP / nDSG</th></tr></thead>
           <tbody>${matrix.map((r) => `
             <tr class="${isOurs(r) ? "ours" : ""}">
               <td>${esc(name(r.model))} <span style="color:var(--text-3);font-weight:400">${esc(org(r.model))}</span></td>
@@ -375,13 +376,13 @@
               <td class="n">${f1(pct(r.strict, r.rows))}%</td>
               <td class="n">${r.silentWrongDates === 0 ? `<span class="pill good">✓ 0</span>` : `<span class="pill crit">⚠ ${r.silentWrongDates}</span>`}</td>
               <td class="n">${isOurs(r) ? "$0" : `~$${r.usdPer1k < 10 ? r.usdPer1k.toFixed(2) : Math.round(r.usdPer1k)}`}</td>
-              <td>${isOurs(r) ? `<span class="pill good">✓ Yes</span>` : `<span class="pill neutral">No</span>`}</td>
-              <td>${isOurs(r) ? `<span class="pill good">✓ No transfer</span>` : `<span class="pill neutral">Contract + transfer check</span>`}</td>
+              <td>${isOurs(r) ? `<span class="pill good">✓ Not needed</span>` : `<span class="pill neutral">Required</span>`}</td>
+              <td>${isOurs(r) ? `<span class="pill good">✓ No transfer</span>` : `<span class="pill neutral">Contract needed</span>`}</td>
             </tr>`).join("")}
           </tbody>
         </table></div>
       </div>
-      ${foot(SCOPE + ". Cloud cost = measured tokens × list price per 1M tokens (Nebius /v1/models pricing; OpenAI, Anthropic and Google list prices as of Dec 2026, estimates). Only the fictional booklets were uploaded; R1/R2 never left the laptop.")}`,
+      ${foot(SCOPE + ". Cloud cost = measured tokens × list price per 1M tokens (Nebius /v1/models pricing; OpenAI, Anthropic and Google list prices as of Dec 2026, estimates). Our reader downloads its open OCR models (~100 MB) once and caches them in the browser; scans then need no network. Only the fictional booklets were uploaded; R1/R2 never left the laptop.")}`,
   });
 
   // 6 — Full 12-booklet on-device breakdown
@@ -390,7 +391,7 @@
     id: "on-device-12",
     html: `
       <p class="eyebrow">On-device detail · all 12 booklets</p>
-      <h2>${full.strict}/${full.rows} rows exact, ${full.silentWrongDates} silent wrong dates, ${full.e2eWrong}/${full.e2eTargets} wrong verdicts</h2>
+      <h2>${full.strict}/${full.rows} rows exact, ${full.silentWrongDates} silent wrong dates, ${full.e2eTargets - full.e2eWrong}/${full.e2eTargets} safe verdicts</h2>
       <p class="sub">R1 and R2 are anonymized real cards. They were tested only on-device and never sent to a cloud API.</p>
       <div class="body">
         <div class="tbl-wrap"><table>
