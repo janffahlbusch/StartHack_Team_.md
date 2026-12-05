@@ -1,8 +1,8 @@
 import { classifyVaccine } from "../catalog";
 import { parseSwissDate } from "../dates";
-import { detectStampInkInBoxes, frameInkBoxesInPage, type RectBox } from "../preprocess";
+import { cropPageRegionJpeg, detectStampInkInBoxes, frameInkBoxesInPage, type RectBox } from "../preprocess";
 import type { PixelBox, PreparedPage, RawPageExtraction, RawRow } from "../types";
-import { normalizeDateRawText, parseOcrBoxesToPage, type OcrBox } from "./layout-parser";
+import { findOfficialCardTableCrop, normalizeDateRawText, parseOcrBoxesToPage, type OcrBox } from "./layout-parser";
 
 export const DEFAULT_PADDLE_MODEL = "v5-latin-mobile";
 const STAGE2_PRIMARY_PRESET = "v6-medium";
@@ -12,7 +12,7 @@ const STAGE2_PRODUCT_MIN_CONFIDENCE = 0.70;
 const STAGE2_TIGHT_PAD_Y = 0.12;
 const STAGE2_TIGHT_PAD_X = 0.16;
 const SELF_REPORTED_STAMP_SKIP_RE =
-  /lt\.?\s*pat|laut\s+pat|recopi[eé]|copi[eé]|selbst|secondo\s+il\s+paz|riferit[oa]|ricopiat[oa]/i;
+  /lt\.?\s*pat|laut\s+pat|recopi[eé]|copi[eé]|selbst|secondo\s+il\s+paz|riferit[oa]|ricopiat[oa]|dichiarat[oa]/i;
 
 interface ModelUrlsLike {
   detection: string;
@@ -319,7 +319,7 @@ function collectPendingStage2Tasks(
 ): { tasks: Stage2Task[]; birthYear: number | null } {
   let birthYear: number | null = null;
   for (const raw of rawPages) {
-    if (raw.is_page1 && raw.page1?.birth_date_raw) {
+    if (raw.page1?.birth_date_raw) {
       const parsed = parseSwissDate(raw.page1.birth_date_raw);
       if (parsed.date_precision === "day" && parsed.date) {
         birthYear = Number(parsed.date.slice(0, 4));
@@ -335,9 +335,9 @@ function collectPendingStage2Tasks(
       continue;
     }
 
-    if (raw.is_page1) {
-      const parsedDob = parseSwissDate(raw.page1?.birth_date_raw ?? null);
-      if (parsedDob.date_precision !== "day" && raw.page1?.birth_date_box) {
+    if (raw.page1) {
+      const parsedDob = parseSwissDate(raw.page1.birth_date_raw ?? null);
+      if (parsedDob.date_precision !== "day" && raw.page1.birth_date_box) {
         tasks.push({
           pageIndex: i,
           kind: "dob",
@@ -346,7 +346,9 @@ function collectPendingStage2Tasks(
           rawBox: raw.page1.birth_date_box,
         });
       }
-      continue;
+      if (raw.is_page1 && raw.rows.length === 0) {
+        continue;
+      }
     }
 
     for (const row of raw.rows) {
@@ -659,7 +661,7 @@ export async function readPagesWithPaddle(
       });
 
       const items = output.results ?? (output.lines ? output.lines.flat() : []);
-      const boxes: OcrBox[] = items
+      let boxes: OcrBox[] = items
         .filter((item) => item.text?.trim())
         .map((item) => ({
           text: item.text,
@@ -668,6 +670,45 @@ export async function readPagesWithPaddle(
           x1: item.box.x + item.box.width,
           y1: item.box.y + item.box.height,
         }));
+
+      // On Official Swiss Cards (BAG 311.230), re-detect the table band below the 60° diagonal headers
+      // and inside dark desk margins so DBNet captures all dense rows cleanly.
+      const tableCrop = findOfficialCardTableCrop(boxes, page.width, page.height, page.side);
+      if (tableCrop) {
+        const cropped = await cropPageRegionJpeg(page, tableCrop);
+        const cropOut = await stage1.recognize(toArrayBuffer(cropped.jpegBuffer), {
+          flatten: true,
+          noCache: true,
+          minimumConfidence: options?.minimumConfidence ?? 0.30,
+          spaceRecovery: options?.spaceRecovery ?? false,
+        });
+        const cropItems = cropOut.results ?? (cropOut.lines ? cropOut.lines.flat() : []);
+        const cropBoxes: OcrBox[] = cropItems
+          .filter((item) => item.text?.trim())
+          .map((item) => ({
+            text: item.text,
+            x0: item.box.x + cropped.left,
+            y0: item.box.y + cropped.top,
+            x1: item.box.x + item.box.width + cropped.left,
+            y1: item.box.y + item.box.height + cropped.top,
+          }));
+        const outsideTable = boxes.filter((b) => {
+          const cy = (b.y0 + b.y1) / 2;
+          return cy < tableCrop.y0 || cy > tableCrop.y1;
+        });
+        // Preserve any full-page table box that the table crop missed (no overlapping crop box)
+        const missedInCrop = boxes.filter((b) => {
+          const cx = (b.x0 + b.x1) / 2;
+          const cy = (b.y0 + b.y1) / 2;
+          if (cy < tableCrop.y0 || cy > tableCrop.y1) {
+            return false;
+          }
+          return !cropBoxes.some(
+            (cb) => cx >= cb.x0 - 8 && cx <= cb.x1 + 8 && cy >= cb.y0 - 6 && cy <= cb.y1 + 6,
+          );
+        });
+        boxes = [...outsideTable, ...cropBoxes, ...missedInCrop];
+      }
 
       rawPages.push(parseOcrBoxesToPage(boxes, page.width, page.height, page.side));
     }

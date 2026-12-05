@@ -40,16 +40,16 @@ interface NormBox extends OcrBox {
 }
 
 const HEADER_WORDS_RE =
-  /^(datum|date|data|impfstoff|handelsname|vaccin|vaccino|nom|nome|commercial|commerciale|lot|lotto|ch\.?-?b\.?|stempel|unterschrift|timbre|timbro|signature|firma|e|\.|\/|-)$/i;
+  /^(datum|date|data|datu|impfstoff|handelsname|hersteller|vaccin|vaccino|nom|nome|commercial|commerciale|fabricant|lot|lotto|lot-?nr\.?|n°|de|ch\.?-?b\.?|stempel|unterschrift|timbre|timbro|signature|firma|e|\.|\/|-)$/i;
 const HEADER_TOKEN_RE =
-  /^(datum|date|data|datu|impfstoff?|hande[ls]{1,2}name|handel|ame|vaccin|vaccino|nom|nome|commercial|commerciale|lot|lotto|ch\.?-?[b8]\.?[b8]?|stempel|und|et|e|unterschrift|unte|timbre|timbro|signature|firma|\.|\/|-)$/i;
+  /^(datum|date|data|datu|impfstoff?|mpfstof|pfsto|i|hande[ls]{1,2}name|handesnam|handel|ame|hersteller|vaccin|vaccino|nom|nome|commercial|commerciale|fabricant|lot|lotto|lot-?n[rs]?\.?|n°|de|ch\.?-?[b8]\.?[b8]?|stempel|und|et|e|unterschrift|unte|timbre|timbro|signature|firma|\.|\/|-)$/i;
 const HEADER_PHRASE_RE =
-  /\b(impfstof[f]?|hande[ls]{1,2}name|vaccino?|nom\s+commercial|nome\s+commerciale|stempel|unterschrift|timbre|timbro|signature|firma)\b/i;
-const FOOTER_LINE_RE = /f[il]c[tl]i?onal|start\s*hack|league\s*zurich|not\s*a\s*real|real\s*docu?ment/i;
-const FOOTER_WORD_RE = /^(fictional|start|hack|league|zurich|2026|not|a|real|document|\d{1,2})$/i;
+  /\b(impfstof[f]?|hande[ls]{1,2}name|handesnam|pfsto|vaccino?|nom\s+commercial|nome\s+commerciale|stempel|unterschrift|timbre|timbro|signature|firma)\b/i;
+const FOOTER_LINE_RE = /f[il]c[tl]i?onal|anonymised|start\s*hack|league\s*zurich|not\s*a\s*real|real\s*docu?ment/i;
+const FOOTER_WORD_RE = /^(fictional|anonymised|start|hack|league|zurich|2026|not|a|real|document|\d{1,2})$/i;
 const PUNCT_ONLY_RE = /^[\s|—_=.,:;\\/[\]()*+~`"'<>-]+$/;
 const STAMP_KEYWORDS_RE =
-  /\b(dr\.?|dresse|dres\.?|dott\.?(?:ssa)?|med\.?|fmh|apotheke|pharmacie|farmacia|praxis|cabinet|studio\s+medico|ambulatorio|impfzentrum|reisemedizin|service|sant[eé]|allgemein|kinder|p[eé]diatrie|pediatria|m[eé]decine|medicina|z[üu]rich|bern|lausanne|neuch[âa]tel|brig|visp|lugano|bellinzona|locarno|mendrisio|chiasso|strasse|rue|place|piazza|corso|av\.?)\b|\b[1-9]\d{3}\b/i;
+  /\b(dr\.?|dresse|dres\.?|dott\.?(?:ssa)?|med\.?|fmh|apotheke|pharmacie|farmacia|praxis|kinderarzt\w*|hausarzt\w*|schularzt\w*|cabinet|studio\s+medico|ambulatorio|impfzentrum|reisemedizin|service|sant[eé]|allgemein|kinder|p[eé]diatrie|pediatria|m[eé]decine|medicina|z[üu]rich|bern|basel|luzern|st\.?\s*gallen|gen[eè]ve|k[öo]niz|lausanne|neuch[âa]tel|brig|visp|lugano|bellinzona|locarno|mendrisio|chiasso|strasse|rue|route|place|piazza|corso|av\.?)\b|\b[1-9]\d{3}\b/i;
 
 function isHeaderText(text: string): boolean {
   const trimmed = text.trim();
@@ -117,13 +117,16 @@ function parsePage1Boxes(boxes: NormBox[], width: number, height: number): RawPa
 
   for (const b of boxes) {
     const lower = b.text.toLowerCase();
-    if (yBirth === null && (lower.includes("geburtsdatum") || lower.includes("naissance") || lower.includes("nascita"))) {
+    if (yBirth === null && (lower.includes("geburtsdatum") || lower.includes("naissance") || lower.includes("nascit"))) {
       yBirth = b.ncy;
     }
     if (yAllergies === null && (lower.includes("allergien") || lower.includes("allergies") || lower.includes("allergie"))) {
       yAllergies = b.ny1;
     }
-    if (yRemarks === null && (lower.includes("bemerkungen") || lower.includes("remarques") || lower.includes("osservazioni"))) {
+    if (
+      yRemarks === null &&
+      (lower.includes("bemerk") || lower.includes("remarq") || lower.includes("osservaz"))
+    ) {
       yRemarks = b.ny1;
     }
   }
@@ -132,7 +135,7 @@ function parsePage1Boxes(boxes: NormBox[], width: number, height: number): RawPa
   let birthDateBox: PixelBox | null = null;
   if (yBirth !== null) {
     const birthBoxes = boxes.filter(
-      (b) => Math.abs(b.ncy - yBirth!) < 0.032 && b.nx0 > 0.25 && !/(geburtsdatum|naissance|nascita|date|\bdata\b)/i.test(b.text),
+      (b) => Math.abs(b.ncy - yBirth!) < 0.032 && b.nx0 > 0.25 && !/(geburtsdatum|naissance|nascit|date|\bdata\b)/i.test(b.text),
     );
     const joined = joinLines(birthBoxes);
     const dateMatch = joined.match(/\d{1,2}[./]\d{1,2}[./]\d{2,4}/);
@@ -144,7 +147,7 @@ function parsePage1Boxes(boxes: NormBox[], width: number, height: number): RawPa
         (b) =>
           (b.text.toLowerCase().includes("geburtsdatum") ||
             b.text.toLowerCase().includes("naissance") ||
-            b.text.toLowerCase().includes("nascita")) &&
+            b.text.toLowerCase().includes("nascit")) &&
           /\d{1,2}[./]\d{1,2}[./]\d{2,4}/.test(b.text),
       );
       if (inlineBirthLine) {
@@ -165,9 +168,13 @@ function parsePage1Boxes(boxes: NormBox[], width: number, height: number): RawPa
 
   let allergiesRaw: string | null = null;
   if (yAllergies !== null) {
-    const endY = yRemarks !== null ? yRemarks - 0.04 : yAllergies + 0.14;
+    const endY = yRemarks !== null ? yRemarks - 0.04 : yAllergies + 0.088;
     const allergyBoxes = boxes.filter(
-      (b) => b.ny0 > yAllergies! + 0.008 && b.ny1 < endY && b.nx0 > 0.04 && !/allergi/i.test(b.text),
+      (b) =>
+        b.ny0 > yAllergies! + 0.008 &&
+        b.ny1 < endY &&
+        b.nx0 > 0.04 &&
+        !/allergi|bemer|remarq|osservaz/i.test(b.text),
     );
     allergiesRaw = joinLines(allergyBoxes) || null;
   }
@@ -193,14 +200,29 @@ function parsePage1Boxes(boxes: NormBox[], width: number, height: number): RawPa
   };
 }
 
-const DATE_TOKEN_RE = /\d{1,2}[./]\d{1,2}[./]\d{2,4}|\?\.[01]?\d\.\d{4}|(?<![\d.])\b(?:19|20)\d{2}\b(?![\d.])/;
+const WRITTEN_MONTH_TOKEN =
+  "(?:jan(?:uar|vier|v)?|j[äa]n(?:uar)?|feb(?:r|ruar|braio)?|f[eé]v(?:r|rier)?|mrz|m[äa]rz|mars|mar(?:zo)?|apr(?:il|ile)?|avr(?:il)?|mai|may|mag(?:gio)?|jun[i]?|juin|giu(?:gno)?|jul[i]?|juil(?:let)?|lug(?:lio)?|aug(?:ust)?|ao[uû]t|ago(?:sto)?|sep(?:t|tember|tembre)?|sett(?:embre)?|okt(?:ober)?|oct(?:obre)?|ott(?:obre)?|nov(?:ember|embre)?|dez(?:ember)?|d[eé]c(?:embre)?|dic(?:embre)?)";
+const WRITTEN_MONTH_DATE_RE = new RegExp(
+  `(?:\\d{1,2}|\\d\\s+\\d)\\s*\\.?\\s*${WRITTEN_MONTH_TOKEN}\\.?\\s*(?:\\d{4}|\\d{2})(?![\\d])`,
+  "i",
+);
+const DATE_TOKEN_RE = new RegExp(
+  `${WRITTEN_MONTH_DATE_RE.source}|\\d{1,2}[./]\\d{1,2}[./]\\d{2,4}|\\?\\.[01]?\\d\\.\\d{4}|(?<![\\d.])\\b(?:19|20)\\d{2}\\b(?![\\d.])`,
+  "i",
+);
 const DOSE_TOKEN_RE = /\b(1re\s*dose|2e\s*dose|3e\s*dose|1a\s*dose|2a\s*dose|3a\s*dose|[12]\/[23]|rappel|richiamo|auffrischung|booster|2x)\b/i;
 
 function normalizeOcrDateTokens(text: string): string {
-  if (/[./]\s*\d\s+\d$/.test(text) || /[./]\s*\d\s+[./]/.test(text)) {
-    return text;
+  // Collapse OCR space inside 2-digit day before a written month (e.g., "0 3. FEB. 1997" -> "03. FEB. 1997")
+  const monthFixed = text.replace(
+    new RegExp(`(^|\\s)([\\doO])\\s+([\\doO])(\\s*\\.?\\s*${WRITTEN_MONTH_TOKEN}\\.?\\s*(?:\\d{4}|\\d{2}))`, "gi"),
+    (_, lead: string, d1: string, d2: string, rest: string) =>
+      `${lead}${d1.replace(/[oO]/g, "0")}${d2.replace(/[oO]/g, "0")}${rest}`,
+  );
+  if (/[./]\s*\d\s+\d$/.test(monthFixed) || /[./]\s*\d\s+[./]/.test(monthFixed)) {
+    return monthFixed;
   }
-  return text.replace(
+  return monthFixed.replace(
     /(^|\s)([\doO?]{1,2}(?:\s+[\doO])?)\s*([./])\s*([\doO]{1,2}(?:\s+[\doO])?)\s*([./])\s*([\doO]{2,4}|[\doO]\s+[\doO]{3})(?=\s|$)/g,
     (fullMatch, lead: string, d: string, s1: string, m: string, s2: string, y: string) => {
       const fix = (s: string) => s.replace(/\s+/g, "").replace(/[oO]/g, "0");
@@ -287,6 +309,574 @@ function cleanProductLines(boxes: NormBox[]): { productRaw: string | null; lot: 
   };
 }
 
+function toNormBoxesRaw(boxes: OcrBox[], width: number, height: number): NormBox[] {
+  const w = Math.max(1, width);
+  const h = Math.max(1, height);
+  return boxes
+    .map((b) => ({
+      ...b,
+      text: b.text.replace(/\s+/g, " ").trim(),
+      nx0: b.x0 / w,
+      ny0: b.y0 / h,
+      nx1: b.x1 / w,
+      ny1: b.y1 / h,
+      ncx: (b.x0 + b.x1) / 2 / w,
+      ncy: (b.y0 + b.y1) / 2 / h,
+    }))
+    .filter((b) => Boolean(b.text) && !PUNCT_ONLY_RE.test(b.text));
+}
+
+const OFFICIAL_CARD_TEXT_RE =
+  /basisimpfungen|vaccinations\s+de\s+base|vaccinazioni\s+di\s+base|pro\s+impfstoff|une\s+ligne\s+par\s+vaccin|una\s+riga\s+per\s+vaccino|wichtige\s+angaben|indications?\s*im(?:port|ort|ot)|indicazioni\s+importanti|varizellendiagnose|maserndiagnose|impfausweis\s*\/\s*vaccination|certificat\s+de\s+vaccination\s*\/\s*vaccination|n[äa]chster\s+impftermin|prochaine\s+vacc|prossima\s+vacc|311\.230|bundesamt\s+f[üu]r\s+gesundheit|confederaziun\s+svizra/i;
+
+const OFFICIAL_CARD_COL_HEADER_RE =
+  /^(impfstoff?|mpfstof|pfsto|hande[ls]{1,2}name|handel\s*am|herstell?er|vaccin|nom\s+c[o0]?mmerc\w*|fabricant|datum|date|data|stempel\s*\/?\s*unter\w*|timbre\s*\/?\s*sign\w*)$/i;
+
+const OFFICIAL_CARD_LOT_HEADER_RE = /^(lot-?n[rs]?\.?[:_]*|n°\s*de\s*lot)$/i;
+
+const OFFICIAL_CARD_PERSONAL_ROW_RE =
+  /^(?:name|nom|vorname|pr[eé]nom|geburtsdatum|date\s+de\s+naissance|data\s+di\s+nascit|adresse|address|prochaine\s+vacc|n[äa]chster\s+impf)/i;
+
+const OFFICIAL_CARD_BOTTOM_MARKER_RE =
+  /wichtige\s+angaben|indications?\s*im(?:port|ort|ot)|indicazioni\s+importanti|impfausweis\s*\/\s*vaccination|certificat\s+de\s+vaccination|varizellendiagnose|maserndiagnose|anonymised|fictional|n[äa]chster\s+impftermin|prochaine\s+vacc|schweizerische\s+eidgenossenschaft/i;
+
+const OFFICIAL_CARD_BRAND_START_RE =
+  /^(?:infanrix|prevenar|priorix|proquad|bo[o0]strix|b[co0]strix|td[- ]?pur|revaxis|bexsero|menveo|encepur|fsme[- ]?immun|havrix|twin[rv]ix|spikevax|comi[rmn]aty|shingrix|efluelda|influvac|vaxigrip|fluad|pneumovax|arexvy|gardasil|menjugate)/i;
+
+const OFFICIAL_CARD_X_TICK_RE = /^[xX×*+KTY0-9/\\|_-]{1,3}$/;
+const OFFICIAL_CARD_TRAILING_X_RE = /(?:\s*[xX×*+K]+){1,}$/;
+
+function isOfficialSwissCard(allNorm: NormBox[], side: "left" | "right" | "single"): boolean {
+  if (side !== "single") {
+    return false;
+  }
+  const fullText = allNorm.map((b) => b.text).join(" ");
+  if (OFFICIAL_CARD_TEXT_RE.test(fullText)) {
+    return true;
+  }
+  const topHeaders = allNorm.filter((b) => b.ny0 <= 0.34);
+  const datumBox = topHeaders.find((b) => /^(datum|date|data)$/i.test(b.text));
+  const prodHeader = topHeaders.find((b) =>
+    /^(impfstoff?|mpfstof|vaccin|hande[ls]{1,2}name|herstell?er|fabricant|lot-?n[rs]?\.?|n°\s*de\s*lot)$/i.test(
+      b.text,
+    ),
+  );
+  if (datumBox && prodHeader && prodHeader.nx0 + 0.05 < datumBox.nx0) {
+    return true;
+  }
+  return false;
+}
+
+function estimateOfficialCardBounds(allNorm: NormBox[]): {
+  cardX0: number;
+  cardX1: number;
+  tableY0: number;
+  tableY1: number;
+  isPage1Card: boolean;
+} {
+  const x0s = allNorm.map((b) => b.nx0).sort((a, b) => a - b);
+  const x1s = allNorm.map((b) => b.nx1).sort((a, b) => a - b);
+  const cardX0 = Math.max(0, (x0s[Math.min(1, x0s.length - 1)] ?? 0.05) - 0.035);
+  const cardX1 = Math.min(1, (x1s[Math.max(0, x1s.length - 2)] ?? 0.95) + 0.045);
+
+  const explicitBottomMarkers = allNorm.filter(
+    (b) => b.ny0 >= 0.54 && OFFICIAL_CARD_BOTTOM_MARKER_RE.test(b.text),
+  );
+  const personalBottomMarkers = allNorm.filter(
+    (b) =>
+      b.ny0 >= 0.56 &&
+      /^(name|nom|vorname|pr[eé]nom|geburtsdatum|date\s+de\s+naissance|adresse)\s*:/i.test(b.text),
+  );
+  const bottomCutoffs: number[] = [];
+  if (explicitBottomMarkers.length > 0) {
+    bottomCutoffs.push(Math.min(...explicitBottomMarkers.map((b) => b.ny0)) - 0.008);
+  }
+  if (personalBottomMarkers.length > 0) {
+    // Certificate banner sits ~0.06 above Name:/Nom: on Page 2 when banner OCR was missed
+    bottomCutoffs.push(Math.min(...personalBottomMarkers.map((b) => b.ny0)) - 0.068);
+  }
+  const tableY1 =
+    bottomCutoffs.length > 0
+      ? Math.max(0.50, Math.min(0.76, Math.min(...bottomCutoffs)))
+      : 0.66;
+
+  const topPersonal = allNorm.filter(
+    (b) =>
+      b.ny0 < 0.16 &&
+      /^(name|nom|vorname|pr[eé]nom|geburtsdatum|date\s+de\s+naissance|data\s+di\s+nascit)/i.test(b.text),
+  );
+  const hasBottomCertificate = allNorm.some(
+    (b) => b.ny0 >= 0.55 && /impfausweis|certificat\s+de\s+vaccination|n[äa]chster\s+impftermin|prochaine\s+vacc/i.test(b.text),
+  );
+  const isPage1Card = topPersonal.length > 0 || !hasBottomCertificate;
+
+  const colHeaders = allNorm.filter(
+    (b) => b.ny0 >= 0.12 && b.ny0 <= 0.32 && OFFICIAL_CARD_COL_HEADER_RE.test(b.text),
+  );
+  let tableY0: number;
+  if (colHeaders.length > 0) {
+    tableY0 = Math.max(0.11, Math.min(...colHeaders.map((b) => b.ny0)) - 0.006);
+  } else if (isPage1Card && topPersonal.length > 0) {
+    const topY = Math.min(...topPersonal.map((b) => b.ny0));
+    tableY0 = Math.max(0.16, Math.min(0.28, topY + 0.15));
+  } else {
+    tableY0 = Math.max(0.12, Math.min(0.22, tableY1 - 0.51));
+  }
+
+  return { cardX0, cardX1, tableY0, tableY1, isPage1Card };
+}
+
+/**
+ * Detects an Official Swiss Vaccination Card (BAG 311.230) and returns the pixel bounding box
+ * of its vaccination table (below the 60-degree diagonal column headers and above the bottom
+ * certificate/notes block) so PaddleOCR can re-detect dense rows cleanly without header/border interference.
+ */
+export function findOfficialCardTableCrop(
+  boxes: OcrBox[],
+  width: number,
+  height: number,
+  side: "left" | "right" | "single" = "single",
+): PixelBox | null {
+  if (side !== "single" || boxes.length === 0) {
+    return null;
+  }
+  const allNorm = toNormBoxesRaw(boxes, width, height);
+  if (!isOfficialSwissCard(allNorm, side)) {
+    return null;
+  }
+  const { cardX0, cardX1, tableY0, tableY1 } = estimateOfficialCardBounds(allNorm);
+  const x0 = Math.max(0, Math.floor(cardX0 * width));
+  const y0 = Math.max(0, Math.floor(tableY0 * height));
+  const x1 = Math.min(width, Math.ceil(cardX1 * width));
+  const y1 = Math.min(height, Math.ceil(tableY1 * height));
+  if (x1 - x0 < 120 || y1 - y0 < 120) {
+    return null;
+  }
+  return { x0, y0, x1, y1 };
+}
+
+function extractOfficialCardBirthDate(
+  allNorm: NormBox[],
+  width: number,
+  height: number,
+): { birth_date_raw: string | null; birth_date_box: PixelBox | null } | null {
+  const dobLabel = allNorm.find(
+    (b) =>
+      (b.ny0 < 0.16 || b.ny0 > 0.56) &&
+      /(geburtsdatum|naissance|nascit)/i.test(b.text),
+  );
+  if (!dobLabel) {
+    return null;
+  }
+
+  const dobDateRe = /\d{1,2}[./]\d{1,2}[./]\d{2,4}|\d{2}\s+\d{2}\s+\d{4}/;
+  const inlineMatch = dobLabel.text.match(dobDateRe);
+  if (inlineMatch) {
+    const labelW = dobLabel.x1 - dobLabel.x0;
+    return {
+      birth_date_raw: inlineMatch[0],
+      birth_date_box: {
+        x0: Math.round(dobLabel.x0 + labelW * 0.42),
+        y0: Math.round(dobLabel.y0),
+        x1: Math.round(dobLabel.x1),
+        y1: Math.round(dobLabel.y1),
+      },
+    };
+  }
+
+  const rightBoxes = allNorm.filter(
+    (b) =>
+      b !== dobLabel &&
+      Math.abs(b.ncy - dobLabel.ncy) < 0.026 &&
+      b.nx0 >= dobLabel.nx1 - 0.035 &&
+      b.nx0 <= dobLabel.nx1 + 0.25 &&
+      !/^(?:[xX2□]?\s*[MFW](?:\s+[□]?[MFW])?)$/i.test(b.text),
+  );
+
+  if (rightBoxes.length > 0) {
+    const joined = joinLines(rightBoxes).replace(/^[:;.\s]+/, "").trim();
+    const match = joined.match(dobDateRe);
+    return {
+      birth_date_raw: match ? match[0] : joined || null,
+      birth_date_box: unionBoxes(rightBoxes),
+    };
+  }
+
+  return {
+    birth_date_raw: null,
+    birth_date_box: {
+      x0: Math.round(Math.min(width - 10, dobLabel.x1 + 2)),
+      y0: Math.round(Math.max(0, dobLabel.y0 - 4)),
+      x1: Math.round(Math.min(width, dobLabel.x1 + width * 0.18)),
+      y1: Math.round(Math.min(height, dobLabel.y1 + 4)),
+    },
+  };
+}
+
+function cleanOfficialDateText(raw: string): string | null {
+  const stripped = raw
+    .replace(/(\d{2,4})[xX×*+]+(?=\s|$)/g, "$1")
+    .replace(OFFICIAL_CARD_TRAILING_X_RE, "")
+    .trim();
+  return stripped ? normalizeDateRawText(stripped) : null;
+}
+
+function parseOfficialCardBoxes(
+  allNorm: NormBox[],
+  width: number,
+  height: number,
+): RawPageExtraction {
+  const { cardX0, cardX1, tableY0, tableY1 } = estimateOfficialCardBounds(allNorm);
+  const cardW = Math.max(0.3, cardX1 - cardX0);
+  const w = Math.max(1, width);
+
+  const dobInfo = extractOfficialCardBirthDate(allNorm, width, height);
+
+  const headingBox = allNorm.find(
+    (b) =>
+      b.ny0 >= 0.07 &&
+      b.ny0 <= tableY0 + 0.02 &&
+      /(basisimpfungen|vaccinations\s+de\s+base|vaccinazioni\s+di\s+base|andere\s+impfungen|autres\s+vaccinations|altre\s+vaccinazioni)/i.test(
+        b.text,
+      ),
+  );
+  const pageHeadingRaw = headingBox?.text ?? null;
+
+  const colHeaders = allNorm.filter(
+    (b) => b.ny0 >= tableY0 - 0.02 && b.ny0 <= tableY0 + 0.08 && OFFICIAL_CARD_COL_HEADER_RE.test(b.text),
+  );
+  const headerBottomY =
+    colHeaders.length > 0 ? Math.max(...colHeaders.map((b) => b.ny1)) - 0.004 : tableY0;
+
+  const datumHeader = colHeaders.find((b) => /^(datum|date|data)$/i.test(b.text));
+  const stampHeader = colHeaders.find((b) => /^(stempel|timbre)/i.test(b.text));
+
+  const bodyCandidates = allNorm.filter((b) => {
+    if (b.ny0 < headerBottomY - 0.003 || b.ny1 > tableY1 + 0.01) {
+      return false;
+    }
+    if (
+      OFFICIAL_CARD_COL_HEADER_RE.test(b.text) ||
+      OFFICIAL_CARD_BOTTOM_MARKER_RE.test(b.text) ||
+      OFFICIAL_CARD_PERSONAL_ROW_RE.test(b.text)
+    ) {
+      return false;
+    }
+    if (b.ny0 <= headerBottomY + 0.018 && OFFICIAL_CARD_LOT_HEADER_RE.test(b.text)) {
+      return false;
+    }
+    // Filter diagonal header slash garbage right on the top border
+    if (b.ny0 <= headerBottomY + 0.015 && /\/.*\/.*\//.test(b.text)) {
+      return false;
+    }
+    return true;
+  });
+
+  // Anchor date column left edge from Datum/Date header or median date box position
+  let dateColX0: number;
+  if (datumHeader) {
+    dateColX0 = Math.max(cardX0 + 0.16 * cardW, datumHeader.nx0 - 0.014);
+  } else {
+    const dateStarts = bodyCandidates
+      .filter(
+        (b) =>
+          b.nx0 >= cardX0 + 0.16 * cardW &&
+          b.nx0 <= cardX0 + 0.38 * cardW &&
+          DATE_TOKEN_RE.test(b.text),
+      )
+      .map((b) => b.nx0)
+      .sort((a, b) => a - b);
+    dateColX0 =
+      dateStarts.length > 0
+        ? dateStarts[Math.floor(dateStarts.length / 2)] - 0.012
+        : cardX0 + 0.25 * cardW;
+  }
+
+  const stampColX0 = stampHeader
+    ? Math.max(dateColX0 + 0.25 * cardW, stampHeader.nx0 - 0.05)
+    : cardX0 + 0.72 * cardW;
+  const dateColX1 = Math.min(dateColX0 + 0.195 * cardW, stampColX0 - 0.12 * cardW);
+
+  const productBoxesAll: NormBox[] = [];
+  const dateBoxesAll: NormBox[] = [];
+  const stampBoxesAll: NormBox[] = [];
+
+  const MERGED_PROD_DATE_RE = new RegExp(`^(.+?)\\s*(${DATE_TOKEN_RE.source})(?:\\s*[xX×*+K]+)*$`, "i");
+
+  for (const box of bodyCandidates) {
+    // Column 4: Stamp / signature
+    if (box.ncx >= stampColX0 || box.nx0 >= stampColX0 - 0.01) {
+      stampBoxesAll.push(box);
+      continue;
+    }
+
+    // Column 3: X-tick grid between Date and Stamp — ignore completely
+    if (box.nx0 >= dateColX1 - 0.012) {
+      continue;
+    }
+
+    // Column 2: Date box (possibly merged with trailing X ticks!)
+    if (box.nx0 >= dateColX0 - 0.015) {
+      if (OFFICIAL_CARD_X_TICK_RE.test(box.text) && !/\d{2}/.test(box.text)) {
+        continue;
+      }
+      const hadTrailingX =
+        /(\d{2,4})[xX×*+]+(?=\s|$)/.test(box.text) || OFFICIAL_CARD_TRAILING_X_RE.test(box.text);
+      const clampedX1 =
+        hadTrailingX || box.nx1 > dateColX1 + 0.025
+          ? Math.min(box.x1, Math.round((dateColX1 + 0.008) * w))
+          : box.x1;
+      const cleanedText = box.text
+        .replace(/(\d{2,4})[xX×*+]+(?=\s|$)/g, "$1")
+        .replace(OFFICIAL_CARD_TRAILING_X_RE, "")
+        .trim();
+      if (cleanedText) {
+        dateBoxesAll.push({
+          ...box,
+          text: cleanedText,
+          x1: Math.max(box.x0 + 6, clampedX1),
+          nx1: Math.max(box.x0 + 6, clampedX1) / w,
+          ncx: (box.nx0 + Math.max(box.x0 + 6, clampedX1) / w) / 2,
+        });
+      }
+      continue;
+    }
+
+    // Column 1: Product box — check if it merged across into the Date column
+    if (box.nx1 > dateColX0 + 0.045) {
+      const mergedMatch = box.text.match(MERGED_PROD_DATE_RE);
+      if (mergedMatch && mergedMatch[1].trim() && mergedMatch[2].trim()) {
+        const prodEndX = Math.max(box.x0 + 6, Math.round((dateColX0 - 0.004) * w));
+        const dateStartX = Math.min(box.x1 - 6, Math.round((dateColX0 + 0.002) * w));
+        const dateEndX = Math.min(box.x1, Math.round((dateColX1 + 0.008) * w));
+        productBoxesAll.push({
+          ...box,
+          text: mergedMatch[1].trim(),
+          x1: prodEndX,
+          nx1: prodEndX / w,
+          ncx: (box.nx0 + prodEndX / w) / 2,
+        });
+        dateBoxesAll.push({
+          ...box,
+          text: mergedMatch[2].trim(),
+          x0: dateStartX,
+          x1: Math.max(dateStartX + 6, dateEndX),
+          nx0: dateStartX / w,
+          nx1: Math.max(dateStartX + 6, dateEndX) / w,
+          ncx: (dateStartX / w + Math.max(dateStartX + 6, dateEndX) / w) / 2,
+        });
+        continue;
+      }
+    }
+
+    productBoxesAll.push(box);
+  }
+
+  // Group product boxes into per-row clusters (tight vertical limits for BAG 311.230 rows)
+  const sortedProducts = [...productBoxesAll].sort((a, b) => a.ncy - b.ncy || a.nx0 - b.nx0);
+  interface CardRowCluster {
+    minY: number;
+    maxY: number;
+    productBoxes: NormBox[];
+    dateBoxes: NormBox[];
+    stampBoxes: NormBox[];
+  }
+  const clusters: CardRowCluster[] = [];
+
+  for (const box of sortedProducts) {
+    const last = clusters[clusters.length - 1];
+    const startsNewBrand =
+      OFFICIAL_CARD_BRAND_START_RE.test(box.text) &&
+      last !== undefined &&
+      last.productBoxes.some((pb) => OFFICIAL_CARD_BRAND_START_RE.test(pb.text));
+    if (
+      last &&
+      !startsNewBrand &&
+      box.ny0 - last.maxY < 0.008 &&
+      box.ny1 - last.minY < 0.036 &&
+      box.ny0 - last.minY < 0.024
+    ) {
+      last.productBoxes.push(box);
+      last.minY = Math.min(last.minY, box.ny0);
+      last.maxY = Math.max(last.maxY, box.ny1);
+    } else {
+      clusters.push({
+        minY: box.ny0,
+        maxY: box.ny1,
+        productBoxes: [box],
+        dateBoxes: [],
+        stampBoxes: [],
+      });
+    }
+  }
+
+  // Assign each date box to its closest overlapping product cluster (or create a date-only row)
+  const sortedDates = [...dateBoxesAll].sort((a, b) => a.ncy - b.ncy);
+  for (const dBox of sortedDates) {
+    let bestCluster: CardRowCluster | null = null;
+    let bestDist = Infinity;
+    for (const c of clusters) {
+      const center = (c.minY + c.maxY) / 2;
+      const dist = Math.abs(dBox.ncy - center);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestCluster = c;
+      }
+    }
+    if (bestCluster && bestDist <= 0.022) {
+      bestCluster.dateBoxes.push(dBox);
+      bestCluster.minY = Math.min(bestCluster.minY, dBox.ny0);
+      bestCluster.maxY = Math.max(bestCluster.maxY, dBox.ny1);
+    } else {
+      clusters.push({
+        minY: dBox.ny0,
+        maxY: dBox.ny1,
+        productBoxes: [],
+        dateBoxes: [dBox],
+        stampBoxes: [],
+      });
+    }
+  }
+
+  clusters.sort((a, b) => a.minY - b.minY);
+
+  // Attach column 4 stamps/signatures to the closest row cluster
+  for (const stamp of stampBoxesAll) {
+    let bestCluster: CardRowCluster | null = null;
+    let bestDist = Infinity;
+    for (const c of clusters) {
+      const center = (c.minY + c.maxY) / 2;
+      const dist = Math.abs(stamp.ncy - center);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestCluster = c;
+      }
+    }
+    if (bestCluster && bestDist <= 0.028) {
+      bestCluster.stampBoxes.push(stamp);
+    }
+  }
+
+  const rows: RawRow[] = [];
+  for (const cluster of clusters) {
+    const { productRaw, lot } = cleanProductLines(cluster.productBoxes);
+    const stampBoxes = cluster.stampBoxes;
+    const stampText = joinLines(stampBoxes);
+    const totalStampWords = stampBoxes.reduce(
+      (sum, b) => sum + b.text.split(/\s+/).filter(Boolean).length,
+      0,
+    );
+    const hasStamp =
+      stampBoxes.length >= 2 ||
+      totalStampWords >= 3 ||
+      (stampText.length > 0 && STAMP_KEYWORDS_RE.test(stampText));
+    const hasSignature = !hasStamp && stampText.length > 0;
+
+    let productBox = unionBoxes(cluster.productBoxes);
+    const productLineBoxes = cluster.productBoxes
+      .filter((b) => !/^\d{8,14}$/.test(b.text) && !/^exp[:.\s]/i.test(b.text) && !/^lot(?:to)?[:.\s]/i.test(b.text))
+      .map((b) => ({
+        x0: Math.round(b.x0),
+        y0: Math.round(b.y0),
+        x1: Math.round(b.x1),
+        y1: Math.round(b.y1),
+      }));
+
+    if (!productBox && cluster.dateBoxes.length > 0) {
+      const rowCy = Math.round(((cluster.minY + cluster.maxY) / 2) * height);
+      const halfH = Math.max(8, Math.round(0.013 * height));
+      productBox = {
+        x0: Math.round((cardX0 + 0.01 * cardW) * width),
+        y0: Math.max(0, rowCy - halfH),
+        x1: Math.round((dateColX0 - 0.005) * width),
+        y1: Math.min(height, rowCy + halfH),
+      };
+    }
+
+    const rowBox = unionBoxes([...cluster.productBoxes, ...cluster.dateBoxes, ...stampBoxes]);
+    const stampX0 = Math.round(Math.min(0.95, stampColX0) * width);
+    const stampX1 = Math.round(Math.min(0.98, cardX1) * width);
+    const rowCy = Math.round(((cluster.minY + cluster.maxY) / 2) * height);
+    const halfH = Math.max(Math.round(0.018 * height), Math.round(((cluster.maxY - cluster.minY) * height) / 2));
+    const stampBox: PixelBox | null =
+      stampX1 > stampX0 + 8 && Math.min(height, rowCy + halfH) > Math.max(0, rowCy - halfH) + 8
+        ? { x0: stampX0, y0: Math.max(0, rowCy - halfH), x1: stampX1, y1: Math.min(height, rowCy + halfH) }
+        : null;
+
+    // Group date boxes into distinct stacked visual lines (handles 2 doses written in one cell!)
+    const sortedClusterDates = [...cluster.dateBoxes].sort((a, b) => a.ncy - b.ncy || a.nx0 - b.nx0);
+    const dateGroups: NormBox[][] = [];
+    for (const db of sortedClusterDates) {
+      const prevGroup = dateGroups[dateGroups.length - 1];
+      if (prevGroup && Math.abs(db.ncy - prevGroup[0].ncy) < 0.009) {
+        prevGroup.push(db);
+      } else {
+        dateGroups.push([db]);
+      }
+    }
+
+    if (dateGroups.length === 0) {
+      if (!productRaw || PUNCT_ONLY_RE.test(productRaw)) {
+        continue;
+      }
+      const fallbackDateBox: PixelBox = {
+        x0: Math.round(dateColX0 * width),
+        y0: Math.round(cluster.minY * height),
+        x1: Math.round(dateColX1 * width),
+        y1: Math.round(cluster.maxY * height),
+      };
+      rows.push({
+        row: rows.length + 1,
+        date_raw: null,
+        product_raw: productRaw,
+        lot,
+        has_stamp: hasStamp,
+        has_signature: hasSignature,
+        date_box: fallbackDateBox,
+        product_box: productBox,
+        product_line_boxes: productLineBoxes,
+        row_box: rowBox,
+        stamp_box: stampBox,
+      });
+      continue;
+    }
+
+    for (const dGroup of dateGroups) {
+      const dateRaw = cleanOfficialDateText(joinLines(dGroup));
+      if ((!dateRaw || PUNCT_ONLY_RE.test(dateRaw)) && (!productRaw || PUNCT_ONLY_RE.test(productRaw))) {
+        continue;
+      }
+      rows.push({
+        row: rows.length + 1,
+        date_raw: dateRaw,
+        product_raw: productRaw,
+        lot,
+        has_stamp: hasStamp,
+        has_signature: hasSignature,
+        date_box: unionBoxes(dGroup),
+        product_box: productBox,
+        product_line_boxes: productLineBoxes,
+        row_box: rowBox,
+        stamp_box: stampBox,
+      });
+    }
+  }
+
+  return {
+    is_page1: false,
+    page1: dobInfo
+      ? {
+          birth_date_raw: dobInfo.birth_date_raw,
+          allergies_raw: null,
+          remarks_raw: null,
+          birth_date_box: dobInfo.birth_date_box,
+        }
+      : null,
+    page_heading_raw: pageHeadingRaw,
+    rows,
+  };
+}
+
 /**
  * Converts OCR word/region bounding boxes for one booklet half-page into a RawPageExtraction.
  */
@@ -296,6 +886,11 @@ export function parseOcrBoxesToPage(
   height: number,
   side: "left" | "right" | "single" = "single",
 ): RawPageExtraction {
+  const allNorm = toNormBoxesRaw(boxes, width, height);
+  if (isOfficialSwissCard(allNorm, side)) {
+    return parseOfficialCardBoxes(allNorm, width, height);
+  }
+
   const norm = normalizeBoxes(boxes, width, height);
   const fullTextLower = norm.map((b) => b.text.toLowerCase()).join(" ");
 
