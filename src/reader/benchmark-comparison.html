@@ -192,6 +192,22 @@
   .pbig { font-size: clamp(22px, 2.4vw, 30px); font-weight: 800; letter-spacing: -.02em; color: var(--pc); margin-bottom: 8px; }
   .plist { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; }
   .plist li { margin: 3px 0; }
+  .rflow { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .rstep { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; }
+  .rstep .ric { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; background: var(--surface-2); color: var(--text); margin-bottom: 6px; }
+  .rstep .ric svg { width: 30px; height: 30px; }
+  .rstep.key .ric { background: var(--ours); color: #fff; }
+  .rstep b { font-size: 15px; font-weight: 750; }
+  .rstep small { font-size: 12.5px; color: var(--text-3); }
+  .rarr { font-style: normal; color: var(--ours); font-weight: 700; font-size: 20px; margin-top: 20px; }
+  .rstats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 30px; }
+  .rstat { background: var(--surface-2); border-radius: 12px; padding: 16px 16px 14px; }
+  .rstat .v { font-size: clamp(24px, 2.6vw, 34px); font-weight: 800; letter-spacing: -.02em; color: var(--ours); line-height: 1; }
+  .rstat .l { margin-top: 8px; font-size: 14px; font-weight: 650; }
+  .rstat .d { margin-top: 2px; font-size: 12.5px; color: var(--text-2); }
+  .rstat.open { background: var(--good-soft); }
+  .rstat.open .v { color: var(--good); }
+  @media (max-width: 860px) { .rflow { flex-wrap: wrap; } .rarr { display: none; } .rstep { flex: 1 1 30%; } .rstats { grid-template-columns: 1fr 1fr; } }
   .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
   .pipeline { width: 100%; height: auto; max-height: 440px; display: block; margin: 0 auto; }
   .pipeline text { font-family: Inter, -apple-system, "Segoe UI", sans-serif; }
@@ -549,6 +565,36 @@
       ${foot("Clara: <code>src/reader/</code> makes no network calls with booklet data and uses no localStorage, sessionStorage, IndexedDB or cookies; the open OCR models are downloaded once and cached. Cloud: in our benchmark the full page photo was sent to each provider's API (OpenAI, Anthropic and Google in the US, Nebius in the EU). Only fictional booklets were uploaded for the test.")}`,
   });
 
+  // 6 — Rules: traceable, up to date, open
+  const RI = {"doc": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z\"/><path d=\"M14 3v5h5M9 13h6M9 17h4\"/></svg>", "code": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14\"/></svg>", "test": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8 12.5l2.8 2.8L16.5 9.5\"/></svg>", "stack": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3l9 5-9 5-9-5z\"/><path d=\"M3 13l9 5 9-5\"/></svg>", "store": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 9l1.5-5h13L20 9\"/><path d=\"M4 9v11h16V9\"/><path d=\"M4 9h16\"/><path d=\"M12 12v5M9.5 14.5h5\"/></svg>"};
+  const rstep = (icon, title, sub, cls = "") => `<div class="rstep ${cls}"><span class="ric">${RI[icon]}</span><b>${title}</b><small>${sub}</small></div>`;
+  slides.push({
+    id: "rules",
+    html: `
+      <p class="eyebrow">Rules & deployment</p>
+      <h2>Every rule traced to its source, tested, versioned, and open for others to build on</h2>
+      <div class="body">
+        <div class="rflow">
+          ${rstep("doc", "Official source", "BAG, cantons, pharmaSuisse")}
+          <i class="rarr">→</i>
+          ${rstep("code", "Explicit rule", "age, interval, canton, doctor")}
+          <i class="rarr">→</i>
+          ${rstep("test", "Automated tests", "every change re-checked")}
+          <i class="rarr">→</i>
+          ${rstep("stack", "Versioned rulebook", "never overwritten, checksum", "key")}
+          <i class="rarr">→</i>
+          ${rstep("store", "Any pharmacy", "just a link, no install")}
+        </div>
+        <div class="rstats">
+          <div class="rstat"><div class="v">559</div><div class="l">Source passages</div><div class="d">Each with document, version, date and the exact quote</div></div>
+          <div class="rstat"><div class="v">10 · 26</div><div class="l">Vaccines · cantons</div><div class="d">208 cantonal permission rules</div></div>
+          <div class="rstat"><div class="v">252</div><div class="l">Automated tests</div><div class="d">A changed fact means a new version, tested before it goes live</div></div>
+          <div class="rstat open"><div class="v">Open</div><div class="l">Rulebook as open data</div><div class="d">Rules and sources for anyone to build on: other pharmacy tools, apps, research</div></div>
+        </div>
+      </div>
+      ${foot("Rulebook: <code>rules/</code> → <code>scripts/build_rulebook.mjs</code> → versioned row in Supabase (append-only; the app checks the sha256 before use). A QR code made with an older rules version is recalculated with a warning. The app is static on Vercel: no server ever receives patient data. Open data: rule encoding and source citations only, never patient data or the organizer's data pack.")}`,
+  });
+
   // 8 — Backup: flagship models
   const flag = [...DATA.flagship].sort((a, b) => b.strict - a.strict);
   const flagWithSilent = flag.filter((r) => r.silentWrongDates > 0).length;
@@ -590,7 +636,7 @@
   });
 
   // Main flow is accuracy; speed, privacy/cost and flagships are backup slides for Q&A.
-  const ORDER = ["headline", "how-it-works", "accuracy", "safety", "cost", "privacy", "backup-flagship", "speed"];
+  const ORDER = ["headline", "how-it-works", "accuracy", "safety", "cost", "privacy", "rules", "backup-flagship", "speed"];
   const deckSlides = [...slides].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
 
   const deck = document.getElementById("deck");
