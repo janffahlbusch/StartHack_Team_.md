@@ -1,0 +1,69 @@
+{
+  "target": "dt",
+  "disease": {
+    "key": "info.dt.disease",
+    "sources": [
+      "INFOVAC_TET_DISEASE",
+      "INFOVAC_DIPH_DISEASE"
+    ]
+  },
+  "how_it_works": {
+    "key": "info.dt.how",
+    "sources": [
+      "INFOVAC_DIPH_VACCINE",
+      "INFOVAC_TET_VACCINE",
+      "INFOVAC_DIPH_BOOSTERS",
+      "INFOVAC_TET_COMBINED"
+    ]
+  },
+  "side_effects": {
+    "common": [
+      "info.side.local_redness_swelling_pain",
+      "info.side.fever_below_39",
+      "info.side.arm_swelling"
+    ],
+    "rare": [
+      "info.side.allergy_skin_very_rare"
+    ],
+    "note": "info.dt.side.note",
+    "sources": [
+      "INFOVAC_DIPH_SIDE",
+      "INFOVAC_DIPH_SIDE_RARE"
+    ]
+  },
+  "history": {
+    "key": "info.dt.history",
+    "sources": [
+      "INFOVAC_DIPH_HISTORY",
+      "INFOVAC_TET_HISTORY"
+    ]
+  },
+  "products_remark": {
+    "key": "info.dt.products_remark",
+    "sources": [
+      "IMPFPLAN_T1_FN13_NO_DT"
+    ]
+  },
+  "messages": {
+    "info.dt.disease": {
+      "de": "Tetanus (Starrkrampf) wird durch Bakterien ausgelöst, die überall in der Erde und im Strassenstaub vorkommen; schon eine kleine, unbemerkte Verletzung kann genügen. Diphtherie beginnt wie eine Angina und kann rasch lebensbedrohlich werden: Rund 10 % der Erkrankungen verlaufen trotz Behandlung tödlich.",
+      "fr": "Le tétanos est causé par des bactéries présentes partout dans la terre et la poussière ; une petite blessure passée inaperçue peut suffire. La diphtérie commence comme une angine et peut rapidement mettre la vie en danger : environ 10 % des cas sont mortels malgré le traitement."
+    },
+    "info.dt.how": {
+      "de": "Der Impfstoff enthält unschädlich gemachte Gifte (Toxoide) der Diphtherie- und Tetanusbakterien. Das Immunsystem lernt, diese Gifte zu erkennen. Ein Aluminiumsalz verstärkt die Wirkung. Der Schutz hält nicht sehr lange an, deshalb sind regelmässige Auffrischimpfungen nötig. Der Impfstoff ist nur in Kombination erhältlich, zum Beispiel zusätzlich mit Schutz gegen Kinderlähmung oder Keuchhusten.",
+      "fr": "Le vaccin contient des toxines rendues inoffensives (anatoxines) des bactéries de la diphtérie et du tétanos. Le système immunitaire apprend à reconnaître ces toxines. Un sel d'aluminium renforce l'effet. La protection ne dure pas très longtemps, des rappels réguliers sont donc nécessaires. Le vaccin n'existe qu'en combinaison, par exemple avec une protection contre la poliomyélite ou la coqueluche."
+    },
+    "info.dt.side.note": {
+      "de": "Bei etwa 5 bis 15 % der Geimpften, meist in den ersten 24 bis 48 Stunden; die Reaktionen klingen rasch und folgenlos ab.",
+      "fr": "Chez environ 5 à 15 % des personnes vaccinées, le plus souvent dans les 24 à 48 premières heures ; les réactions disparaissent rapidement et sans séquelles."
+    },
+    "info.dt.history": {
+      "de": "Dank der Impfung sind Diphtherie und Tetanus in der Schweiz selten geworden. An Tetanus erkranken heute noch 0 bis 2 Personen pro Jahr, meist ältere, nicht geimpfte Menschen.",
+      "fr": "Grâce à la vaccination, la diphtérie et le tétanos sont devenus rares en Suisse. Aujourd'hui, 0 à 2 personnes par an contractent encore le tétanos, le plus souvent des personnes âgées non vaccinées."
+    },
+    "info.dt.products_remark": {
+      "de": "Ein reiner dT-Impfstoff ist derzeit nicht verfügbar. Verwendet werden Kombinationen mit Kinderlähmung (dT-IPV) oder Keuchhusten (dTpa, dTpa-IPV).",
+      "fr": "Un vaccin dT seul n'est actuellement pas disponible. On utilise des combinaisons avec la poliomyélite (dT-IPV) ou la coqueluche (dTpa, dTpa-IPV)."
+    }
+  }
+}

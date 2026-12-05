@@ -1,0 +1,79 @@
+{
+  "target": "covid_19",
+  "disease": {
+    "key": "info.covid_19.disease",
+    "sources": [
+      "INFOVAC_COVID_DISEASE",
+      "INFOVAC_COVID_PNEUMONIA"
+    ]
+  },
+  "how_it_works": {
+    "key": "info.covid_19.how",
+    "sources": [
+      "INFOVAC_COVID_VACCINE"
+    ]
+  },
+  "side_effects": {
+    "common": [
+      "info.covid_19.side.local",
+      "info.side.headache",
+      "info.side.tiredness",
+      "info.covid_19.side.muscle_joint",
+      "info.covid_19.side.fever"
+    ],
+    "rare": [
+      "info.covid_19.side.hives",
+      "info.covid_19.side.allergy"
+    ],
+    "note": "info.covid_19.side.note",
+    "sources": [
+      "INFOVAC_COVID_SIDE",
+      "INFOVAC_COVID_SIDE_RARE"
+    ]
+  },
+  "history": {
+    "key": "info.covid_19.history",
+    "sources": [
+      "INFOVAC_COVID_GOAL",
+      "INFOVAC_COVID_VARIANT"
+    ]
+  },
+  "messages": {
+    "info.covid_19.disease": {
+      "de": "COVID-19 wird durch das Coronavirus SARS-CoV-2 verursacht. Möglich sind Komplikationen wie eine Lungenentzündung.",
+      "fr": "La COVID-19 est causée par le coronavirus SARS-CoV-2. Des complications comme une pneumonie sont possibles."
+    },
+    "info.covid_19.how": {
+      "de": "Es sind mRNA-Impfstoffe: Sie enthalten ein Stück Erbinformation des Virus (Boten-RNA, mRNA), verpackt in winzige Fettkügelchen. Damit lernt das Immunsystem, das Virus zu erkennen.",
+      "fr": "Ce sont des vaccins à ARNm : ils contiennent un fragment de l'information génétique du virus (ARN messager, ARNm), enveloppé dans de minuscules particules lipidiques. Le système immunitaire apprend ainsi à reconnaître le virus."
+    },
+    "info.covid_19.side.local": {
+      "de": "Schmerzen, Rötung oder Schwellung an der Einstichstelle",
+      "fr": "Douleur, rougeur ou gonflement au point d'injection"
+    },
+    "info.covid_19.side.muscle_joint": {
+      "de": "Muskel- und Gelenkschmerzen",
+      "fr": "Douleurs musculaires et articulaires"
+    },
+    "info.covid_19.side.fever": {
+      "de": "Schüttelfrost, Fiebergefühl oder Fieber",
+      "fr": "Frissons, sensation de fièvre ou fièvre"
+    },
+    "info.covid_19.side.hives": {
+      "de": "Nesselfieber (nach Auffrischimpfungen gemeldet)",
+      "fr": "Urticaire (signalée après des doses de rappel)"
+    },
+    "info.covid_19.side.allergy": {
+      "de": "Schwere allergische Reaktion (etwa 1 von 100 000)",
+      "fr": "Réaction allergique grave (environ 1 sur 100 000)"
+    },
+    "info.covid_19.side.note": {
+      "de": "Die Beschwerden klingen meist innerhalb weniger Tage ab.",
+      "fr": "Les symptômes disparaissent en général en quelques jours."
+    },
+    "info.covid_19.history": {
+      "de": "Die Impfung wurde gegen SARS-CoV-2 entwickelt, um schwere Verläufe, Spitalaufenthalte und Todesfälle zu verhindern. Die Impfstoffe werden an neue Virusvarianten angepasst: Je besser die Variante im Impfstoff zur Variante der Infektion passt, desto besser schützt die Impfung vor einem Spitalaufenthalt.",
+      "fr": "Le vaccin a été développé contre le SARS-CoV-2 pour éviter les formes graves, les hospitalisations et les décès. Les vaccins sont adaptés aux nouveaux variants : plus le variant du vaccin correspond à celui de l'infection, mieux la vaccination protège contre une hospitalisation."
+    }
+  }
+}

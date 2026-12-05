@@ -1,0 +1,48 @@
+{
+  "target": "men_b",
+  "disease": {
+    "key": "info.meningococcal.disease",
+    "sources": [
+      "INFOVAC_MEN_DISEASE"
+    ]
+  },
+  "how_it_works": {
+    "key": "info.men_b.how",
+    "sources": [
+      "INFOVAC_MEN_VACCINE"
+    ]
+  },
+  "side_effects": {
+    "common": [
+      "info.men_b.side.general"
+    ],
+    "rare": [
+      "info.meningococcal.side.serious"
+    ],
+    "sources": [
+      "INFOVAC_MEN_B_SIDE",
+      "INFOVAC_MEN_SIDE_RARE"
+    ]
+  },
+  "history": {
+    "key": "info.men_b.history",
+    "sources": [
+      "INFOVAC_MEN_B_SHARE",
+      "INFOVAC_MEN_SINCE_2024"
+    ]
+  },
+  "messages": {
+    "info.men_b.how": {
+      "de": "Der Impfstoff ist inaktiviert und enthält Bestandteile (Antigene) von Meningokokken der Gruppe B. Das Immunsystem lernt so, diese Bakterien zu erkennen.",
+      "fr": "Le vaccin est inactivé et contient des composants (antigènes) des méningocoques du groupe B. Le système immunitaire apprend ainsi à reconnaître ces bactéries."
+    },
+    "info.men_b.side.general": {
+      "de": "Fieber, Unwohlsein oder Reaktionen an der Einstichstelle (auch bei Jugendlichen und Erwachsenen)",
+      "fr": "Fièvre, malaise ou réactions au point d'injection (aussi chez les adolescents et les adultes)"
+    },
+    "info.men_b.history": {
+      "de": "Zwischen 2011 und 2020 gingen in der Schweiz rund 40 % der schweren Meningokokken-Erkrankungen auf die Gruppe B zurück. Die heutige Impfempfehlung gilt seit Januar 2024.",
+      "fr": "Entre 2011 et 2020, environ 40 % des infections graves à méningocoques en Suisse étaient dues au groupe B. La recommandation de vaccination actuelle est en vigueur depuis janvier 2024."
+    }
+  }
+}

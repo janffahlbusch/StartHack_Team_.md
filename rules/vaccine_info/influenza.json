@@ -1,0 +1,68 @@
+{
+  "target": "influenza",
+  "disease": {
+    "key": "info.influenza.disease",
+    "sources": [
+      "INFOVAC_FLU_DISEASE"
+    ]
+  },
+  "how_it_works": {
+    "key": "info.influenza.how",
+    "sources": [
+      "INFOVAC_FLU_VACCINE",
+      "INFOVAC_FLU_INACTIVATED",
+      "INFOVAC_FLU_YEARLY"
+    ]
+  },
+  "side_effects": {
+    "common": [
+      "info.influenza.side.local",
+      "info.influenza.side.general"
+    ],
+    "rare": [
+      "info.influenza.side.allergy",
+      "info.influenza.side.neuro"
+    ],
+    "sources": [
+      "INFOVAC_FLU_SIDE",
+      "INFOVAC_FLU_SIDE_RARE"
+    ]
+  },
+  "history": {
+    "key": "info.influenza.history",
+    "sources": [
+      "INFOVAC_FLU_HISTORY",
+      "INFOVAC_FLU_VACCINE"
+    ]
+  },
+  "messages": {
+    "info.influenza.disease": {
+      "de": "Die Grippe wird durch Influenzaviren verursacht. In der Schweiz führt sie jedes Jahr zu über 100 000 Arztbesuchen, mehreren Tausend Spitalaufenthalten und mehreren Hundert Todesfällen, vor allem bei Menschen mit erhöhtem Risiko für Komplikationen.",
+      "fr": "La grippe est causée par les virus influenza. En Suisse, elle entraîne chaque année plus de 100 000 consultations médicales, plusieurs milliers d'hospitalisations et plusieurs centaines de décès, surtout chez les personnes à risque accru de complications."
+    },
+    "info.influenza.how": {
+      "de": "Der Impfstoff enthält Oberflächeneiweisse von drei Grippevirus-Stämmen, die im kommenden Winter erwartet werden. Er ist inaktiviert: Er enthält keine ansteckenden Viren und kann keine Grippe auslösen. Das Immunsystem reagiert auf diese Eiweisse und baut einen Schutz auf. Damit die Impfung wirksam bleibt, wird sie jedes Jahr wiederholt.",
+      "fr": "Le vaccin contient des protéines de surface de trois souches de virus grippal attendues l'hiver suivant. Il est inactivé : il ne contient pas de virus infectieux et ne peut pas provoquer la grippe. Le système immunitaire réagit à ces protéines et développe une protection. Pour rester efficace, la vaccination est répétée chaque année."
+    },
+    "info.influenza.side.local": {
+      "de": "Leichte Reaktion an der Einstichstelle (bei 10 bis 40 %, nach wenigen Stunden bis zwei Tagen vorbei)",
+      "fr": "Légère réaction au point d'injection (chez 10 à 40 %, disparaît en quelques heures à deux jours)"
+    },
+    "info.influenza.side.general": {
+      "de": "Leichte allgemeine Beschwerden wie Fieber, Übelkeit, Muskel-, Gelenk- oder Kopfschmerzen (bei 5 bis 10 %)",
+      "fr": "Légers symptômes généraux comme fièvre, nausées, douleurs musculaires, articulaires ou maux de tête (chez 5 à 10 %)"
+    },
+    "info.influenza.side.allergy": {
+      "de": "Schwere allergische Reaktion (sehr selten, weniger als 1 von 10 000 Geimpften), meist bei Überempfindlichkeit gegen Hühnereiweiss",
+      "fr": "Réaction allergique grave (très rare, moins de 1 personne vaccinée sur 10 000), le plus souvent en cas d'hypersensibilité aux protéines d'œuf"
+    },
+    "info.influenza.side.neuro": {
+      "de": "Neurologische Ereignisse wie das Guillain-Barré-Syndrom (sehr selten)",
+      "fr": "Événements neurologiques comme le syndrome de Guillain-Barré (très rares)"
+    },
+    "info.influenza.history": {
+      "de": "Gegen Grippe wird seit Jahrzehnten geimpft: Seit 1945 wurden weltweit mehrere Milliarden Dosen verabreicht. Die Zusammensetzung wird jedes Jahr an die Virusstämme angepasst, die im Winter erwartet werden.",
+      "fr": "On vaccine contre la grippe depuis des décennies : depuis 1945, plusieurs milliards de doses ont été administrées dans le monde. La composition est adaptée chaque année aux souches attendues pendant l'hiver."
+    }
+  }
+}

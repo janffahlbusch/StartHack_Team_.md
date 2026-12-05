@@ -1,0 +1,43 @@
+{
+  "target": "rsv",
+  "entry_vaccines": [
+    "rsv"
+  ],
+  "cantonal_key": "rsv",
+  "recommended_from_age": {
+    "value": 75,
+    "source": "RSV_BULL_75"
+  },
+  "high_risk_ages": {
+    "value": [
+      65,
+      74
+    ],
+    "source": "RSV_BULL_65_74"
+  },
+  "very_high_risk_ages": {
+    "value": [
+      18,
+      64
+    ],
+    "source": "RSV_BULL_18_64"
+  },
+  "doses": {
+    "value": 1,
+    "source": "RSV_BULL_DOSE"
+  },
+  "timing": {
+    "value": null,
+    "source": "RSV_BULL_TIMING"
+  },
+  "insurance": {
+    "non_pregnant": {
+      "value": false,
+      "source": "KLV_4.20_RSV"
+    },
+    "bulletin": {
+      "value": false,
+      "source": "RSV_BULL_NOT_REIMBURSED"
+    }
+  }
+}

@@ -1,12 +1,27 @@
-# Entry and verdict formats (draft v0.3)
+# Entry and verdict formats (draft v0.5)
 
-The shared contract between the booklet reader (Person 2), the rules engine (Person 1) and the frontend (Person 3). Agree on this first, then work in parallel. Field names are English. Every text shown to users is a dictionary key with parameters, so DE and FR give the same result.
+The shared contract between the booklet reader (Person 2), the rules engine (Person 1) and the frontend (Person 3). Agree on this first, then work in parallel. Field names are English. Every text shown to users is a message key with parameters, so DE and FR give the same result. Translation uses `use-intl` (ICU messages).
 
 "Today" is a setting, default `2026-12-05` (README). Insurance (OKP) rules from the KLV are dated `2027-01-01` and are reported separately.
 
 v0.2 changes after the GPT and Gemini reviews: separate answers for recommendation, pharmacy permission and insurance; pharmacy canton separate from the patient's address; finer vaccine types; stamp and self-reported flags; calculation steps as dictionary keys; structured "I don't know"; patient explainer fields; B1 example age corrected (34).
 
 v0.3 changes after the second Gemini review: pneumococcal split by vaccine type; no postcode extracted; risk conditions as a fixed checklist; the pharmacist confirms all rows at once; the 4 answers never short-circuit each other; series in progress; full doctor-needed list.
+
+v0.4 changes with the rules engine (see [docs/ENGINE.md](docs/ENGINE.md)):
+- **Question targets** are the case lines, not booklet kinds: `influenza`, `covid_19`, `tbe`, `herpes_zoster`, `dt` (diphtheria-tetanus booster), `pertussis` (dTpa component), `pneumococcal`, `men_acwy`, `men_b`, `rsv`.
+- **Counter input** gains `birth_date` (preferred over `age`: exact birthdays and age at each dose), `today`, and in `conditions`: `autoimmune` (asked only in AR, SG, ZH), `tbe_exposure`, `work_or_travel`, `covid_infection_date` (`"none"`, a date, or `null`) and `indications` (one yes/no per vaccine-specific risk list: `influenza_risk`, `covid_risk`, `pneumo_risk`, `rsv_high_risk`, `rsv_very_high_risk`, `men_risk`). The lists differ per vaccine (e.g. BMI ≥ 40 for flu, ≥ 35 for COVID), so the pharmacist ticks each against the source list. `risk_conditions` keeps `nursing_home`, `infant_contact`, `health_worker` and new `risk_person_contact`.
+- **Entry kinds** gain `herpes_zoster_live` (old live vaccine). Childhood DTPa combinations are entered as `dtpa_ipv` (they count as tetanus and pertussis doses).
+- **Verdict** gains `recommendation.next_dose`, `pharmacy.confidence` (`confirmed`, `single_source`, `outdated_source`), `insurance.reason`, `checks`, `warnings`, and `rules_version` on every result. `pharmacy.permission` gains `below_min_age`. Doctor reasons carry their source id. `unknown` results carry `needs_review`.
+- **Source ids** are the verified ids from the rules inventory (e.g. `IMPFPLAN_3.1A_TBE_BOOSTER`, `KLV_4.11_TBE`), plus one source per cantonal row (`CANTON_ZH_TBE`), per canton (`CANTON_ZH_GENERAL`) and per National_2027 row (`NAT2027_R5`). Sources carry `doc_id` (D01–D05, T01) and `section`. The ids in the examples below (`src-…`) are from v0.3.
+
+v0.5 accuracy safeguards:
+- `conditions.healthy_for_pharmacy` is a pharmacist assessment of the canton's healthy-person conditions (`true`, `false`, or `null`); it is independent of why the vaccine is recommended.
+- `conditions.tbe_series_verified` records whether the pharmacist has checked the documented TBE series against the actual product schedule (`true`, `false`, or `null`). It is not inferred from dose count or entry confirmation.
+- Unclassified, unconfirmed, partially dated and possible duplicate rows require review. Malformed inputs return `unknown` and field paths in the visit's `validation_errors`.
+- The visit result includes `engine_version`, `rules_version`, `evaluated_on`, and optional `rulebook_sha256`. The caller supplies the SHA from `loadRulebook`; it is `null` otherwise.
+- Coverage is `unknown` before the insurance rulebook effective date. The combination of work/travel and other indications remains a clinical-policy review item.
+- `same_visit` is `unknown` while individual results, pharmacy permissions or doctor checks are unresolved.
 
 ## 1. Entry: one vaccination line
 
@@ -152,7 +167,7 @@ Returned once per visit when the question names more than one vaccine (deck slid
 }
 ```
 
-`same_visit` is `allowed`, `interval_needed` (two live vaccines: same day or at least 4 weeks apart) or `unknown`. All 8 case vaccines are non-live, so the normal answer is `allowed`. Source: Impfplan 2026, chapter 5a, PDF page 43: "Die gleichzeitige Verabreichung verschiedener Impfstoffe in einem bestimmten Alter ist aus immunologischer Sicht ohne signifikante Erhöhung der Nebenwirkungsrate möglich." and "Bei inaktivierten Impfstoffen oder sequentieller Gabe von inaktivierten und Lebendimpfstoffen ist ein solcher Abstand nicht nötig". The page is set in two columns, so check the exact wording of the herpes zoster sentence in the PDF before quoting it.
+`same_visit` is `allowed`, `interval_needed` (two live vaccines: same day or at least 4 weeks apart) or `unknown`. The case vaccines are non-live, but the engine returns `unknown` until individual results and pharmacy/doctor checks are resolved. Source: Impfplan 2026, chapter 5a, PDF page 43: "Die gleichzeitige Verabreichung verschiedener Impfstoffe in einem bestimmten Alter ist aus immunologischer Sicht ohne signifikante Erhöhung der Nebenwirkungsrate möglich." and "Bei inaktivierten Impfstoffen oder sequentieller Gabe von inaktivierten und Lebendimpfstoffen ist ein solcher Abstand nicht nötig". The page is set in two columns, so check the exact wording of the herpes zoster sentence in the PDF before quoting it.
 
 ## 4. Source
 
@@ -170,24 +185,54 @@ Returned once per visit when the question names more than one vaccine (deck slid
 }
 ```
 
-- `locator` is `pdf_page` for PDFs, or `{ "sheet": "Rules", "row": 101 }` for the cantonal table.
+- `locator` is `pdf_page` for PDFs, `{ "sheet": "Rules", "row": 101 }` for the cantonal table (or the Swissmedic list), or `{ "url", "retrieved" }` for a web page (Infovac).
 - Quotes are copied exactly, never paraphrased.
 - PDF citations can optionally include `locator.rects`, an array of `[left, bottom, right, top]` rectangles in PDF user-space points from the bottom-left origin of the cited page. Use one rectangle per line or highlighted block. `pdf_page` is a one-based file page, independent of the printed number. For a passage spanning pages, emit one citation per page.
 - `pdf_url` can optionally point to the exact PDF edition that matches the citation. Use a same-origin URL or an HTTPS endpoint that allows the app's origin via CORS. `url` can still point to the publisher's landing page. Exact coordinates apply to the intended PDF edition only.
 
-## 5. Patient explainer: one per vaccine
+## 5. Vaccine info: attached to every result
+
+Every `VaccineResult` (`answer`, `follow_up_question` and `unknown`) carries `info`: background on the vaccine that is the same for every person. It never influences the verdict (a test checks that the results are identical without it). There is one view for everyone: pharmacist and patient see the same info.
 
 ```json
-{
-  "vaccine": "tbe",
-  "protects_against_key": "explain.tbe.protects",
-  "why_recommended_key": "explain.tbe.why",
-  "side_effects_key": "explain.tbe.side_effects",
-  "sources": ["src-infovac-tbe"]
+"info": {
+  "disease":      { "key": "info.tbe.disease", "sources": ["INFOVAC_TBE_DISEASE", "INFOVAC_TBE_NO_TREATMENT"] },
+  "vaccine_type": ["inactivated_whole_virus"],
+  "how_it_works": { "key": "info.tbe.how", "sources": ["INFOVAC_TBE_VACCINE"] },
+  "side_effects": {
+    "common": [{ "key": "info.tbe.side.local" }, { "key": "info.side.headache" }],
+    "rare":   [{ "key": "info.tbe.side.allergy" }],
+    "note":   null,
+    "sources": ["INFOVAC_TBE_SIDE", "INFOVAC_TBE_SIDE_RARE"]
+  },
+  "history": {
+    "key": "info.tbe.history", "params": { "year": 1979 },
+    "sources": ["INFOVAC_TBE_NO_TREATMENT", "INFOVAC_TBE_AGE_2024"],
+    "earliest_authorisation_ch": { "date": "1979-08-06", "source": "SWISSMEDIC_450_2" }
+  },
+  "products": [
+    { "name": "Encepur N, Injektionssuspension", "holder": "Bavarian Nordic Berna GmbH", "authorisation_number": 627,
+      "first_authorised": "1999-11-08", "atc": "J07BA01", "vaccine_type": "inactivated_whole_virus", "source": "SWISSMEDIC_627_1" }
+  ],
+  "products_note":   { "key": "info.products_note", "params": { "date": "2026-11-30" } },
+  "products_remark": null
 }
 ```
 
-Plain language and neutral: no brand names, no diagnosis.
+| Field | Notes |
+|---|---|
+| `disease` | What the vaccine protects against |
+| `how_it_works` | How the vaccine works, in plain language |
+| `side_effects` | `common` and `rare` lists of texts, optional `note` (e.g. "usually gone within a few days") |
+| `history` | Why the vaccine was developed and how it changed. `earliest_authorisation_ch` is the earliest first authorisation among the products listed today (Swissmedic), not the first vaccine ever |
+| `products` | Every Swissmedic-authorised product for this target, taken mechanically by ATC code. Sorted alphabetically; same fields for every product; no rating, ranking, preference or efficacy per product (the validator rejects such fields) |
+| `products_remark` | Optional sourced remark, e.g. dT: no plain dT vaccine is available |
+| `vaccine_type` | `inactivated_whole_virus`, `inactivated_split_or_subunit`, `mrna`, `subunit_adjuvanted`, `toxoid`, `toxoid_combination`, `polysaccharide`, `conjugate`, `protein`, `protein_adjuvanted`, `live_attenuated` |
+
+- Texts are message keys. Their DE and FR texts travel with the rulebook in `rulebook.messages.de|fr` (nested, ICU format) and are translated with `use-intl` together with the local UI texts (`src/i18n`), so info texts can change through Supabase without a redeploy.
+- Plain language, no diagnosis. Brand names appear only in `products` and in source quotes, never in a text.
+- Every block cites sources: Infovac disease pages (`INFOVAC_*`, L01 in the organizer's source list, exact quotes) and the Swissmedic list of authorised vaccines (`SWISSMEDIC_<authorisation>_<dosage>`, one source per row). Web sources have `locator: { "url", "retrieved" }`.
+- Where it comes from: `rules/vaccine_info/<target>.json` (hand-written keys and DE/FR texts), `rules/vaccine_products.json` and `rules/vaccine_info_sources.json` (generated by `scripts/build_vaccine_info.py`). A rulebook without `vaccine_info` is still valid; then `info` is `null`.
 
 ## Open points
 

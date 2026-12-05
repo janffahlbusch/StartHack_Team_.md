@@ -1,0 +1,41 @@
+{
+  "target": "covid_19",
+  "entry_vaccines": [
+    "covid_19"
+  ],
+  "cantonal_key": "covid_19",
+  "recommended_from_age": {
+    "value": 65,
+    "source": "IMPFPLAN_1.5E_COVID65"
+  },
+  "risk_group": {
+    "value": "indications.covid_risk",
+    "source": "IMPFPLAN_3.1K_COVID_RISK"
+  },
+  "min_interval_months": {
+    "value": 6,
+    "source": "IMPFPLAN_1.5E_COVID_INTERVAL"
+  },
+  "in_season_months": {
+    "value": [
+      10,
+      11,
+      12,
+      1,
+      2,
+      3
+    ],
+    "source": "IMPFPLAN_1.5E_COVID65",
+    "open": "OPEN-4: 'Herbst/Winter' has no end date; requests in April-September return unknown"
+  },
+  "insurance": {
+    "from_age": {
+      "value": 65,
+      "source": "KLV_4.16_COVID65"
+    },
+    "risk": {
+      "value": true,
+      "source": "KLV_4.16_COVID_RISK"
+    }
+  }
+}

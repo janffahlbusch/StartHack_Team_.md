@@ -1,0 +1,48 @@
+{
+  "target": "herpes_zoster",
+  "entry_vaccines": [
+    "herpes_zoster"
+  ],
+  "live_entry_vaccines": [
+    "herpes_zoster_live"
+  ],
+  "cantonal_key": "herpes_zoster",
+  "recommended_from_age": {
+    "value": 65,
+    "source": "IMPFPLAN_1.5B_ZOSTER65"
+  },
+  "immunodeficient_from_age": {
+    "value": 50,
+    "source": "IMPFPLAN_3.1D_ZOSTER_IMMUNO"
+  },
+  "doses": {
+    "value": 2,
+    "source": "KLV_4.17_ZOSTER65"
+  },
+  "dose_interval_months": {
+    "value": 2,
+    "source": "KLV_4.17_ZOSTER65"
+  },
+  "gap_after_live_months": {
+    "value": 2,
+    "source": "IMPFPLAN_1.5B_ZOSTER_LIVE_GAP"
+  },
+  "history_irrelevant": {
+    "value": null,
+    "source": "IMPFPLAN_1.5B_ZOSTER_HISTORY"
+  },
+  "check_active_episode": {
+    "value": null,
+    "source": "IMPFPLAN_1.5B_ZOSTER_ACTIVE"
+  },
+  "insurance": {
+    "from_age": {
+      "value": 65,
+      "source": "KLV_4.17_ZOSTER65"
+    },
+    "product": {
+      "value": null,
+      "source": "KLV_4.17_ZOSTER_PRODUCT"
+    }
+  }
+}

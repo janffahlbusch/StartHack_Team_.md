@@ -1,0 +1,45 @@
+{
+  "target": "men_b",
+  "entry_vaccines": [
+    "men_b"
+  ],
+  "cantonal_key": "meningococcal",
+  "catch_up_until_age": {
+    "value": 20,
+    "source": "IMPFPLAN_T1_FN7_MEN_CATCHUP"
+  },
+  "counts_from_age": {
+    "value": 11,
+    "source": "IMPFPLAN_1.3D_MEN_TEEN"
+  },
+  "doses": {
+    "value": 2,
+    "source": "IMPFPLAN_1.3D_MENB_SCHEDULE"
+  },
+  "min_interval_months": {
+    "value": 1,
+    "source": "IMPFPLAN_1.3D_MENB_SCHEDULE"
+  },
+  "risk_group": {
+    "value": "indications.men_risk",
+    "source": "IMPFPLAN_3.1F_MEN_RISK"
+  },
+  "series_crossing_20": {
+    "value": "unknown",
+    "source": "IMPFPLAN_T1_FN7_MEN_CATCHUP",
+    "open": "OPEN-12"
+  },
+  "insurance": {
+    "ages": {
+      "value": [
+        11,
+        19
+      ],
+      "source": "KLV_4.10_MENB_TEEN"
+    },
+    "travel": {
+      "value": false,
+      "source": "KLV_2_WORK_TRAVEL"
+    }
+  }
+}

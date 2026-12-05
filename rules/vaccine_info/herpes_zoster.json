@@ -1,0 +1,66 @@
+{
+  "target": "herpes_zoster",
+  "disease": {
+    "key": "info.herpes_zoster.disease",
+    "sources": [
+      "INFOVAC_ZOSTER_DISEASE",
+      "INFOVAC_ZOSTER_COMPLICATIONS"
+    ]
+  },
+  "how_it_works": {
+    "key": "info.herpes_zoster.how",
+    "sources": [
+      "INFOVAC_ZOSTER_HOW",
+      "INFOVAC_ZOSTER_VACCINE"
+    ]
+  },
+  "side_effects": {
+    "common": [
+      "info.herpes_zoster.side.pain",
+      "info.herpes_zoster.side.redness",
+      "info.side.tiredness",
+      "info.side.muscle_pain",
+      "info.side.headache",
+      "info.side.fever"
+    ],
+    "rare": [],
+    "note": "info.herpes_zoster.side.note",
+    "sources": [
+      "INFOVAC_ZOSTER_SIDE"
+    ]
+  },
+  "history": {
+    "key": "info.herpes_zoster.history",
+    "sources": [
+      "INFOVAC_ZOSTER_AGE",
+      "INFOVAC_ZOSTER_VACCINE",
+      "INFOVAC_ZOSTER_LIVE_GONE"
+    ]
+  },
+  "messages": {
+    "info.herpes_zoster.disease": {
+      "de": "Gürtelrose entsteht, wenn das Windpockenvirus wieder aktiv wird. Wer Windpocken hatte, kann Gürtelrose bekommen; etwa jede vierte Person erkrankt im Leben mindestens einmal. Danach können über Wochen oder Monate Nervenschmerzen bleiben.",
+      "fr": "Le zona apparaît lorsque le virus de la varicelle se réactive. Toute personne ayant eu la varicelle peut faire un zona ; environ une personne sur quatre en est atteinte au moins une fois dans sa vie. Des douleurs nerveuses peuvent ensuite persister pendant des semaines ou des mois."
+    },
+    "info.herpes_zoster.how": {
+      "de": "Der Impfstoff enthält ein einzelnes Eiweiss des Virus (Glykoprotein gE) und einen Wirkverstärker (Adjuvans). Er frischt die Abwehr gegen das Virus auf, die nach den Windpocken entstanden ist.",
+      "fr": "Le vaccin contient une seule protéine du virus (glycoprotéine gE) et un adjuvant qui renforce l'effet. Il réactive les défenses contre le virus acquises après la varicelle."
+    },
+    "info.herpes_zoster.side.pain": {
+      "de": "Schmerzen an der Einstichstelle (bei etwa 8 von 10)",
+      "fr": "Douleur au point d'injection (chez environ 8 personnes sur 10)"
+    },
+    "info.herpes_zoster.side.redness": {
+      "de": "Rötung oder Schwellung an der Einstichstelle",
+      "fr": "Rougeur ou gonflement au point d'injection"
+    },
+    "info.herpes_zoster.side.note": {
+      "de": "Diese Reaktionen sind häufiger als bei den meisten anderen Impfungen.",
+      "fr": "Ces réactions sont plus fréquentes qu'avec la plupart des autres vaccins."
+    },
+    "info.herpes_zoster.history": {
+      "de": "Gürtelrose tritt bei älteren Menschen und bei geschwächtem Immunsystem häufiger auf, und ab 50 Jahren werden Verlauf und Komplikationen schwerer. Der heutige Impfstoff ist seit 2022 in der Schweiz verfügbar; der frühere Lebendimpfstoff ist nicht mehr erhältlich.",
+      "fr": "Le zona est plus fréquent chez les personnes âgées et en cas de système immunitaire affaibli, et dès 50 ans l'évolution et les complications sont plus graves. Le vaccin actuel est disponible en Suisse depuis 2022 ; l'ancien vaccin vivant n'est plus disponible."
+    }
+  }
+}
