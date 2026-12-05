@@ -196,6 +196,9 @@ export interface SameVisit {
   sources: string[];
 }
 
+/** One rectangle on the cited page in PDF points, measured from the bottom left. */
+export type PdfRect = [left: number, bottom: number, right: number, top: number];
+
 export interface Source {
   id: string;
   doc_id: string; // D01-D05, T01 (04_Sources_metadata.xlsx)
@@ -205,9 +208,10 @@ export interface Source {
   date: string;
   file: string;
   section: string;
-  locator: { pdf_page: number } | { file: string; sheet: string; row: number };
+  locator: { pdf_page: number; rects?: PdfRect[] } | { file: string; sheet: string; row: number };
   quote: string; // exact copy, never paraphrased
   url: string | null;
+  pdf_url?: string; // direct URL of the exact cited PDF, same-origin or CORS-enabled
   underlying_source?: string; // cantonal rows: the cantonal text behind the table row
   underlying_date?: string;
   status?: string;

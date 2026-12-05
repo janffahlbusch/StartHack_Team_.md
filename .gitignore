@@ -1,5 +1,6 @@
 # Organizer data pack: keep it local, never commit it
 GSK_Data_Pack/
+/data/02_Cantonal_table.xlsx
 *.partial
 
 # Secrets

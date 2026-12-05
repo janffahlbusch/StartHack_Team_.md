@@ -4,11 +4,11 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview",
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "dev": "npm run dev --workspace frontend --",
+    "build": "tsc --noEmit && npm run build --workspace frontend",
+    "preview": "npm run preview --workspace frontend --",
+    "test": "vitest run && npm run test --workspace frontend",
+    "typecheck": "tsc --noEmit && npm run typecheck --workspace frontend"
   },
   "dependencies": {
     "date-fns": "^4.4.0",
@@ -23,5 +23,8 @@
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
-  }
+  },
+  "workspaces": [
+    "frontend"
+  ]
 }

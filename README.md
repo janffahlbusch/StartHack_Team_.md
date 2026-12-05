@@ -27,13 +27,12 @@ Everyone first: do the setup below, read [FORMATS.md](FORMATS.md) and the three 
 
 ## Setup
 
-1. Install Node.js 20 or newer.
+1. Install Node.js 22.13 or newer.
 2. `npm install`
 3. Get the organizer data pack from the Drive link and put it at `GSK_Data_Pack/` in this folder. It is git-ignored and must never be committed.
-4. `npm run dev` and open the printed link.
-5. `npm test` runs all tests.
-
-Optional: copy `.env.example` to `.env.local` to change "today" (default `2026-12-05`).
+4. Copy `.env.example` to `.env.local` and set the Supabase URL and public read-only key for the published rulebook. Optionally set the consultation date (default `2026-12-05`).
+5. `npm run dev` and open the printed link.
+6. `npm test` runs the engine and frontend tests.
 
 ## Layout
 

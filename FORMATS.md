@@ -172,6 +172,8 @@ Returned once per visit when the question names more than one vaccine (deck slid
 
 - `locator` is `pdf_page` for PDFs, or `{ "sheet": "Rules", "row": 101 }` for the cantonal table.
 - Quotes are copied exactly, never paraphrased.
+- PDF citations can optionally include `locator.rects`, an array of `[left, bottom, right, top]` rectangles in PDF user-space points from the bottom-left origin of the cited page. Use one rectangle per line or highlighted block. `pdf_page` is a one-based file page, independent of the printed number. For a passage spanning pages, emit one citation per page.
+- `pdf_url` can optionally point to the exact PDF edition that matches the citation. Use a same-origin URL or an HTTPS endpoint that allows the app's origin via CORS. `url` can still point to the publisher's landing page. Exact coordinates apply to the intended PDF edition only.
 
 ## 5. Patient explainer: one per vaccine
 

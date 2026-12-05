@@ -1,0 +1,36 @@
+.reference-paper {
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+}
+
+.reference-text {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-align: initial;
+  text-size-adjust: none;
+  --min-font-size: 1;
+}
+
+.reference-text :is(span, br) {
+  position: absolute;
+  color: transparent;
+  white-space: pre;
+  transform-origin: top left;
+}
+
+.reference-text span {
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  font-size: calc(var(--total-scale-factor) * var(--font-height) * var(--min-font-size));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(calc(1 / var(--min-font-size)));
+}
+
+.reference-text ::selection {
+  background: rgb(59 130 246 / .35);
+  color: transparent;
+}
