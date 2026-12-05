@@ -1,0 +1,532 @@
+{
+  "herpes_zoster": {
+    "target": "string",
+    "entry_vaccines": [
+      "string"
+    ],
+    "live_entry_vaccines": [
+      "string"
+    ],
+    "cantonal_key": "string",
+    "recommended_from_age": {
+      "value": "number",
+      "source": "string"
+    },
+    "immunodeficient_from_age": {
+      "value": "number",
+      "source": "string"
+    },
+    "doses": {
+      "value": "number",
+      "source": "string"
+    },
+    "dose_interval_months": {
+      "value": "number",
+      "source": "string"
+    },
+    "gap_after_live_months": {
+      "value": "number",
+      "source": "string"
+    },
+    "history_irrelevant": {
+      "value": "null",
+      "source": "string"
+    },
+    "check_active_episode": {
+      "value": "null",
+      "source": "string"
+    },
+    "insurance": {
+      "from_age": {
+        "value": "number",
+        "source": "string"
+      },
+      "product": {
+        "value": "null",
+        "source": "string"
+      }
+    }
+  },
+  "pneumococcal": {
+    "target": "string",
+    "entry_vaccines": [
+      "string",
+      "string",
+      "string",
+      "string",
+      "string"
+    ],
+    "cantonal_key": "string",
+    "recommended_from_age": {
+      "value": "number",
+      "source": "string"
+    },
+    "risk_group": {
+      "value": "string",
+      "source": "string"
+    },
+    "complete_after": {
+      "value": [
+        "string",
+        "string"
+      ],
+      "source": "string"
+    },
+    "wait_after_pcv13_years": {
+      "value": "number",
+      "source": "string"
+    },
+    "wait_after_pcv15_years": {
+      "value": "number",
+      "source": "string"
+    },
+    "wait_after_ppv23_months": {
+      "value": "number",
+      "source": "string"
+    },
+    "insurance": {
+      "from_age": {
+        "value": "number",
+        "source": "string"
+      },
+      "risk_from_age": {
+        "value": "number",
+        "source": "string"
+      },
+      "top_up_before_2023": {
+        "value": "string",
+        "source": "string"
+      }
+    }
+  },
+  "men_acwy": {
+    "target": "string",
+    "entry_vaccines": [
+      "string"
+    ],
+    "cantonal_key": "string",
+    "catch_up_until_age": {
+      "value": "number",
+      "source": "string"
+    },
+    "counts_from_age": {
+      "value": "number",
+      "source": "string"
+    },
+    "doses": {
+      "value": "number",
+      "source": "string"
+    },
+    "risk_group": {
+      "value": "string",
+      "source": "string"
+    },
+    "insurance": {
+      "ages": {
+        "value": [
+          "number",
+          "number"
+        ],
+        "source": "string"
+      },
+      "travel": {
+        "value": "boolean",
+        "source": "string"
+      }
+    }
+  },
+  "tbe": {
+    "target": "string",
+    "entry_vaccines": [
+      "string"
+    ],
+    "cantonal_key": "string",
+    "risk_area": {
+      "value": "string",
+      "source": "string"
+    },
+    "recommended_from_age": {
+      "value": "number",
+      "source": "string"
+    },
+    "no_exposure": {
+      "value": "null",
+      "source": "string"
+    },
+    "basic_doses": {
+      "value": "number",
+      "source": "string"
+    },
+    "dose_offsets_months_from_first": {
+      "value": [
+        "number",
+        "number",
+        "number"
+      ],
+      "source": "string"
+    },
+    "booster_interval_years": {
+      "value": "number",
+      "source": "string"
+    },
+    "interrupted_series": {
+      "value": "string",
+      "source": "null"
+    },
+    "insurance": {
+      "from_age": {
+        "value": "number",
+        "source": "string"
+      },
+      "schedule": {
+        "value": "null",
+        "source": "string"
+      },
+      "work": {
+        "value": "boolean",
+        "source": "string"
+      }
+    }
+  },
+  "pertussis": {
+    "target": "string",
+    "entry_vaccines": [
+      "string",
+      "string"
+    ],
+    "tetanus_entry_vaccines": [
+      "string",
+      "string",
+      "string",
+      "string",
+      "string"
+    ],
+    "cantonal_key": "string",
+    "recommended_at_age": {
+      "value": "number",
+      "source": "string"
+    },
+    "no_regular_booster_from_age": {
+      "value": "number",
+      "source": "string"
+    },
+    "min_years_after_last_tetanus_at_25": {
+      "value": "number",
+      "source": "string"
+    },
+    "infant_contact_every_years": {
+      "value": "number",
+      "source": "string"
+    },
+    "infant_contact_indication": {
+      "value": [
+        "string"
+      ],
+      "source": "string"
+    },
+    "min_weeks_after_last_tetanus_infant_contact": {
+      "value": "number",
+      "source": "string"
+    },
+    "insurance": {
+      "at_25": {
+        "value": "boolean",
+        "source": "string"
+      },
+      "indirect": {
+        "value": "boolean",
+        "source": "string"
+      }
+    }
+  },
+  "covid_19": {
+    "target": "string",
+    "entry_vaccines": [
+      "string"
+    ],
+    "cantonal_key": "string",
+    "recommended_from_age": {
+      "value": "number",
+      "source": "string"
+    },
+    "risk_group": {
+      "value": "string",
+      "source": "string"
+    },
+    "min_interval_months": {
+      "value": "number",
+      "source": "string"
+    },
+    "in_season_months": {
+      "value": [
+        "number",
+        "number",
+        "number",
+        "number",
+        "number",
+        "number"
+      ],
+      "source": "string"
+    },
+    "insurance": {
+      "from_age": {
+        "value": "number",
+        "source": "string"
+      },
+      "risk": {
+        "value": "boolean",
+        "source": "string"
+      }
+    }
+  },
+  "men_b": {
+    "target": "string",
+    "entry_vaccines": [
+      "string"
+    ],
+    "cantonal_key": "string",
+    "catch_up_until_age": {
+      "value": "number",
+      "source": "string"
+    },
+    "counts_from_age": {
+      "value": "number",
+      "source": "string"
+    },
+    "doses": {
+      "value": "number",
+      "source": "string"
+    },
+    "min_interval_months": {
+      "value": "number",
+      "source": "string"
+    },
+    "risk_group": {
+      "value": "string",
+      "source": "string"
+    },
+    "series_crossing_20": {
+      "value": "string",
+      "source": "string"
+    },
+    "insurance": {
+      "ages": {
+        "value": [
+          "number",
+          "number"
+        ],
+        "source": "string"
+      },
+      "travel": {
+        "value": "boolean",
+        "source": "string"
+      }
+    }
+  },
+  "dt": {
+    "target": "string",
+    "entry_vaccines": [
+      "string",
+      "string",
+      "string",
+      "string",
+      "string"
+    ],
+    "cantonal_key": "string",
+    "count_tetanus_doses": {
+      "value": "null",
+      "source": "string"
+    },
+    "basic_doses_by_age_at_first_dose": {
+      "value": [
+        {
+          "first_dose_before_age": "number",
+          "doses": "number"
+        },
+        {
+          "first_dose_before_age": "number",
+          "doses": "number"
+        },
+        {
+          "first_dose_before_age": "number",
+          "doses": "number"
+        }
+      ],
+      "source": "string"
+    },
+    "basic_doses_adult_min": {
+      "value": "number",
+      "source": "string"
+    },
+    "interrupted_series": {
+      "value": "string",
+      "source": "string"
+    },
+    "catch_up_needs_doctor": {
+      "value": "boolean",
+      "source": "string"
+    },
+    "booster_at_age_after_childhood": {
+      "value": "number",
+      "source": "string"
+    },
+    "interval_years_dose_16_24": {
+      "value": "number",
+      "source": "string"
+    },
+    "interval_years_dose_25_64": {
+      "value": "number",
+      "source": "string"
+    },
+    "interval_years_dose_before_65_for_65plus": {
+      "value": "number",
+      "source": "string"
+    },
+    "interval_years_dose_65_plus": {
+      "value": "number",
+      "source": "string"
+    },
+    "no_missed_boosters": {
+      "value": "null",
+      "source": "string"
+    },
+    "no_plain_dt_vaccine": {
+      "value": "null",
+      "source": "string"
+    },
+    "insurance": {
+      "16_24": {
+        "value": "number",
+        "source": "string"
+      },
+      "25_64": {
+        "value": "number",
+        "source": "string"
+      },
+      "65_plus": {
+        "value": "number",
+        "source": "string"
+      },
+      "catch_up": {
+        "value": "string",
+        "source": "string"
+      }
+    }
+  },
+  "influenza": {
+    "target": "string",
+    "entry_vaccines": [
+      "string"
+    ],
+    "cantonal_key": "string",
+    "recommended_from_age": {
+      "value": "number",
+      "source": "string"
+    },
+    "risk_group": {
+      "value": "string",
+      "source": "string"
+    },
+    "risk_group_intro": {
+      "value": "null",
+      "source": "string"
+    },
+    "contact_indications": {
+      "value": [
+        "string",
+        "string",
+        "string"
+      ],
+      "source": "string"
+    },
+    "work_indication": {
+      "value": [
+        "string"
+      ],
+      "source": "string"
+    },
+    "nursing_home": {
+      "value": [
+        "string"
+      ],
+      "source": "string"
+    },
+    "may_consider": {
+      "value": "null",
+      "source": "string"
+    },
+    "doses_per_season": {
+      "value": "number",
+      "source": "string"
+    },
+    "season_start_month_day": {
+      "value": "string",
+      "source": "null"
+    },
+    "in_season_months": {
+      "value": [
+        "number",
+        "number",
+        "number",
+        "number",
+        "number",
+        "number",
+        "number"
+      ],
+      "source": "string"
+    },
+    "insurance": {
+      "from_age": {
+        "value": "number",
+        "source": "string"
+      },
+      "risk": {
+        "value": "boolean",
+        "source": "string"
+      }
+    }
+  },
+  "rsv": {
+    "target": "string",
+    "entry_vaccines": [
+      "string"
+    ],
+    "cantonal_key": "string",
+    "recommended_from_age": {
+      "value": "number",
+      "source": "string"
+    },
+    "high_risk_ages": {
+      "value": [
+        "number",
+        "number"
+      ],
+      "source": "string"
+    },
+    "very_high_risk_ages": {
+      "value": [
+        "number",
+        "number"
+      ],
+      "source": "string"
+    },
+    "doses": {
+      "value": "number",
+      "source": "string"
+    },
+    "timing": {
+      "value": "null",
+      "source": "string"
+    },
+    "insurance": {
+      "non_pregnant": {
+        "value": "boolean",
+        "source": "string"
+      },
+      "bulletin": {
+        "value": "boolean",
+        "source": "string"
+      }
+    }
+  }
+}
