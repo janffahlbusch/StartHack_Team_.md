@@ -144,4 +144,9 @@ export const Icon = {
       <path d="M6 3.5h-2.5v9h9V10M9 3h4v4M13 3L7.5 8.5" />
     </svg>
   ),
+  download: (p: SVGProps<SVGSVGElement>) => (
+    <svg {...base(p)}>
+      <path d="M8 2.5v7.5M4.75 6.75L8 10l3.25-3.25M3 13h10" />
+    </svg>
+  ),
 };

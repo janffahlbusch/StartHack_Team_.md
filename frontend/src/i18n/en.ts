@@ -138,6 +138,8 @@ export const en = {
     due: 'due',
     waitingBasics: 'Waiting for the basics',
     resolved: '{n} of {total} assessed',
+    handout: 'Patient handout',
+    handoutHint: 'One A4 page to take home (PDF)',
 
     rec: {
       recommended: 'Due',

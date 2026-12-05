@@ -139,6 +139,8 @@ export const de: Dict = {
     due: 'fällig',
     waitingBasics: 'Warten auf die Basisangaben',
     resolved: '{n} von {total} beurteilt',
+    handout: 'Merkblatt für die Person',
+    handoutHint: 'Eine A4-Seite zum Mitnehmen (PDF)',
 
     rec: {
       recommended: 'Fällig',

@@ -139,6 +139,8 @@ export const fr: Dict = {
     due: 'à faire',
     waitingBasics: 'En attente des données de base',
     resolved: '{n} sur {total} évaluées',
+    handout: 'Fiche pour la personne',
+    handoutHint: 'Une page A4 à emporter (PDF)',
 
     rec: {
       recommended: 'À faire',
