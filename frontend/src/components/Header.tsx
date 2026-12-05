@@ -25,11 +25,11 @@ export function Header() {
   const t = DICTS[lang];
 
   return (
-    <header className={cx('flex h-16 shrink-0 items-center gap-2 px-5', screen !== 'home' && 'border-b border-line')}>
+    <header className={cx('flex h-16 shrink-0 items-center gap-1 px-3 sm:gap-2 sm:px-5', screen !== 'home' && 'border-b border-line')}>
       {screen !== 'home' && (
-        <button type="button" onClick={goHome} aria-label={t.ui.home} className="mr-2 flex items-center gap-2.5 rounded-lg">
+        <button type="button" onClick={goHome} aria-label={t.ui.home} className="mr-1 flex shrink-0 items-center gap-2.5 rounded-lg sm:mr-2">
           <Mark size={24} busy={busy} />
-          <span className="text-[19px] font-bold tracking-[-0.04em]">{BRAND}</span>
+          <span className="hidden text-[19px] font-bold tracking-[-0.04em] sm:inline">{BRAND}</span>
         </button>
       )}
 
@@ -39,7 +39,7 @@ export function Header() {
             type="button"
             onClick={() => requestFocus('canton')}
             title={t.params.canton.label}
-            className="flex h-9 items-center gap-1.5 rounded-full border border-line px-3.5 text-[13px] font-semibold transition-colors hover:border-fg"
+            className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-line px-3.5 text-[13px] font-semibold transition-colors hover:border-fg"
           >
             {canton || <span className="font-medium text-muted">{t.params.canton.label}</span>}
             <Icon.chevron width={12} height={12} className="text-muted" />
@@ -81,16 +81,20 @@ export function Header() {
       {screen === 'questionnaire' && (
         <>
           <DemoMenu />
-          <IconButton onClick={() => setDataOpen(true)} aria-label={t.ui.data} title={t.ui.data}>
-            <Icon.braces />
-          </IconButton>
+          <span className="hidden sm:contents">
+            <IconButton onClick={() => setDataOpen(true)} aria-label={t.ui.data} title={t.ui.data}>
+              <Icon.braces />
+            </IconButton>
+          </span>
         </>
       )}
-      <IconButton onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={t.ui.theme} title={t.ui.theme}>
-        {theme === 'dark' ? <Icon.sun /> : <Icon.moon />}
-      </IconButton>
+      <span className={screen === 'home' ? 'contents' : 'hidden sm:contents'}>
+        <IconButton onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={t.ui.theme} title={t.ui.theme}>
+          {theme === 'dark' ? <Icon.sun /> : <Icon.moon />}
+        </IconButton>
+      </span>
       {screen !== 'home' && (
-        <Button size="sm" variant="solid" onClick={reset} aria-label={t.ui.newPatient} className="ml-1">
+        <Button size="sm" variant="solid" onClick={reset} aria-label={t.ui.newPatient} className="ml-1 shrink-0">
           <Icon.refresh width={13} height={13} />
           <span className="hidden sm:inline">{t.ui.newPatient}</span>
         </Button>
