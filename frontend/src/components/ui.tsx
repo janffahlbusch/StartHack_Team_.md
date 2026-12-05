@@ -4,6 +4,15 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(' ');
 }
 
+/**
+ * True on devices with a mouse and keyboard. Text fields are focused on
+ * their own only there: on a phone, focusing opens the on-screen keyboard,
+ * which hides half of the card.
+ */
+export function prefersTyping(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+}
+
 export function Kbd({ children }: { children: ReactNode }) {
   return (
     <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-line px-1 font-mono text-[10px] text-muted">

@@ -12,7 +12,7 @@ import { CantonMap } from './CantonMap';
 import { ConsultationQr } from './ConsultationQr';
 import { DatePicker } from './DatePicker';
 import { Mark } from './Glyphs';
-import { Button, Icon, Kbd, cx } from './ui';
+import { Button, Icon, Kbd, cx, prefersTyping } from './ui';
 
 /* ------------------------------------------------------------------ */
 /* Shell                                                               */
@@ -306,34 +306,100 @@ function CantonChoice({ lang, current, onPick }: { lang: Lang; current: string |
 
   return (
     <div ref={box}>
-      <input
-        autoFocus
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') submit();
-        }}
-        placeholder={t.ui.card.searchCanton}
-        className="mb-4 h-12 w-full rounded-2xl border border-line bg-bg px-4 text-[16px] placeholder:text-faint focus:border-fg"
-      />
-      <CantonMap
-        selected={current}
-        suggested={suggested}
-        active={active}
-        matches={searching ? new Set(list.map((o) => o.key)) : null}
-        onPick={onPick}
-        onHover={setHover}
-      />
-      <div className="mt-3 flex h-6 items-center gap-2 text-[14px]">
-        {shown ? (
-          <>
-            <span className="font-mono text-[12px] text-muted">{shown}</span>
-            <span className="font-medium">{CANTON_BY_CODE[shown]?.name}</span>
-            {shown === suggested && !active && <span className="text-faint">· {t.ui.card.lastCanton}</span>}
-          </>
-        ) : (
-          <span className="text-faint">{searching ? t.ui.card.noCanton : t.ui.card.mapHint}</span>
-        )}
+      <CantonSelect lang={lang} current={current} suggested={suggested} onPick={onPick} />
+      <div className="hidden sm:block">
+        <input
+          autoFocus={prefersTyping()}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') submit();
+          }}
+          placeholder={t.ui.card.searchCanton}
+          className="mb-4 h-12 w-full rounded-2xl border border-line bg-bg px-4 text-[16px] placeholder:text-faint focus:border-fg"
+        />
+        <CantonMap
+          selected={current}
+          suggested={suggested}
+          active={active}
+          matches={searching ? new Set(list.map((o) => o.key)) : null}
+          onPick={onPick}
+          onHover={setHover}
+        />
+        <div className="mt-3 flex h-6 items-center gap-2 text-[14px]">
+          {shown ? (
+            <>
+              <span className="font-mono text-[12px] text-muted">{shown}</span>
+              <span className="font-medium">{CANTON_BY_CODE[shown]?.name}</span>
+              {shown === suggested && !active && <span className="text-faint">· {t.ui.card.lastCanton}</span>}
+            </>
+          ) : (
+            <span className="text-faint">{searching ? t.ui.card.noCanton : t.ui.card.mapHint}</span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * On phones the map is too small to tap, so the canton is picked from the
+ * native list instead (the iOS / Android picker wheel).
+ */
+function CantonSelect({
+  lang,
+  current,
+  suggested,
+  onPick,
+}: {
+  lang: Lang;
+  current: string | null;
+  suggested: string | null;
+  onPick: (v: string) => void;
+}) {
+  const t = DICTS[lang];
+  const [value, setValue] = useState(current ?? suggested ?? '');
+  const options = optionsFor(PARAM_BY_ID.canton, lang)
+    .slice()
+    .sort((a, b) => a.label.localeCompare(b.label, lang));
+
+  return (
+    <div className="sm:hidden">
+      <div className="relative">
+        <select
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          aria-label={t.params.canton.label}
+          className={cx(
+            'h-14 w-full appearance-none rounded-2xl border border-line bg-bg pl-5 pr-12 text-[17px] font-medium focus:border-fg',
+            !value && 'text-faint',
+          )}
+        >
+          <option value="" disabled>
+            {t.params.canton.label}
+          </option>
+          {suggested && (
+            <optgroup label={t.ui.card.lastCanton}>
+              <option value={suggested}>
+                {CANTON_BY_CODE[suggested]?.name} ({suggested})
+              </option>
+            </optgroup>
+          )}
+          <optgroup label={t.params.canton.label}>
+            {options.map((o) => (
+              <option key={o.key} value={o.key}>
+                {o.label} ({o.key})
+              </option>
+            ))}
+          </optgroup>
+        </select>
+        <Icon.chevron width={14} height={14} className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 text-muted" />
+      </div>
+      <div className="mt-5 flex justify-end">
+        <Button variant="solid" onClick={() => value && onPick(value)} disabled={!value} className="h-12 px-7 text-[15px]">
+          {t.ui.card.continue}
+          <Icon.arrow width={14} height={14} />
+        </Button>
       </div>
     </div>
   );
@@ -577,7 +643,7 @@ function DoseForm() {
             <div>
               <div className="mb-3 text-[16px] font-medium">{t.ui.card.doseProduct}</div>
               <input
-                autoFocus
+                autoFocus={prefersTyping()}
                 value={product}
                 onChange={(e) => setProduct(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && save()}
