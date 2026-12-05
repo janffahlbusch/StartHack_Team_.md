@@ -30,7 +30,8 @@ const VACCINE_RULES: ReadonlyArray<{ vaccine: VaccineKey; patterns: RegExp[] }> 
     vaccine: "dtpa",
     patterns: [
       // Never treat Boostrix + polio/polo OCR text as pertussis without polio.
-      /\bbo[o0]str[i1l]?x\b(?!.*po(?:l[i1l]?[ico0]|ti[o0]))/i,
+      // Optional leading I/l/|/1 allows the blue vertical stripe on Boostrix® stickers ("IBoostrix*").
+      /(?:^|[\s([,/])[iIl|1]?bo[o0]str[i1l]?x(?=$|[^a-z])(?!.*po(?:l[i1l]?[ico0]|ti[o0]))/i,
       /\badacel\b/i,
       /\bdtpa\b/i,
       /\btdap\b/i,
@@ -411,6 +412,11 @@ export function classifyVaccine(productRaw: string | null): VaccineClassificatio
   const brandFuzzy = matchSwissBrandFuzzy(trimmed);
   if (brandFuzzy) {
     return { vaccine: brandFuzzy, matched: true, fuzzy: true, unclearReason: null, unclearCode: null };
+  }
+
+  // Cursive handwritten "Td-pur" frequently has "d" read as "a" ("Ta-pur")
+  if (/\bt[da]\s*-\s*pur\b/i.test(trimmed)) {
+    return { vaccine: "dt", matched: true, fuzzy: true, unclearReason: null, unclearCode: null };
   }
 
   return { vaccine: "unknown", matched: false, fuzzy: false, unclearReason: "unrecognized vaccine product", unclearCode: "product_unrecognized" };
