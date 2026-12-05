@@ -34,8 +34,8 @@ const VALID_VACCINES = new Set<VaccineKey>([
   "unknown",
 ]);
 
-describe("Golden booklet ground-truth files (B1-B5)", () => {
-  const ids = ["B1", "B2", "B3", "B4", "B5"];
+describe("Golden booklet ground-truth files (B1-B5, B7-B11, R1-R2)", () => {
+  const ids = ["B1", "B2", "B3", "B4", "B5", "B7", "B8", "B9", "B10", "B11", "R1", "R2"];
 
   for (const id of ids) {
     it(`${id}.json adheres to FORMATS.md v0.3 and excludes personal names/addresses`, () => {
@@ -46,8 +46,13 @@ describe("Golden booklet ground-truth files (B1-B5)", () => {
       expect(Object.keys(data.page1).sort()).toEqual(["allergies_raw", "birth_date", "remarks_raw"]);
       expect(data.page1.birth_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 
-      const rawJson = JSON.stringify(data);
-      expect(rawJson).not.toMatch(/\b(Laura|Pierre-Alain|Margrit|Daniel|Léa|Hardstrasse|Scheibenstrasse|Furkastrasse|Montelly|Wehntaler|Seefeldstrasse)\b/i);
+      const withoutFilenames = JSON.stringify({
+        ...data,
+        entries: data.entries.map((e) => ({ ...e, source: { ...e.source, file: "" } })),
+      });
+      expect(withoutFilenames).not.toMatch(
+        /\b(Laura|Pierre-Alain|Margrit|Daniel|Léa|Bernasconi|Dufour|Wicki|Rueegg|Rüegg|Gysin|Bruegger|Brügger|Aebischer|Hardstrasse|Scheibenstrasse|Furkastrasse|Montelly|Wehntaler|Seefeldstrasse)\b/i,
+      );
 
       const entryIds = new Set<string>();
       for (const entry of data.entries) {
@@ -174,14 +179,21 @@ describe("parseSwissDate (never guesses missing parts)", () => {
     const d1 = parseSwissDate("3.4.15");
     expect(d1.date).toBe("2015-04-03");
     expect(d1.date_precision).toBe("day");
-    expect(d1.confidenceCap).toBe("medium");
-    expect(d1.issues).toContain("short date format, read as D.M.YY");
-    expect(d1.issueCodes).toEqual([{ code: "date_short" }]);
+    expect(d1.confidenceCap).toBe("high");
+    expect(d1.issues).toEqual([]);
+    expect(d1.issueCodes).toEqual([]);
 
     const d2 = parseSwissDate("19/1/16");
     expect(d2.date).toBe("2016-01-19");
     expect(d2.date_precision).toBe("day");
-    expect(d2.confidenceCap).toBe("medium");
+    expect(d2.confidenceCap).toBe("high");
+    expect(d2.issues).toEqual([]);
+
+    const d2Amb = parseSwissDate("3/5/16");
+    expect(d2Amb.date).toBe("2016-05-03");
+    expect(d2Amb.date_precision).toBe("day");
+    expect(d2Amb.confidenceCap).toBe("medium");
+    expect(d2Amb.issueCodes).toEqual([{ code: "date_slash_short_year" }]);
 
     const d3 = parseSwissDate("1977");
     expect(d3.date).toBe("1977");

@@ -1,0 +1,500 @@
+{
+  "booklet": "B11",
+  "canton_of_pharmacy": "BS",
+  "page1": {
+    "birth_date": "1944-01-25",
+    "allergies_raw": null,
+    "remarks_raw": null
+  },
+  "entries": [
+    {
+      "entry_id": "B11-p2-r1",
+      "vaccine": "tetanus",
+      "product_raw": "Tetanus Spital",
+      "page_heading_raw": "Diphtherie · Tetanus · Pertussis · Poliomyelitis",
+      "date_raw": "1975",
+      "date": "1975",
+      "date_precision": "year",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": false,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B11_Gysin_p1-2.jpg",
+        "page": 2,
+        "row": 1
+      },
+      "confidence": "medium",
+      "issues": [
+        "year-only date",
+        "no stamp or signature"
+      ],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B11-p2-r2",
+      "vaccine": "dt",
+      "product_raw": "Td pur",
+      "page_heading_raw": "Diphtherie · Tetanus · Pertussis · Poliomyelitis",
+      "date_raw": "4.11.2002",
+      "date": "2002-11-04",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B11_Gysin_p1-2.jpg",
+        "page": 2,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B11-p2-r3",
+      "vaccine": "dt_ipv",
+      "product_raw": "Revaxis® dT-IPV",
+      "page_heading_raw": "Diphtherie · Tetanus · Pertussis · Poliomyelitis",
+      "date_raw": "11.03.2019",
+      "date": "2019-03-11",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "S8E220V",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B11_Gysin_p1-2.jpg",
+        "page": 2,
+        "row": 3
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B11-p3-r1",
+      "vaccine": "influenza",
+      "product_raw": "Fluad",
+      "page_heading_raw": "Grippe (Influenza)",
+      "date_raw": "22.10.19",
+      "date": "2019-10-22",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B11_Gysin_p3-4.jpg",
+        "page": 3,
+        "row": 1
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B11-p3-r2",
+      "vaccine": "influenza",
+      "product_raw": "Fluad Tetra",
+      "page_heading_raw": "Grippe (Influenza)",
+      "date_raw": "27.10.20",
+      "date": "2020-10-27",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B11_Gysin_p3-4.jpg",
+        "page": 3,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B11-p3-r3",
+      "vaccine": "influenza",
+      "product_raw": "Efluelda® Grippe Hochdosis",
+      "page_heading_raw": "Grippe (Influenza)",
+      "date_raw": "26.10.21",
+      "date": "2021-10-26",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "V3K18",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B11_Gysin_p3-4.jpg",
+        "page": 3,
+        "row": 3
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B11-p3-r4",
+      "vaccine": "influenza",
+      "product_raw": "Efluelda® Grippe Hochdosis",
+      "page_heading_raw": "Grippe (Influenza)",
+      "date_raw": "25.10.22",
+      "date": "2022-10-25",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "W2L05",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B11_Gysin_p3-4.jpg",
+        "page": 3,
+        "row": 4
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B11-p3-r5",
+      "vaccine": "influenza",
+      "product_raw": "Efluelda® Grippe Hochdosis",
+      "page_heading_raw": "Grippe (Influenza)",
+      "date_raw": "24.10.23",
+      "date": "2023-10-24",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "X1D71",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B11_Gysin_p3-4.jpg",
+        "page": 3,
+        "row": 5
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B11-p3-r6",
+      "vaccine": "influenza",
+      "product_raw": "Efluelda® Grippe Hochdosis",
+      "page_heading_raw": "Grippe (Influenza)",
+      "date_raw": "29.10.24",
+      "date": "2024-10-29",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "X9F02",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B11_Gysin_p3-4.jpg",
+        "page": 3,
+        "row": 6
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B11-p3-r7",
+      "vaccine": "influenza",
+      "product_raw": "Efluelda® Grippe Hochdosis",
+      "page_heading_raw": "Grippe (Influenza)",
+      "date_raw": "21.10.25",
+      "date": "2025-10-21",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "Y4A66",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B11_Gysin_p3-4.jpg",
+        "page": 3,
+        "row": 7
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B11-p4-r1",
+      "vaccine": "pneumo_ppv23",
+      "product_raw": "Pneumovax® 23 Pneumokokken PPV23",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "18.11.2010",
+      "date": "2010-11-18",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "K004193",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B11_Gysin_p3-4.jpg",
+        "page": 4,
+        "row": 1
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B11-p4-r2",
+      "vaccine": "pneumo_pcv13",
+      "product_raw": "Prevenar 13® Pneumokokken PCV13",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "15.10.2016",
+      "date": "2016-10-15",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "R61072",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B11_Gysin_p3-4.jpg",
+        "page": 4,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B11-p4-r3",
+      "vaccine": "herpes_zoster",
+      "product_raw": "Shingrix® Herpes zoster",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "04.10.2021",
+      "date": "2021-10-04",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "AZOSE09AC",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B11_Gysin_p3-4.jpg",
+        "page": 4,
+        "row": 3
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B11-p4-r4",
+      "vaccine": "herpes_zoster",
+      "product_raw": "Shingrix® Herpes zoster",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "06.12.2021",
+      "date": "2021-12-06",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "AZOSE12AA",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B11_Gysin_p3-4.jpg",
+        "page": 4,
+        "row": 4
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B11-p4-r5",
+      "vaccine": "rsv",
+      "product_raw": "Arexvy® RSV",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "12.10.2024",
+      "date": "2024-10-12",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "AREXA117AB",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B11_Gysin_p3-4.jpg",
+        "page": 4,
+        "row": 5
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B11-p4-r6",
+      "vaccine": "covid_19",
+      "product_raw": "Comirnaty JN1 (Covid)",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "07.10.24",
+      "date": "2024-10-07",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B11_Gysin_p3-4.jpg",
+        "page": 4,
+        "row": 6
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B11-p5-r1",
+      "vaccine": "covid_19",
+      "product_raw": "Covid Comirnaty 1.",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "19.1.21",
+      "date": "2021-01-19",
+      "date_precision": "day",
+      "dose_label": "1.",
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B11_Gysin_p5-6.jpg",
+        "page": 5,
+        "row": 1
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B11-p5-r2",
+      "vaccine": "covid_19",
+      "product_raw": "Covid Comirnaty 2.",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "9.2.21",
+      "date": "2021-02-09",
+      "date_precision": "day",
+      "dose_label": "2.",
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B11_Gysin_p5-6.jpg",
+        "page": 5,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B11-p5-r3",
+      "vaccine": "covid_19",
+      "product_raw": "Covid Comirnaty Booster",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "28.10.21",
+      "date": "2021-10-28",
+      "date_precision": "day",
+      "dose_label": "Booster",
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B11_Gysin_p5-6.jpg",
+        "page": 5,
+        "row": 3
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B11-p5-r4",
+      "vaccine": "covid_19",
+      "product_raw": "Comirnaty BA.4/5",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "14.10.22",
+      "date": "2022-10-14",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B11_Gysin_p5-6.jpg",
+        "page": 5,
+        "row": 4
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B11-p5-r5",
+      "vaccine": "covid_19",
+      "product_raw": "Comirnaty XBB.1.5",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "24.10.23",
+      "date": "2023-10-24",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B11_Gysin_p5-6.jpg",
+        "page": 5,
+        "row": 5
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    }
+  ],
+  "needs_review": [
+    "B11-p2-r1"
+  ],
+  "expected": {
+    "dt": {
+      "status": "up_to_date",
+      "next_due": "2029-03-11"
+    },
+    "herpes_zoster": {
+      "status": "up_to_date"
+    },
+    "rsv": {
+      "status": "up_to_date"
+    },
+    "pneumococcal": {
+      "status": "booster_due"
+    },
+    "influenza": {
+      "status": "booster_due"
+    },
+    "covid_19": {
+      "status": "booster_due"
+    }
+  }
+}
