@@ -4,7 +4,7 @@ import { isParamId } from '../domain/params';
 import { citationIds, referenceDocuments } from '../domain/referenceDocuments';
 import { calendarInterval, nextDoseStep } from '../domain/vaccineDetails';
 import { CANTON_BY_CODE, GROUP_OF } from '../domain/vaccines';
-import { DICTS, fmt, formatDate } from '../i18n';
+import { DICTS, fmt, forAudience, formatDate } from '../i18n';
 import { ENGINE_COPY, formatRuleText } from '../i18n/engine';
 import { REFERENCES } from '../i18n/references';
 import { VACCINE_DETAIL_COPY } from '../i18n/vaccineDetails';
@@ -35,6 +35,7 @@ export function VaccineDetails({ target, result, status, tone, onOpenSources, on
   onOpenInfo: () => void;
 }) {
   const lang = useStore((s) => s.lang);
+  const audience = useStore((s) => s.audience);
   const sources = useStore((s) => s.response?.sources);
   const doses = useStore((s) => s.doses);
   const today = useStore((s) => s.values.consultation_date as string);
@@ -53,7 +54,7 @@ export function VaccineDetails({ target, result, status, tone, onOpenSources, on
     id !== 'KLV_3_AGE_DEF' && !answer.checks.some((check) => check.source === id) &&
     !answer.recommendation.calculation.some((step) => step.key === 'calc.age' && step.source === id),
   ) ?? [];
-  const questionText = question && (isParamId(question.field) ? t.params[question.field].q : copy.unresolved);
+  const questionText = question && (isParamId(question.field) ? forAudience(t.params[question.field].q, audience) : copy.unresolved);
   const reviewText = unknown && formatRuleText(unknown.where_to_check, lang,
     review.length ? copy.review : unknown.where_to_check.source ? copy.checkSource : copy.unresolved);
   const nextDose = answer?.recommendation.next_dose;

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PARAM_BY_ID, type ParamDef, type ParamId } from '../domain/params';
 import { filterOptions, optionsFor, parseDate, vaccineOptions, type Option } from '../domain/parse';
 import { CANTON_BY_CODE } from '../domain/vaccines';
-import { DICTS, fmt, formatDate } from '../i18n';
+import { DICTS, fmt, forAudience, formatDate } from '../i18n';
 import { displayValue, useStore } from '../store';
 import type { Dose, Lang, VaccineCode } from '../types';
 import { CantonMap } from './CantonMap';
@@ -82,6 +82,7 @@ function shake(el: HTMLElement | null) {
 
 export function QuestionCard({ param, editing }: { param: ParamId; editing: boolean }) {
   const lang = useStore((s) => s.lang);
+  const audience = useStore((s) => s.audience);
   const values = useStore((s) => s.values);
   const commit = useStore((s) => s.commit);
   const setActiveParam = useStore((s) => s.setActiveParam);
@@ -118,7 +119,7 @@ export function QuestionCard({ param, editing }: { param: ParamId; editing: bool
     <CardShell>
       <CardHeader
         label={editing ? `${t.ui.card.change} · ${t.params[param].label}` : t.params[param].label}
-        question={t.params[param].q}
+        question={forAudience(t.params[param].q, audience)}
         onCancel={editing || activeParam === param ? () => setActiveParam(null) : undefined}
       />
       {body}
@@ -489,6 +490,7 @@ function DateAnswer({
 
 export function RecordCard() {
   const lang = useStore((s) => s.lang);
+  const audience = useStore((s) => s.audience);
   const stage = useStore((s) => s.recordStage);
   const doseCount = useStore((s) => s.doses.length);
   const setRecordStage = useStore((s) => s.setRecordStage);
@@ -499,7 +501,7 @@ export function RecordCard() {
     <CardShell>
       {stage === 'manual' ? (
         <>
-          <CardHeader label={t.params.history_known.label} question={t.ui.card.doseTitle} />
+          <CardHeader label={t.params.history_known.label} question={forAudience(t.ui.card.doseTitle, audience)} />
           <DoseForm />
           <div className="mt-6 flex items-center justify-between border-t border-line pt-5">
             <span className="text-[13px] text-muted">{fmt(t.ui.card.dosesAdded, { n: doseCount })}</span>
@@ -511,8 +513,8 @@ export function RecordCard() {
         </>
       ) : (
         <>
-          <CardHeader label={t.params.history_known.label} question={t.ui.card.recordTitle} />
-          <p className="-mt-3 mb-7 text-[16px] text-muted">{t.ui.card.recordBody}</p>
+          <CardHeader label={t.params.history_known.label} question={forAudience(t.ui.card.recordTitle, audience)} />
+          <p className="-mt-3 mb-7 text-[16px] text-muted">{forAudience(t.ui.card.recordBody, audience)}</p>
           <div className="flex flex-col gap-2">
             <button
               type="button"
@@ -537,7 +539,7 @@ export function RecordCard() {
               onClick={() => setRecordStage('done')}
               className="h-12 rounded-2xl px-5 text-left text-[15px] text-muted transition-colors hover:text-fg"
             >
-              {t.ui.card.recordSkip}
+              {forAudience(t.ui.card.recordSkip, audience)}
             </button>
           </div>
         </>
@@ -549,6 +551,7 @@ export function RecordCard() {
 /** Vaccine, date, product: one step at a time, then the dose joins the path. */
 function DoseForm() {
   const lang = useStore((s) => s.lang);
+  const audience = useStore((s) => s.audience);
   const today = useStore((s) => s.values.consultation_date as string);
   const commit = useStore((s) => s.commit);
   const t = DICTS[lang];
@@ -642,13 +645,13 @@ function DoseForm() {
           )}
           {step === 2 && (
             <div>
-              <div className="mb-3 text-[16px] font-medium">{t.ui.card.doseProduct}</div>
+              <div className="mb-3 text-[16px] font-medium">{forAudience(t.ui.card.doseProduct, audience)}</div>
               <input
                 autoFocus={prefersTyping()}
                 value={product}
                 onChange={(e) => setProduct(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && save()}
-                placeholder={t.ui.card.doseProductPlaceholder}
+                placeholder={forAudience(t.ui.card.doseProductPlaceholder, audience)}
                 className="h-14 w-full rounded-2xl border border-line bg-bg px-5 text-[18px] font-medium placeholder:text-faint focus:border-fg"
               />
               <div className="mt-5 flex justify-end">
@@ -671,6 +674,7 @@ function DoseForm() {
 
 export function StatusCard({ kind }: { kind: 'loading' | 'done' | 'error' }) {
   const lang = useStore((s) => s.lang);
+  const audience = useStore((s) => s.audience);
   const due = useStore((s) => s.response?.results.filter(isDue).length ?? 0);
   const reset = useStore((s) => s.reset);
   const retry = useStore((s) => s.retry);
@@ -708,7 +712,7 @@ export function StatusCard({ kind }: { kind: 'loading' | 'done' | 'error' }) {
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         <Button onClick={reset} className="h-12 !px-3.5">
           <Icon.refresh width={14} height={14} />
-          {t.ui.newPatient}
+          {forAudience(t.ui.newPatient, audience)}
         </Button>
         <Button onClick={handout.download} disabled={!handout.ready || handout.busy} aria-busy={handout.busy} className="h-12 !px-3.5">
           <Icon.download width={14} height={14} />

@@ -256,8 +256,13 @@ export function normalizeDateRawText(text: string): string | null {
   if (!dateMatch) {
     return normalized;
   }
-  // Never discard a preceding D.M prefix to match a bare 4-digit year alone
-  if (/^(?:19|20)\d{2}$/.test(dateMatch[0]) && /\d{1,2}[./]\d{1,2}/.test(normalized)) {
+  // Never discard a preceding day/month prefix (numeric or garbled month letters like "02 Jn 1996") to match a bare 4-digit year alone
+  if (
+    /^(?:19|20)\d{2}$/.test(dateMatch[0]) &&
+    (/\d{1,2}[./]\d{1,2}/.test(normalized) ||
+      /\d{3,4}[./](?:19|20)\d{2}/.test(normalized) ||
+      /(?:^|\s)\d{1,2}\s*[./a-z]/i.test(normalized))
+  ) {
     return normalized;
   }
   const doseMatch = normalized.match(DOSE_TOKEN_RE);
@@ -682,6 +687,29 @@ function parseOfficialCardBoxes(
         });
         continue;
       }
+      // Even when merged text is garbled (e.g. sticker + rubber stamp across vertical border),
+      // split geometrically at dateColX0 so Stage 2 receives the exact single-line date cell crop.
+      if (box.nx1 > dateColX0 + 0.065) {
+        const prodEndX = Math.max(box.x0 + 6, Math.round((dateColX0 - 0.004) * w));
+        const dateStartX = Math.min(box.x1 - 6, Math.round((dateColX0 + 0.002) * w));
+        const dateEndX = Math.min(box.x1, Math.round((dateColX1 + 0.008) * w));
+        productBoxesAll.push({
+          ...box,
+          x1: prodEndX,
+          nx1: prodEndX / w,
+          ncx: (box.nx0 + prodEndX / w) / 2,
+        });
+        dateBoxesAll.push({
+          ...box,
+          text: "",
+          x0: dateStartX,
+          x1: Math.max(dateStartX + 6, dateEndX),
+          nx0: dateStartX / w,
+          nx1: Math.max(dateStartX + 6, dateEndX) / w,
+          ncx: (dateStartX / w + Math.max(dateStartX + 6, dateEndX) / w) / 2,
+        });
+        continue;
+      }
     }
 
     productBoxesAll.push(box);
@@ -815,14 +843,23 @@ function parseOfficialCardBoxes(
       (productRaw !== null && productRaw.replace(/[^a-z0-9]/gi, "").length <= 2);
     if (isDegenerateProd && cluster.dateBoxes.length > 0) {
       const topDateY = Math.min(...cluster.dateBoxes.map((b) => b.y0));
-      const prodStart = cardX0 + 0.01 * cardW;
+      const prodHeader = allNorm.find(
+        (b) =>
+          b.ny0 >= tableY0 - 0.04 &&
+          b.ny0 <= headerBottomY + 0.01 &&
+          b.nx0 < dateColX0 &&
+          /^(impfstoff|vaccin|vaccino|handelsname|nom\s+commerc|nome\s+commerc)/i.test(b.text.trim()),
+      );
+      const prodStart = prodHeader
+        ? Math.max(cardX0 + 0.01 * cardW, prodHeader.nx0 - 0.004)
+        : cardX0 + 0.01 * cardW;
       const prodWidth = Math.max(0.08, dateColX0 - prodStart);
       // Target the upper-left brand-name line of the Official Card cell (avoids right-side sticker barcode)
       const topBrandBox: PixelBox = {
         x0: Math.round(prodStart * width),
         y0: Math.max(0, Math.round(topDateY - 0.011 * height)),
-        x1: Math.round((prodStart + prodWidth * 0.58) * width),
-        y1: Math.min(height, Math.round(topDateY + 0.008 * height)),
+        x1: Math.round((prodStart + prodWidth * 0.60) * width),
+        y1: Math.min(height, Math.round(topDateY + 0.009 * height)),
       };
       productBox = topBrandBox;
       productLineBoxes.length = 0;

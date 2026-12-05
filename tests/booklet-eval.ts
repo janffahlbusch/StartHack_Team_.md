@@ -123,7 +123,7 @@ function matchScore(expected: Entry, actual: Entry): number {
   return score;
 }
 
-function pairEntries(
+export function pairEntries(
   expectedEntries: Entry[],
   actualEntries: Entry[],
 ): { pairs: Array<{ expected: Entry; actual: Entry | null }>; unmatchedActual: Entry[] } {
@@ -222,6 +222,10 @@ export function scoreBooklet(
       misses.push(
         `${expected.entry_id}: exp(${expected.vaccine}, ${expected.date}/${expected.date_precision}) vs got(${act.vaccine}, ${act.date}/${act.date_precision}, raw="${act.product_raw}" "${act.date_raw}")`,
       );
+    }
+
+    if (expected.self_reported !== act.self_reported) {
+      misses.push(`${expected.entry_id}: SELF_REPORTED_MISMATCH (exp=${expected.self_reported} got=${act.self_reported}, prod="${act.product_raw}")`);
     }
 
     const flagged = isFlaggedForReview(act);

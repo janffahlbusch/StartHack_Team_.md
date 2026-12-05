@@ -8,6 +8,10 @@ import type { CounterInput, Entry, ReaderIssue, Source, Target } from '../../src
 export const LANGS = ['de', 'fr', 'it', 'en'] as const;
 export type Lang = (typeof LANGS)[number];
 
+export const AUDIENCES = ['pharmacist', 'patient'] as const;
+/** Who the wording speaks to: the pharmacist at the counter, or the patient themselves. */
+export type Audience = (typeof AUDIENCES)[number];
+
 export const VACCINE_CODES = [
   'influenza',
   'covid19',

@@ -8,7 +8,7 @@ import { parseDate } from '../domain/parse';
 import { entryReviewFields } from '../domain/payload';
 import { scanBlocker, scanExclusion, scanTier } from '../domain/scanReview';
 import { DISPLAY_CODE } from '../domain/vaccines';
-import { DICTS, fmt, formatDate } from '../i18n';
+import { DICTS, fmt, forAudience, formatDate } from '../i18n';
 import { useStore } from '../store';
 import { VACCINE_CODES, type Dose, type VaccineCode } from '../types';
 import { BookletCamera } from './BookletCamera';
@@ -68,6 +68,7 @@ export function ScanFlow() {
   const addScanned = useStore((s) => s.addScanned);
   const updateScanned = useStore((s) => s.updateScanned);
   const lang = useStore((s) => s.lang);
+  const audience = useStore((s) => s.audience);
   const today = useStore((s) => s.values.consultation_date as string);
   const knownBirthDate = useStore((s) => s.values.birth_date as string | undefined);
   const editId = dialog?.kind === 'edit' ? dialog.scanId : undefined;
@@ -406,7 +407,7 @@ export function ScanFlow() {
                   {(notes.allergies || notes.remarks) && (
                     <section role="note" aria-label={t.ui.scanNotesTitle} className="hatch mb-4 rounded-2xl border border-fg p-3">
                       <h3 className="text-[14px] font-semibold">{t.ui.scanNotesTitle}</h3>
-                      <p className="mt-0.5 text-[12px] text-muted">{t.ui.scanNotesHint}</p>
+                      <p className="mt-0.5 text-[12px] text-muted">{forAudience(t.ui.scanNotesHint, audience)}</p>
                       <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[14px]">
                         {notes.allergies && (
                           <>
