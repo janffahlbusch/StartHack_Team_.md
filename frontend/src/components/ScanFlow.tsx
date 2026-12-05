@@ -11,6 +11,7 @@ import { DICTS, fmt, formatDate } from '../i18n';
 import { useStore } from '../store';
 import { VACCINE_CODES, type Dose, type VaccineCode } from '../types';
 import { BookletCamera } from './BookletCamera';
+import { DateField } from './DatePicker';
 import { BookletArt } from './Glyphs';
 import { Button, Icon, IconButton, cx } from './ui';
 
@@ -346,17 +347,21 @@ export function ScanFlow() {
                         </button>
                       )}
                       <span className="text-[14px] font-semibold">{birthLabel}</span>
-                      <input
+                      <DateField
+                        lang={lang}
+                        today={today}
+                        past
                         value={birthText}
-                        onChange={(e) => {
+                        onChange={(text) => {
                           birthEdited.current = true;
-                          setBirthText(e.target.value);
+                          setBirthText(text);
                         }}
                         placeholder={t.ui.datePlaceholder}
                         aria-label={birthLabel}
                         aria-invalid={birthNeedsReview}
-                        className={cx(
-                          'h-9 w-40 rounded-xl border border-line bg-bg px-3 text-[14px] tabular-nums focus:border-fg',
+                        className="w-44"
+                        inputClassName={cx(
+                          'h-9 rounded-xl border border-line bg-bg px-3 text-[14px] tabular-nums focus:border-fg',
                           reviewField,
                         )}
                       />
@@ -416,15 +421,20 @@ export function ScanFlow() {
                               </option>
                             ))}
                           </select>
-                          <input
+                          <DateField
+                            lang={lang}
+                            today={today}
+                            past
+                            partial
                             value={r.dateText}
-                            onChange={(e) => editDate(r, e.target.value)}
+                            onChange={(text) => editDate(r, text)}
                             placeholder={t.ui.datePlaceholder}
                             aria-label={t.ui.stepDate}
                             aria-describedby={impact ? impactId : undefined}
                             aria-invalid={dateNeedsReview}
-                            className={cx(
-                              'relative z-10 col-span-full h-9 min-w-0 rounded-xl border border-line bg-bg px-3 text-[14px] tabular-nums focus:border-fg md:col-span-1',
+                            className="z-10 col-span-full min-w-0 md:col-span-1"
+                            inputClassName={cx(
+                              'h-9 min-w-0 rounded-xl border border-line bg-bg px-3 text-[14px] tabular-nums focus:border-fg',
                               reviewField,
                             )}
                           />

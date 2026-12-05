@@ -379,9 +379,7 @@ function DateAnswer({
         }}
         onSubmit={submit}
         past={def.past}
-        initialView={def.id === 'birth_date' ? 'years' : 'days'}
         showAge={def.id === 'birth_date'}
-        defaultYear={def.id === 'birth_date' ? Number(today.slice(0, 4)) - 50 : undefined}
       />
       <div className="mt-6 flex items-center justify-end gap-3">
         {error && <span className="mr-auto text-[14px] font-medium">{error}</span>}
@@ -547,7 +545,7 @@ function DoseForm() {
               <div className="mb-3 text-[16px] font-medium">
                 {t.ui.card.doseDate} <span className="text-muted">· {t.ui.card.doseDateHint}</span>
               </div>
-              <DatePicker lang={lang} today={today} value={dateText} onChange={setDateText} onSubmit={() => submitDate()} past partial initialView="years" />
+              <DatePicker lang={lang} today={today} value={dateText} onChange={setDateText} onSubmit={() => submitDate()} past partial />
               <div className="mt-5 flex justify-end gap-3">
                 <Button onClick={() => submitDate(true)} className="h-11 border-dashed px-5 text-muted">
                   {t.ui.dateUnknown}

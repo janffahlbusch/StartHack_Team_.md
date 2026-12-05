@@ -247,8 +247,11 @@ export const de: Dict = {
       noCanton: 'Kein passender Kanton',
       prevMonth: 'Vorheriger Monat',
       nextMonth: 'Nächster Monat',
-      chooseMonth: 'Monat wählen',
-      chooseYear: 'Jahr wählen',
+      year: 'Jahr',
+      month: 'Monat',
+      monthOnly: 'Nur Monat',
+      yearOnly: 'Nur Jahr',
+      openCalendar: 'Kalender öffnen',
     },
     path: {
       why: 'Warum diese Frage?',
