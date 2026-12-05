@@ -1,11 +1,11 @@
 import type { BookletPage1, Confidence, Entry, ReaderIssue } from "../engine/types";
-import { classifyVaccine } from "./catalog";
+import { classifyVaccine, vaccineEarliestYear } from "./catalog";
 import { parseSwissDate } from "./dates";
 import { issue, issueText } from "./issues";
 import type { PreparedPage, RawPageExtraction, RawRow } from "./types";
 
 const SELF_REPORTED_RE =
-  /lt\.?\s*pat|laut\s+pat|recopi[eé]|copi[eé]|selbst|secondo\s+il\s+paz|riferit[oa]|ricopiat[oa]|dichiarat[oa]/i;
+  /\b[le1i]t\.?\s*pat|laut\s+pat|selbst|selon\s+(?:le|la)\s+pat|secondo\s+il\s+paz|riferit[oa]|dichiarat[oa]|d[eé]clar[eé]/i;
 const DOSE_LABEL_RE = /\b(1re\s*dose|2e\s*dose|3e\s*dose|1a\s*dose|2a\s*dose|3a\s*dose|[12]\/[23]|auffrischung|rappel|richiamo|booster|2x|[123]\.)(?=\s|$)/i;
 const DATE_ANNOTATION_RE = /\b\d{1,2}\.?\s*ssw\b/i;
 const LOT_RE = /(?:lot(?:to)?|ch\.?)\s*[:.]?\s*([A-Z0-9-]{4,12})/i;
@@ -130,6 +130,15 @@ function normalizeRow(
   } else if (classification.fuzzy) {
     issues.push(issue("product_fuzzy"));
     confidence = minConfidence(confidence, "medium");
+  }
+
+  if (parsedDate.date) {
+    const parsedYear = Number(parsedDate.date.slice(0, 4));
+    const earliestYear = vaccineEarliestYear(classification.vaccine);
+    if (earliestYear !== null && parsedYear < earliestYear) {
+      issues.push(issue("date_out_of_range"));
+      confidence = minConfidence(confidence, "low");
+    }
   }
 
   if (selfReported) {

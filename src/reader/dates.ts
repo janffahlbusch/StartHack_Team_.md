@@ -278,6 +278,76 @@ export function parseSwissDate(
   // Day-Month-Year with dots or slashes (or mixed separator like 3.4/15)
   const dmyMatch = cleaned.match(/^(\d{1,2})([./])(\d{1,2})([./])(\d{2}|\d{4})$/);
   if (!dmyMatch) {
+    // Unambiguous missing-dot Swiss dates (strictly unique calendar date, zero guessing):
+    // 1. DD.MMYYYY / D.MYYYY (e.g. "10.012023" -> 10.01.2023, "2.71990" -> 2.7.1990)
+    // 2. DDMM.YYYY (e.g. "1103.2019" -> 11.03.2019)
+    // 3. DMM.YYYY only when exactly one of (d1.d2d3) vs (d1d2.d3) is valid (e.g. "411.2002" -> 4.11.2002; rejects "112.2002")
+    // 4. DD.MMYY / DDMMYY (e.g. "16.0515" -> 16.05.15, "271025" -> 27.10.25)
+    // 5. D.MYY / DD.MYY where month is 2..9 (cannot be a dropped digit from 10/11/12; e.g. "3.415", "14.699")
+    const candidates: Array<{ day: number; month: number; year: number }> = [];
+    const mDm4 = cleaned.match(/^(\d{1,2})[./](\d{1,2})((?:19|20)\d{2})$/);
+    if (mDm4) {
+      candidates.push({ day: Number(mDm4[1]), month: Number(mDm4[2]), year: Number(mDm4[3]) });
+    }
+    const m4DotY = cleaned.match(/^(\d{2})(\d{2})[./]((?:19|20)\d{2})$/);
+    if (m4DotY) {
+      candidates.push({ day: Number(m4DotY[1]), month: Number(m4DotY[2]), year: Number(m4DotY[3]) });
+    }
+    const m3DotY = cleaned.match(/^(\d)(\d)(\d)[./]((?:19|20)\d{2})$/);
+    if (m3DotY) {
+      const y = Number(m3DotY[4]);
+      const d1 = Number(m3DotY[1]);
+      const m23 = Number(m3DotY[2] + m3DotY[3]);
+      const d12 = Number(m3DotY[1] + m3DotY[2]);
+      // Only split DMM.YYYY as (D, MM) when DD > 31 (e.g. "411.2002" -> 4.11.2002).
+      // Never split DD1.YYYY / DD2.YYYY as (DD, 1/2), since "181.2010" is often a merged "18.11.2010".
+      if (d1 >= 1 && m23 >= 10 && m23 <= 12 && d12 > 31) {
+        candidates.push({ day: d1, month: m23, year: y });
+      }
+    }
+    const m6 = cleaned.match(/^(\d{2})[./]?(\d{2})(\d{2})$/);
+    if (m6) {
+      candidates.push({
+        day: Number(m6[1]),
+        month: Number(m6[2]),
+        year: expandTwoDigitYear(Number(m6[3]), todayYear, birthYear),
+      });
+    }
+    const mDotM29 = cleaned.match(/^(\d{1,2})[./]([2-9])(\d{2})$/);
+    if (mDotM29) {
+      candidates.push({
+        day: Number(mDotM29[1]),
+        month: Number(mDotM29[2]),
+        year: expandTwoDigitYear(Number(mDotM29[3]), todayYear, birthYear),
+      });
+    }
+
+    const valid = candidates.filter((c) => {
+      if (!isValidCalendarDate(c.year, c.month, c.day) || c.year < 1900) return false;
+      const isoCand = `${c.year}-${pad2(c.month)}-${pad2(c.day)}`;
+      return isoCand <= today;
+    });
+    // Deduplicate identical (year, month, day) interpretations
+    const uniqueValid = valid.filter(
+      (c, idx) => valid.findIndex((o) => o.year === c.year && o.month === c.month && o.day === c.day) === idx,
+    );
+    if (uniqueValid.length === 1) {
+      const { day: uDay, month: uMonth, year: uYear } = uniqueValid[0];
+      const isoCand = `${uYear}-${pad2(uMonth)}-${pad2(uDay)}`;
+      const issues: ReaderIssueCode[] = [];
+      let confidenceCap: Confidence = "high";
+      if (birthYear && uYear < birthYear) {
+        issues.push("date_before_birth");
+        confidenceCap = "low";
+      }
+      return {
+        date: isoCand,
+        date_precision: "day",
+        ...withIssues(issues),
+        confidenceCap,
+      };
+    }
+
     return {
       date: null,
       date_precision: null,
@@ -326,11 +396,8 @@ export function parseSwissDate(
     confidenceCap = "low";
   }
 
-  if (sep1 === "/" || sep2 === "/") {
+  if ((sep1 === "/" || sep2 === "/") && day <= 12 && month <= 12 && day !== month) {
     issues.push(isTwoDigitYear ? "date_slash_short_year" : "date_slash");
-    confidenceCap = "medium";
-  } else if (isTwoDigitYear && dayStr.length === 1 && monthStr.length === 1) {
-    issues.push("date_short");
     confidenceCap = "medium";
   }
 

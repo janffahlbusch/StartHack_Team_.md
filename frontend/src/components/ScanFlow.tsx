@@ -6,8 +6,9 @@ import { readBooklet } from '../api/bookletReader';
 import { getRulebook } from '../api/engine';
 import { parseDate } from '../domain/parse';
 import { entryReviewFields } from '../domain/payload';
+import { correctionBaseline, doseNeedsConfirmation, isDateCorrection, scanBlocker, scanExclusion, scanTier } from '../domain/scanReview';
 import { DISPLAY_CODE } from '../domain/vaccines';
-import { DICTS, fmt, formatDate } from '../i18n';
+import { DICTS, fmt, forAudience, formatDate } from '../i18n';
 import { useStore } from '../store';
 import { VACCINE_CODES, type Dose, type VaccineCode } from '../types';
 import { BookletCamera } from './BookletCamera';
@@ -28,12 +29,18 @@ interface Row extends Dose {
   storedId?: string;
   dateText: string;
   dateBad: boolean;
-  previewOpen: boolean;
+  /** See `correctionBaseline`. */
+  dateBaseline: string | null;
+  /** A row without reader evidence whose date the pharmacist corrected: counts as confirmed while it holds. */
+  dateCorrected?: boolean;
+  /** Unset until first shown; then fixed, starting open for rows the engine cannot use. */
+  previewOpen?: boolean;
   excluded?: boolean;
 }
 
 const isDateIssue = (issue: string) => /\b(?:date|year)\b/.test(issue);
 const fuzzyProductIssue = 'fuzzy-matched product from OCR — please verify';
+const productIssues = new Set(['product', 'approximateProduct']);
 const reviewField = 'aria-invalid:border-review aria-invalid:text-review aria-invalid:placeholder:text-review aria-invalid:focus:border-review aria-invalid:focus:ring-1 aria-invalid:focus:ring-review';
 const SCAN_TIMEOUT_MS = 55_000;
 
@@ -55,7 +62,7 @@ const toRow = (d: Dose, key: string, storedId?: string): Row => ({
   storedId,
   dateText: d.date ? formatDate(d.date, d.date_precision) : '',
   dateBad: false,
-  previewOpen: d.confidence !== 'high',
+  dateBaseline: correctionBaseline(d),
 });
 
 export function ScanFlow() {
@@ -64,6 +71,7 @@ export function ScanFlow() {
   const addScanned = useStore((s) => s.addScanned);
   const updateScanned = useStore((s) => s.updateScanned);
   const lang = useStore((s) => s.lang);
+  const audience = useStore((s) => s.audience);
   const today = useStore((s) => s.values.consultation_date as string);
   const knownBirthDate = useStore((s) => s.values.birth_date as string | undefined);
   const editId = dialog?.kind === 'edit' ? dialog.scanId : undefined;
@@ -204,17 +212,24 @@ export function ScanFlow() {
 
   function editDate(row: Row, text: string) {
     const parsed = text.trim() ? parseDate(text, today, true) : null;
-    if (!text.trim()) return patch(row.key, { dateText: text, date: null, date_precision: 'unknown', dateBad: false });
+    if (!text.trim()) {
+      return patch(row.key, {
+        dateText: text, date: null, date_precision: 'unknown', dateBad: false, dateCorrected: false,
+        reader: row.reader && { ...row.reader, correctedDate: false },
+      });
+    }
     if (!parsed || parsed.iso > today) return patch(row.key, { dateText: text, dateBad: true });
-    // Correcting the date does not resolve other reader warnings.
-    const hasOtherIssues = row.reader?.issues.some((issue) => !isDateIssue(issue));
+    // Retyping the same date or entering a partial one still needs Mark as checked, so an accidental
+    // edit never confirms a doubtful date. Reverting a correction undoes it.
+    const corrected = isDateCorrection(parsed, row.dateBaseline);
     patch(row.key, {
       dateText: text,
       date: parsed.iso,
       date_precision: parsed.precision,
       dateBad: false,
-      reader: row.reader && { ...row.reader, correctedDate: true },
-      confidence: hasOtherIssues || parsed.precision !== 'day' ? row.confidence : 'high',
+      reader: row.reader && { ...row.reader, correctedDate: corrected },
+      // Rows without reader evidence (demo data) have no findings to clear: a new exact date confirms them.
+      dateCorrected: !row.reader && corrected,
     });
   }
 
@@ -223,12 +238,50 @@ export function ScanFlow() {
     patch(row.key, { excluded: !row.excluded });
   }
 
+  function toggleChecked(row: Row) {
+    exclusionActionFocus.current = 'scan-check-' + row.key;
+    patch(row.key, { confirmed: !row.confirmed });
+  }
+
   function deleteRow({ key, storedId }: Row) {
     setRows((current) => current.filter((row) => row.key !== key));
     if (storedId) setRemovedIds((current) => [...current, storedId]);
   }
 
+  function review(r: Row) {
+    const current: Row = { ...r, confirmed: r.confirmed || !!r.dateCorrected, ...(r.dateBad && { date: null, date_precision: 'unknown' as const }) };
+    const needsConfirmation = doseNeedsConfirmation(current);
+    const entry = entryReviewFields(current);
+    const blocker = scanBlocker(entry, today, impactBirthDate);
+    // Checked: the pharmacist confirmed a row that needed it and nothing else blocks it (green toggle).
+    const checked = r.confirmed && needsConfirmation && !blocker;
+    const impact = entryReviewImpact(entry, TARGETS, today, impactBirthDate, rulebook);
+    const partialDate = !!entry.date && entry.date_precision !== 'day';
+    // Corrected fields drop the reader's warning about them; edited product text alone does not.
+    const issues = [...new Set(r.reader?.issues.map(issueLabel))].filter((issue) =>
+      !(r.reader?.correctedDate && (issue === 'date' || issue === 'dateBeforeBirth')) &&
+      !(r.reader?.correctedVaccine && productIssues.has(issue)));
+    if (!r.product?.trim() && !issues.includes('product')) issues.push('product');
+    // A confirmed month- or year-only date and a self-reported entry are information.
+    const info = (issue: string) => issue === 'selfReported' || (partialDate && issue === 'date' && entry.confirmed_by_pharmacist);
+    const tier = scanTier({ blocker, optionalIssues: issues.filter((issue) => !info(issue)).length, checked });
+    return { blocker, impact, issues, info, tier, needsConfirmation, checked };
+  }
+
   const activeRows = rows.filter((row) => !row.excluded);
+  const reviews = new Map(activeRows.map((row) => [row.key, review(row)]));
+  const blockedRows = activeRows.filter((row) => reviews.get(row.key)!.tier === 'block');
+  const toReview = blockedRows.length;
+
+  // Rows the engine cannot use start open. Fix that once, so resolving a row never folds it away
+  // under the pharmacist's cursor.
+  useEffect(() => {
+    if (!rows.some((row) => row.previewOpen === undefined)) return;
+    setRows((rs) => rs.map((row) => row.previewOpen === undefined ? { ...row, previewOpen: reviews.get(row.key)?.tier === 'block' } : row));
+  }, [rows]); // eslint-disable-line react-hooks/exhaustive-deps
+  const blockedVaccines = (row: Row) =>
+    reviews.get(row.key)!.impact?.targets.map((target) => t.vaccines[DISPLAY_CODE[target]].short) ?? [t.vaccines[row.vaccine].short];
+  const unresolved = vaccineList.format([...new Set(blockedRows.flatMap(blockedVaccines))]);
   const removed = [...removedIds, ...rows.flatMap((row) => row.excluded && row.storedId ? [row.storedId] : [])];
   const canConfirm = (activeRows.length > 0 || removed.length > 0 || !!draftBirthDate) && !birthBad && !activeRows.some((row) => row.dateBad);
 
@@ -236,8 +289,8 @@ export function ScanFlow() {
     if (!canConfirm) return;
     const additions: Dose[] = [];
     const edits: (Dose & { id: string })[] = [];
-    for (const { storedId, vaccine, product, date, date_precision, confidence, reader } of activeRows) {
-      const dose = { vaccine, product: product || null, date, date_precision, confidence, reader };
+    for (const { storedId, vaccine, product, date, date_precision, confidence, confirmed, dateCorrected, reader } of activeRows) {
+      const dose = { vaccine, product: product || null, date, date_precision, confidence, confirmed: confirmed || !!dateCorrected, reader };
       if (storedId) edits.push({ ...dose, id: storedId });
       else additions.push(dose);
     }
@@ -372,7 +425,7 @@ export function ScanFlow() {
                   {(notes.allergies || notes.remarks) && (
                     <section role="note" aria-label={t.ui.scanNotesTitle} className="hatch mb-4 rounded-2xl border border-fg p-3">
                       <h3 className="text-[14px] font-semibold">{t.ui.scanNotesTitle}</h3>
-                      <p className="mt-0.5 text-[12px] text-muted">{t.ui.scanNotesHint}</p>
+                      <p className="mt-0.5 text-[12px] text-muted">{forAudience(t.ui.scanNotesHint, audience)}</p>
                       <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[14px]">
                         {notes.allergies && (
                           <>
@@ -438,7 +491,7 @@ export function ScanFlow() {
                         return (
                           <li key={r.key} className="flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-line p-3">
                             <div className="min-w-0 flex-1 break-words text-[13px]">
-                              <p className="font-semibold">{t.ui.scanNotVaccination}</p>
+                              <p className="font-semibold">{r.vaccine === 'unknown' ? t.ui.scanNotVaccination : t.ui.scanExcluded}</p>
                               <p className="text-muted">{[r.product || t.vaccines[r.vaccine].short, r.dateText].filter(Boolean).join(' · ')}</p>
                             </div>
                             <Button id={exclusionActionId} size="sm" onClick={() => toggleExclusion(r)}>{t.ui.scanRestoreEntry}</Button>
@@ -446,40 +499,43 @@ export function ScanFlow() {
                           </li>
                         );
                       }
-                      const uncertain = r.confidence !== 'high';
-                      const dateUncertain = !r.reader?.correctedDate && r.reader?.issues.some(isDateIssue);
-                      const productUncertain = !r.reader?.correctedProduct && r.reader?.issues.includes(fuzzyProductIssue);
-                      const entry = entryReviewFields(r);
-                      if (r.dateBad) {
-                        entry.date = null;
-                        entry.date_precision = null;
-                      }
-                      const impact = entryReviewImpact(entry, TARGETS, today, impactBirthDate, rulebook);
+                      const { blocker, issues, info, tier, needsConfirmation, checked } = reviews.get(r.key)!;
                       const impactId = 'scan-impact-' + r.key;
-                      const dateNeedsReview = r.dateBad || !r.date || r.date_precision !== 'day' || impact?.reason === 'date' || (uncertain && dateUncertain);
-                      const vaccineNeedsReview = entry.vaccine === 'unknown';
-                      const productNeedsReview = !r.product?.trim() || vaccineNeedsReview || (uncertain && productUncertain);
-                      const needsReview = uncertain || dateNeedsReview || vaccineNeedsReview || productNeedsReview;
+                      const block = tier === 'block';
+                      const check = tier === 'check';
+                      const vaccineBlocked = blocker === 'vaccine';
+                      const dateBlocked = blocker === 'date' || blocker === 'beforeBirth';
+                      // Only an unconfirmed entry is resolved by confirming it; a missing date needs the date.
+                      const canMarkChecked = needsConfirmation && !vaccineBlocked && (blocker === 'confirm' || checked);
                       const preview = r.reader?.preview;
-                      const issues = [...new Set(r.reader?.issues.map(issueLabel))];
+                      const selfReported = !!r.reader?.self_reported || issues.includes('selfReported');
                       const canToggle = !!(preview || editId);
-                      const detailsOpen = r.previewOpen || !canToggle;
-                      const describedBy = impact && detailsOpen ? impactId : undefined;
+                      const detailsOpen = (r.previewOpen ?? block) || !canToggle;
+                      const describedBy = block && detailsOpen ? impactId : undefined;
+                      const exclusion = scanExclusion({
+                        scanned: !!r.reader,
+                        editing: !!editId,
+                        vaccineUnclear: vaccineBlocked,
+                        needsReview: block || check,
+                      });
 
                       return (
                         <li
                           key={r.key}
                           className={cx(
                             'relative isolate grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-2xl border p-3 md:grid-cols-[minmax(0,190px)_150px_minmax(0,1fr)_auto]',
-                            needsReview ? 'border-review' : 'border-line',
+                            block ? 'border-review' : check ? 'border-warn' : 'border-line',
                           )}
                         >
                           <select
                             value={r.vaccine}
-                            onChange={(e) => patch(r.key, { vaccine: e.target.value as VaccineCode })}
+                            onChange={(e) => patch(r.key, {
+                              vaccine: e.target.value as VaccineCode,
+                              reader: r.reader && { ...r.reader, correctedVaccine: true },
+                            })}
                             aria-label={t.ui.stepVaccine}
                             aria-describedby={describedBy}
-                            aria-invalid={vaccineNeedsReview}
+                            aria-invalid={vaccineBlocked}
                             className={cx('relative z-10 h-9 min-w-0 rounded-xl border border-line bg-bg px-2.5 text-[14px] font-semibold', reviewField)}
                           >
                             {VACCINE_CODES.map((c) => (
@@ -498,7 +554,7 @@ export function ScanFlow() {
                             placeholder={t.ui.datePlaceholder}
                             aria-label={t.ui.stepDate}
                             aria-describedby={describedBy}
-                            aria-invalid={dateNeedsReview}
+                            aria-invalid={dateBlocked}
                             className="z-10 col-span-full min-w-0 md:col-span-1"
                             inputClassName={cx(
                               'h-9 min-w-0 rounded-xl border border-line bg-bg px-3 text-[14px] tabular-nums focus:border-fg',
@@ -507,74 +563,69 @@ export function ScanFlow() {
                           />
                           <input
                             value={r.product ?? ''}
-                            onChange={(e) => patch(r.key, {
-                              product: e.target.value,
-                              reader: r.reader && { ...r.reader, correctedProduct: true },
-                            })}
+                            onChange={(e) => patch(r.key, { product: e.target.value })}
                             placeholder={t.ui.stepProduct}
                             aria-label={t.ui.stepProduct}
-                            aria-invalid={productNeedsReview}
                             className={cx(
                               'relative z-10 col-span-full h-9 min-w-0 rounded-xl border border-line bg-bg px-3 text-[14px] focus:border-fg md:col-span-1',
                               reviewField,
                             )}
                           />
                           <div className="col-start-2 row-start-1 flex items-center justify-end gap-1 md:col-start-auto md:row-start-auto">
-                            {uncertain && r.reader && !vaccineNeedsReview ? (
-                              <button
-                                type="button"
-                                onClick={() => patch(r.key, { confidence: 'high' })}
-                                className="relative z-10 rounded-full bg-review px-2.5 py-1 text-[11px] font-semibold text-bg"
-                              >
-                                {t.ui.scanMarkChecked}
-                              </button>
-                            ) : (
+                            {/* One status at most: red blocks, orange is optional; a checked row shows its green toggle when open. */}
+                            {(block || check || (checked && !detailsOpen) || selfReported) && (
                               <span
                                 className={cx(
                                   'rounded-full border px-2.5 py-1 text-[11px] font-semibold',
-                                  needsReview ? 'border-review text-review' : 'border-line text-muted',
+                                  block ? 'border-review text-review' : check ? 'border-warn text-warn' : selfReported ? 'border-line text-muted' : 'border-ok text-ok',
                                 )}
                               >
-                                {needsReview ? t.ui.scanNeedsReview : r.reader?.issues.length ? t.ui.scanChecked : t.ui.confidence[r.confidence]}
+                                {block ? t.ui.scanNeedsReview : check ? t.ui.scanOptional : selfReported ? t.ui.scanDeclared : t.ui.scanChecked}
                               </span>
                             )}
                             {canToggle && (
                               <IconButton
                                 aria-label={preview ? t.ui.scanPhoto : t.ui.scanEntryDetails}
-                                aria-expanded={r.previewOpen}
-                                onClick={() => patch(r.key, { previewOpen: !r.previewOpen })}
+                                aria-expanded={detailsOpen}
+                                onClick={() => patch(r.key, { previewOpen: !detailsOpen })}
                                 className={cx(
                                   'after:absolute after:inset-0 after:rounded-2xl',
-                                  needsReview && 'text-review hover:text-review',
+                                  block && 'text-review hover:text-review',
+                                  check && 'text-warn hover:text-warn',
                                 )}
                               >
-                                {needsReview ? <Icon.warning className="text-review" /> : <Icon.chevron className={cx(r.previewOpen && 'rotate-180')} />}
+                                {block || check ? <Icon.warning className={block ? 'text-review' : 'text-warn'} /> : <Icon.chevron className={cx(detailsOpen && 'rotate-180')} />}
                               </IconButton>
                             )}
                           </div>
-                          {impact && detailsOpen && (
-                            <div className="col-span-full flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                              <p id={impactId} className="min-w-0 text-[13px] font-medium text-review">
-                                {impact.reason === 'vaccine'
-                                  ? t.ui.scanImpactUnknown
-                                  : fmt(impact.reason === 'date' || dateNeedsReview ? t.ui.scanImpactDate : t.ui.scanImpactConfirm, {
-                                      vaccines: vaccineList.format(impact.targets.map((target) => t.vaccines[DISPLAY_CODE[target]].short)),
-                                    })}
-                              </p>
-                              {impact.reason === 'vaccine' && r.reader && (
-                                <Button
-                                  id={exclusionActionId}
-                                  size="sm"
-                                  variant="ghost"
-                                  className="relative z-10"
-                                  onClick={() => toggleExclusion(r)}
+                          {block && detailsOpen && (
+                            <p id={impactId} className="col-span-full min-w-0 text-[13px] font-medium text-review">
+                              {vaccineBlocked
+                                ? t.ui.scanImpactUnknown
+                                : fmt(blocker === 'beforeBirth' ? t.ui.scanImpactBeforeBirth : blocker === 'date' ? t.ui.scanImpactDate : t.ui.scanImpactConfirm, {
+                                    vaccines: vaccineList.format(blockedVaccines(r)),
+                                    birth: formatDate(impactBirthDate ?? undefined),
+                                  })}
+                            </p>
+                          )}
+                          {detailsOpen && !!issues.length && (
+                            <div className="col-span-full space-y-1.5">
+                              {issues.map((issue) => (
+                                <div
+                                  key={issue}
+                                  className={cx(
+                                    'text-[12px]',
+                                    info(issue) || checked ? 'text-muted' : block ? 'text-review' : 'text-warn',
+                                  )}
                                 >
-                                  {t.ui.scanNotVaccination}
-                                </Button>
-                              )}
+                                  {info(issue) && issue === 'date'
+                                    ? r.date_precision === 'year' ? t.ui.scanYearOnly : t.ui.scanMonthOnly
+                                    : t.ui.scanIssue[issue]}
+                                </div>
+                              ))}
                             </div>
                           )}
-                          {r.previewOpen && canToggle && (
+                          {detailsOpen && canToggle && (
                             <div className="col-span-full flex flex-wrap items-start justify-between gap-2">
                               {preview && <img src={preview} alt={t.ui.scanPhoto} className="max-h-24 max-w-full rounded-lg border border-line" />}
                               {editId && (
@@ -588,21 +639,29 @@ export function ScanFlow() {
                               )}
                             </div>
                           )}
-                          {detailsOpen && !!issues.length && (
-                            <div className="col-span-full space-y-1.5">
-                              {issues.map((issue) => (
-                                <div
-                                  key={issue}
+                          {detailsOpen && ((exclusion && !checked) || canMarkChecked) && (
+                            <div className="col-span-full flex flex-wrap justify-end gap-2">
+                              {exclusion && !checked && (
+                                <Button id={exclusionActionId} size="sm" className="relative z-10" onClick={() => toggleExclusion(r)}>
+                                  <Icon.cross width={13} height={13} />
+                                  {exclusion === 'notVaccination' ? t.ui.scanNotVaccination : t.ui.scanExclude}
+                                </Button>
+                              )}
+                              {canMarkChecked && (
+                                <button
+                                  id={'scan-check-' + r.key}
+                                  type="button"
+                                  aria-pressed={checked}
+                                  onClick={() => toggleChecked(r)}
                                   className={cx(
-                                    'text-[12px]',
-                                    uncertain && ((issue === 'date' || issue === 'dateBeforeBirth') ? dateNeedsReview : issue !== 'approximateProduct' || productNeedsReview)
-                                      ? 'text-review'
-                                      : 'text-muted',
+                                    'relative z-10 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium text-bg transition-[background-color,opacity,transform] duration-150 hover:opacity-85 active:scale-[0.97]',
+                                    checked ? 'bg-ok' : 'bg-review',
                                   )}
                                 >
-                                  {t.ui.scanIssue[issue]}
-                                </div>
-                              ))}
+                                  {checked && <Icon.check width={13} height={13} />}
+                                  {checked ? t.ui.scanChecked : t.ui.scanMarkChecked}
+                                </button>
+                              )}
                             </div>
                           )}
                         </li>
@@ -611,9 +670,10 @@ export function ScanFlow() {
                   </ul>
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-3 border-t border-line px-7 py-4">
-                  <Button onClick={() => setCameraOpen(true)}>{t.ui.scanCamera}</Button>
-                  <Button onClick={() => fileRef.current?.click()}>{t.ui.scanAddPages}</Button>
+                  {/* The camera view also offers choosing photos, so one entry point is enough. */}
+                  <Button onClick={() => setCameraOpen(true)}>{t.ui.scanAddPages}</Button>
                   <div className="flex-1" />
+                  {toReview > 0 && <span className="text-[13px] font-medium tabular-nums text-review">{fmt(t.ui.scanToReviewTargets, { n: toReview, vaccines: unresolved })}</span>}
                   {editId
                     ? <Button onClick={() => setDialog(null)}>{t.ui.card.cancel}</Button>
                     : <Button onClick={() => setStage('pick')}>{t.ui.scanBack}</Button>}

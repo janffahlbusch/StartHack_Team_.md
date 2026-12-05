@@ -70,8 +70,9 @@ export function year(d: ISODate): number {
 }
 
 /** Range of real dates an entry can stand for, given its precision. Never guesses inside the range. */
-export function dateRange(date: ISODate, precision: "day" | "month" | "year" | null): [ISODate, ISODate] {
-  const [y, m] = parts(date);
+export function dateRange(date: string, precision: "day" | "month" | "year" | null): [ISODate, ISODate] {
+  // Booklet entries keep their precision in the string itself ("1975", "2013-06").
+  const [y, m] = [Number(date.slice(0, 4)), Number(date.slice(5, 7) || 1)];
   if (precision === "year") return [fmt(y, 1, 1), fmt(y, 12, 31)];
   if (precision === "month") return [fmt(y, m, 1), fmt(y, m, daysInMonth(y, m))];
   return [date, date];

@@ -1,4 +1,4 @@
-import { classifyVaccine } from "../catalog";
+import { classifyVaccine, vaccineEarliestYear } from "../catalog";
 import { parseSwissDate } from "../dates";
 import { cropPageRegionJpeg, detectStampInkInBoxes, frameInkBoxesInPage, type RectBox } from "../preprocess";
 import type { PixelBox, PreparedPage, RawPageExtraction, RawRow } from "../types";
@@ -8,11 +8,31 @@ export const DEFAULT_PADDLE_MODEL = "v5-latin-mobile";
 const STAGE2_PRIMARY_PRESET = "v6-medium";
 const STAGE2_SECONDARY_PRESET = "v5-en-mobile";
 const STAGE2_DATE_MIN_CONFIDENCE = 0.88;
+const STAGE2_VERIFY_DATE_MIN_CONFIDENCE = 0.94;
+const STAGE2_VERIFY_MONTH_MIN_CONFIDENCE = 0.90;
 const STAGE2_PRODUCT_MIN_CONFIDENCE = 0.70;
 const STAGE2_TIGHT_PAD_Y = 0.12;
 const STAGE2_TIGHT_PAD_X = 0.16;
 const SELF_REPORTED_STAMP_SKIP_RE =
-  /lt\.?\s*pat|laut\s+pat|recopi[eé]|copi[eé]|selbst|secondo\s+il\s+paz|riferit[oa]|ricopiat[oa]|dichiarat[oa]/i;
+  /\b[le1i]t\.?\s*pat|laut\s+pat|selbst|selon\s+(?:le|la)\s+pat|secondo\s+il\s+paz|riferit[oa]|dichiarat[oa]|d[eé]clar[eé]/i;
+const SELF_REPORTED_CLAUSE_RE =
+  /\(?\s*(?:\b[le1i]t\.?\s*pat\.?|laut\s+pat\S*|selbst\S*|selon\s+(?:le|la)\s+pat\S*|secondo\s+il\s+paz\S*|riferit[oa]|dichiarat[oa]|d[eé]clar[eé])\s*\)?/i;
+
+/**
+ * Merges a Stage-2 single-line product read onto the Stage-1 product text without discarding
+ * any self-reported disclaimer (e.g. "(dichiarato)", "lt. Pat") detected on a second line.
+ */
+export function mergeStage2ProductText(prevRaw: string | null | undefined, nextText: string): string {
+  const cleaned = nextText.replace(/\s+/g, " ").trim();
+  if (prevRaw && SELF_REPORTED_STAMP_SKIP_RE.test(prevRaw) && !SELF_REPORTED_STAMP_SKIP_RE.test(cleaned)) {
+    const clause = prevRaw.match(SELF_REPORTED_CLAUSE_RE)?.[0]?.trim();
+    if (clause) {
+      const balanced = clause.startsWith("(") && !clause.endsWith(")") ? `${clause})` : clause;
+      return `${cleaned} ${balanced}`;
+    }
+  }
+  return cleaned;
+}
 
 interface ModelUrlsLike {
   detection: string;
@@ -85,11 +105,12 @@ export interface ReadPaddleOptions {
 
 interface Stage2Task {
   pageIndex: number;
-  kind: "dob" | "date" | "product";
+  kind: "dob" | "date" | "date_verify" | "date_verify_year" | "product";
   raw: RawPageExtraction;
   row?: RawRow;
   prevRaw: string | null | undefined;
   rawBox: PixelBox;
+  minPlausibleYear?: number | null;
 }
 
 function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
@@ -318,9 +339,21 @@ export function isSafeStage2DateCandidate(
     return { accepted: false, dateRaw: null };
   }
 
-  // Reject 2-digit year truncation when Stage 1 already detected a 4-digit year prefix.
-  if (prevRaw && /[./](?:19|20)\d/.test(prevRaw) && /[./]\d{2}$/.test(normalized)) {
+  // Reject 2-digit year truncation when Stage 1 already detected a 4-digit year prefix (incl. OCR 'o'/'s').
+  if (prevRaw && /[./]\s*(?:19|2[0o])\s*[\dsoO]/i.test(prevRaw) && /[./]\d{2}$/.test(normalized)) {
     return { accepted: false, dateRaw: null };
+  }
+
+  // If Stage 1 saw a 4-digit year with 3+ preceding day+month digits (e.g. "411.2002"),
+  // reject a candidate that silently drops a digit before the year (e.g. "4.1.2002").
+  const prevBefore4Year = prevRaw?.trim().match(/^([\d./\s]+)[./]\s*((?:19|20)\d{2})$/);
+  const candBefore4Year = normalized.match(/^(\d{1,2})[./](\d{1,2})[./]((?:19|20)\d{2})$/);
+  if (prevBefore4Year && candBefore4Year && prevBefore4Year[2] === candBefore4Year[3]) {
+    const prevDmDigits = prevBefore4Year[1].replace(/\D/g, "").length;
+    const candDmDigits = candBefore4Year[1].length + candBefore4Year[2].length;
+    if (prevDmDigits >= 3 && candDmDigits < prevDmDigits) {
+      return { accepted: false, dateRaw: null };
+    }
   }
 
   // If Stage 1 already read two trailing year digits (e.g. "86.81") and Stage 2 proposes
@@ -363,6 +396,7 @@ export function isSafeStage2ProductCandidate(
 function collectPendingStage2Tasks(
   pages: ReadonlyArray<PreparedPage>,
   rawPages: ReadonlyArray<RawPageExtraction>,
+  dateVerifyMode: "none" | "primary" | "secondary" = "none",
 ): { tasks: Stage2Task[]; birthYear: number | null } {
   let birthYear: number | null = null;
   for (const raw of rawPages) {
@@ -398,8 +432,14 @@ function collectPendingStage2Tasks(
       }
     }
 
-    for (const row of raw.rows) {
-      const parsedDate = parseSwissDate(row.date_raw, { birthYear });
+    const rowParsedDates = raw.rows.map((r) => parseSwissDate(r.date_raw, { birthYear }));
+    const rowYears = rowParsedDates.map((p) => (p.date ? Number(p.date.slice(0, 4)) : null));
+
+    for (let rIdx = 0; rIdx < raw.rows.length; rIdx++) {
+      const row = raw.rows[rIdx];
+      const parsedDate = rowParsedDates[rIdx];
+      const cls = classifyVaccine(row.product_raw);
+
       if (parsedDate.date === null && row.date_box) {
         tasks.push({
           pageIndex: i,
@@ -409,11 +449,63 @@ function collectPendingStage2Tasks(
           prevRaw: row.date_raw,
           rawBox: row.date_box,
         });
+      } else if (dateVerifyMode !== "none" && row.date_box && row.date_raw) {
+        const curYear = rowYears[rIdx];
+        const earliestYear = vaccineEarliestYear(cls.vaccine);
+        let prevNonNullYear: number | null = null;
+        for (let k = rIdx - 1; k >= 0; k--) {
+          if (rowYears[k] !== null) {
+            prevNonNullYear = rowYears[k];
+            break;
+          }
+        }
+        let nextNonNullYear: number | null = null;
+        for (let k = rIdx + 1; k < rowYears.length; k++) {
+          if (rowYears[k] !== null) {
+            nextNonNullYear = rowYears[k];
+            break;
+          }
+        }
+        const predatesVaccine = earliestYear !== null && curYear !== null && curYear < earliestYear;
+        const chronologicalDip =
+          curYear !== null &&
+          prevNonNullYear !== null &&
+          nextNonNullYear !== null &&
+          prevNonNullYear > curYear + 2 &&
+          nextNonNullYear > curYear + 2;
+
+        if (parsedDate.date_precision === "day" && (predatesVaccine || chronologicalDip)) {
+          tasks.push({
+            pageIndex: i,
+            kind: "date_verify_year",
+            raw,
+            row,
+            prevRaw: row.date_raw,
+            rawBox: row.date_box,
+            minPlausibleYear: earliestYear ?? (prevNonNullYear !== null ? prevNonNullYear - 2 : null),
+          });
+        } else if (
+          // Suspect dropped-"1" month after 2-digit day (e.g. "06.2.2021" -> "06.12.2021", "18.1.2010" -> "18.11.2010")
+          // or dropped leading day digit (e.g. "4.6.99" -> "14.6.99", "1.10.2024" -> "21.10.2024")
+          /^\d{2}[./][12][./](?:19|20)\d{2}$/.test(row.date_raw.trim()) ||
+          (dateVerifyMode === "primary" && /^[1-9][./]\d{1,2}[./](?:\d{2}|(?:19|20)\d{2})$/.test(row.date_raw.trim()))
+        ) {
+          tasks.push({
+            pageIndex: i,
+            kind: "date_verify",
+            raw,
+            row,
+            prevRaw: row.date_raw,
+            rawBox: row.date_box,
+          });
+        }
       }
 
-      const cls = classifyVaccine(row.product_raw);
       if ((cls.vaccine === "unknown" || cls.fuzzy) && !/\.\.|…|\?/.test(row.product_raw ?? "")) {
-        const box = row.product_line_boxes?.[0] ?? row.product_box;
+        const firstLine = row.product_line_boxes?.[0];
+        const firstLineTooNarrow =
+          firstLine !== undefined && firstLine.x1 - firstLine.x0 < pages[i].width * 0.045;
+        const box = (!firstLineTooNarrow ? firstLine : undefined) ?? row.product_box;
         if (box) {
           tasks.push({
             pageIndex: i,
@@ -517,6 +609,57 @@ function applyStage2DateCandidate(
       return true;
     }
   }
+  if (task.kind === "date_verify" && task.row && match.confidence >= STAGE2_VERIFY_MONTH_MIN_CONFIDENCE) {
+    const check = isSafeStage2DateCandidate(task.prevRaw, match.text, match.confidence, birthYear);
+    if (check.accepted && check.dateRaw) {
+      const prevParsed = parseSwissDate(task.prevRaw ?? null, { birthYear });
+      const nextParsed = parseSwissDate(check.dateRaw, { birthYear });
+      if (
+        prevParsed.date &&
+        nextParsed.date &&
+        nextParsed.date_precision === "day" &&
+        prevParsed.date.slice(0, 4) === nextParsed.date.slice(0, 4)
+      ) {
+        const prevMonth = Number(prevParsed.date.slice(5, 7));
+        const nextMonth = Number(nextParsed.date.slice(5, 7));
+        const prevDay = Number(prevParsed.date.slice(8, 10));
+        const nextDay = Number(nextParsed.date.slice(8, 10));
+        // Upgrade dropped-"1" month (e.g. 06.2.2021 -> 06.12.2021, 18.1.2010 -> 18.11.2010)
+        const monthExpanded = prevDay === nextDay && (prevMonth === 1 || prevMonth === 2) && nextMonth >= 10 && nextMonth % 10 === prevMonth;
+        // Upgrade dropped leading day digit (e.g. 4.6.99 -> 14.6.99) at strict >= 0.94 confidence
+        const dayExpanded =
+          match.confidence >= STAGE2_VERIFY_DATE_MIN_CONFIDENCE &&
+          prevMonth === nextMonth &&
+          prevDay < 10 &&
+          nextDay >= 10 &&
+          nextDay % 10 === prevDay;
+        if (monthExpanded || dayExpanded) {
+          task.row.date_raw = check.dateRaw;
+          return true;
+        }
+      }
+    }
+  }
+  if (task.kind === "date_verify_year" && task.row && match.confidence >= STAGE2_DATE_MIN_CONFIDENCE) {
+    const check = isSafeStage2DateCandidate(task.prevRaw, match.text, match.confidence, birthYear);
+    if (check.accepted && check.dateRaw) {
+      const prevParsed = parseSwissDate(task.prevRaw ?? null, { birthYear });
+      const nextParsed = parseSwissDate(check.dateRaw, { birthYear });
+      if (
+        prevParsed.date &&
+        nextParsed.date &&
+        nextParsed.date_precision === "day" &&
+        prevParsed.date.slice(5, 10) === nextParsed.date.slice(5, 10)
+      ) {
+        const prevYear = Number(prevParsed.date.slice(0, 4));
+        const nextYear = Number(nextParsed.date.slice(0, 4));
+        if (nextYear !== prevYear && (task.minPlausibleYear == null || nextYear >= task.minPlausibleYear)) {
+          task.row.date_raw = check.dateRaw;
+          return true;
+        }
+      }
+    }
+  }
   return false;
 }
 
@@ -609,13 +752,18 @@ async function runStage2RecognitionPass(
           continue;
         }
 
-        if (task.kind === "dob" || task.kind === "date") {
+        if (
+          task.kind === "dob" ||
+          task.kind === "date" ||
+          task.kind === "date_verify" ||
+          task.kind === "date_verify_year"
+        ) {
           if (applyStage2DateCandidate(task, match, birthYear)) {
             resolved.add(i);
           }
         } else if (task.kind === "product" && task.row) {
           if (isSafeStage2ProductCandidate(task.prevRaw, match.text, match.confidence)) {
-            task.row.product_raw = match.text.replace(/\s+/g, " ").trim();
+            task.row.product_raw = mergeStage2ProductText(task.prevRaw, match.text);
             resolved.add(i);
           }
         }
@@ -625,12 +773,107 @@ async function runStage2RecognitionPass(
         const out: number[] = [];
         for (let i = 0; i < pageTasks.length; i++) {
           const task = pageTasks[i];
-          if (!resolved.has(i) && (task.kind === "dob" || task.kind === "date")) {
+          if (
+            !resolved.has(i) &&
+            (task.kind === "dob" ||
+              task.kind === "date" ||
+              task.kind === "date_verify" ||
+              task.kind === "date_verify_year")
+          ) {
             out.push(i);
           }
         }
         return out;
       };
+
+      // Pass 2a: tighter crop retry on still-unresolved product boxes (dense Official Card rows spill into neighbors at 25% pad)
+      const unresolvedProdIndices: number[] = [];
+      for (let i = 0; i < pageTasks.length; i++) {
+        if (!resolved.has(i) && pageTasks[i].kind === "product" && pageTasks[i].row) {
+          unresolvedProdIndices.push(i);
+        }
+      }
+      if (unresolvedProdIndices.length > 0) {
+        const prodRetryInputs: Array<{ idx: number; box: RectBox }> = [];
+        for (const idx of unresolvedProdIndices) {
+          const task = pageTasks[idx];
+          prodRetryInputs.push({
+            idx,
+            box: padCropBox(task.rawBox, page.width, page.height, 0.08, 0.12),
+          });
+          // Very tight horizontal crop avoids bleeding into an adjacent date column (e.g. "Prevenar13" touching column border).
+          prodRetryInputs.push({
+            idx,
+            box: padCropBox(task.rawBox, page.width, page.height, 0.06, 0.04),
+          });
+          // When DBNet merges 2-3 stacked lines (brand + lot + EXP) into a single tall box,
+          // single-line OCR squishes them together — slice the top and upper-middle single-line bands.
+          const bh = task.rawBox.y1 - task.rawBox.y0;
+          if (bh > page.height * 0.025) {
+            const topHalf: PixelBox = {
+              x0: task.rawBox.x0,
+              y0: task.rawBox.y0,
+              x1: task.rawBox.x1,
+              y1: Math.round(task.rawBox.y0 + bh * 0.52),
+            };
+            prodRetryInputs.push({
+              idx,
+              box: padCropBox(topHalf, page.width, page.height, 0.08, 0.08),
+            });
+            const upperMid: PixelBox = {
+              x0: task.rawBox.x0,
+              y0: Math.round(task.rawBox.y0 + bh * 0.12),
+              x1: task.rawBox.x1,
+              y1: Math.round(task.rawBox.y0 + bh * 0.56),
+            };
+            prodRetryInputs.push({
+              idx,
+              box: padCropBox(upperMid, page.width, page.height, 0.06, 0.08),
+            });
+          }
+          // For degenerate 1-2 char product boxes (e.g. Official Card sticker where topBrandBox sat high),
+          // also probe one band lower aligned directly with the row's date line.
+          if ((task.prevRaw ?? "").replace(/[^a-z0-9]/gi, "").length <= 2) {
+            const dy = Math.round(0.008 * page.height);
+            prodRetryInputs.push({
+              idx,
+              box: padCropBox(
+                {
+                  x0: task.rawBox.x0,
+                  y0: Math.min(page.height - 2, task.rawBox.y0 + dy),
+                  x1: task.rawBox.x1,
+                  y1: Math.min(page.height, task.rawBox.y1 + dy),
+                },
+                page.width,
+                page.height,
+                0.04,
+                0.06,
+              ),
+            });
+          }
+        }
+        const uniqueProdBoxes = Array.from(new Map(prodRetryInputs.map((x) => [boxKey(x.box), x.box])).values());
+        const prodOut = await recognizer.run(
+          toArrayBuffer(page.jpegBuffer),
+          uniqueProdBoxes,
+          dict,
+          "per-box",
+          { minimumConfidence: 0.20, spaceRecovery: false },
+        );
+        const prodByBox = new Map<string, PaddleRecognitionItem>();
+        for (const item of prodOut) {
+          prodByBox.set(boxKey(item.box), item);
+        }
+        for (const { idx, box } of prodRetryInputs) {
+          if (resolved.has(idx)) continue;
+          const task = pageTasks[idx];
+          const match = prodByBox.get(boxKey(box));
+          if (match?.text?.trim() && task.row && isSafeStage2ProductCandidate(task.prevRaw, match.text, match.confidence)) {
+            task.row.product_raw = mergeStage2ProductText(task.prevRaw, match.text);
+            resolved.add(idx);
+          }
+        }
+      }
 
       // Pass 2: tight fixed-fraction crop retry so form underlines don't merge digits.
       const tightIndices = unresolvedDateIndices();
@@ -833,18 +1076,61 @@ export async function readPagesWithPaddle(
           const cy = (b.y0 + b.y1) / 2;
           return cy < tableCrop.y0 || cy > tableCrop.y1;
         });
-        // Preserve any full-page table box that the table crop missed (no overlapping crop box)
-        const missedInCrop = boxes.filter((b) => {
-          const cx = (b.x0 + b.x1) / 2;
-          const cy = (b.y0 + b.y1) / 2;
-          if (cy < tableCrop.y0 || cy > tableCrop.y1) {
-            return false;
-          }
-          return !cropBoxes.some(
-            (cb) => cx >= cb.x0 - 8 && cx <= cb.x1 + 8 && cy >= cb.y0 - 6 && cy <= cb.y1 + 6,
+        const dateQualityRank = (text: string): number => {
+          const norm = normalizeDateRawText(text);
+          if (!norm) return 0;
+          const p = parseSwissDate(norm);
+          if (!p.date) return 0;
+          return p.date_precision === "day" ? 3 : p.date_precision === "month" ? 2 : 1;
+        };
+        const isGoodVaccine = (text: string): boolean => {
+          const cls = classifyVaccine(text);
+          return cls.vaccine !== "unknown" && !cls.fuzzy;
+        };
+        const overlapsBox = (a: OcrBox, b: OcrBox): boolean => {
+          const ax = (a.x0 + a.x1) / 2;
+          const ay = (a.y0 + a.y1) / 2;
+          const bx = (b.x0 + b.x1) / 2;
+          const by = (b.y0 + b.y1) / 2;
+          const h = Math.min(a.y1 - a.y0, b.y1 - b.y0);
+          return (
+            Math.abs(ay - by) <= Math.max(6, h * 0.75) &&
+            ((ax >= b.x0 - 8 && ax <= b.x1 + 8) || (bx >= a.x0 - 8 && bx <= a.x1 + 8))
           );
+        };
+        const origInTable = boxes.filter((b) => {
+          const cy = (b.y0 + b.y1) / 2;
+          return cy >= tableCrop.y0 && cy <= tableCrop.y1;
         });
-        boxes = [...outsideTable, ...cropBoxes, ...missedInCrop];
+        // Keep full-page table boxes that the crop missed OR that parsed a higher-precision date / cleaner vaccine.
+        const keptCropBoxes = [...cropBoxes];
+        const keptOrigBoxes: OcrBox[] = [];
+        for (const orig of origInTable) {
+          const matchingIndices: number[] = [];
+          for (let ci = 0; ci < keptCropBoxes.length; ci++) {
+            if (overlapsBox(orig, keptCropBoxes[ci])) {
+              matchingIndices.push(ci);
+            }
+          }
+          if (matchingIndices.length === 0) {
+            keptOrigBoxes.push(orig);
+            continue;
+          }
+          const origDateRank = dateQualityRank(orig.text);
+          const origHasVac = isGoodVaccine(orig.text);
+          if (origDateRank === 0 && !origHasVac) {
+            continue;
+          }
+          const cropDateRank = Math.max(0, ...matchingIndices.map((ci) => dateQualityRank(keptCropBoxes[ci].text)));
+          const cropHasVac = matchingIndices.some((ci) => isGoodVaccine(keptCropBoxes[ci].text));
+          if (origDateRank > cropDateRank || (origHasVac && !cropHasVac)) {
+            for (let k = matchingIndices.length - 1; k >= 0; k--) {
+              keptCropBoxes.splice(matchingIndices[k], 1);
+            }
+            keptOrigBoxes.push(orig);
+          }
+        }
+        boxes = [...outsideTable, ...keptCropBoxes, ...keptOrigBoxes];
       }
 
       rawPages.push(parseOcrBoxesToPage(boxes, page.width, page.height, page.side));
@@ -858,12 +1144,12 @@ export async function readPagesWithPaddle(
 
   const enableStage2 = options?.stage2 ?? (modelName === DEFAULT_PADDLE_MODEL);
   if (enableStage2) {
-    const firstPass = collectPendingStage2Tasks(pages, rawPages);
+    const firstPass = collectPendingStage2Tasks(pages, rawPages, "primary");
     if (firstPass.tasks.length > 0) {
       options?.onProgress?.(`paddle:stage2:${STAGE2_PRIMARY_PRESET}`);
       await runStage2RecognitionPass(mod, STAGE2_PRIMARY_PRESET, pages, firstPass.tasks, firstPass.birthYear);
 
-      const remaining = collectPendingStage2Tasks(pages, rawPages);
+      const remaining = collectPendingStage2Tasks(pages, rawPages, "secondary");
       if (remaining.tasks.length > 0) {
         options?.onProgress?.(`paddle:stage2:${STAGE2_SECONDARY_PRESET}`);
         await runStage2RecognitionPass(mod, STAGE2_SECONDARY_PRESET, pages, remaining.tasks, remaining.birthYear);

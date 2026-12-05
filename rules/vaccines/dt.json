@@ -73,6 +73,10 @@
     "value": null,
     "source": "IMPFPLAN_T1_FN13_NO_DT"
   },
+  "self_reported_doses": {
+    "value": "not_counted",
+    "source": "IMPFPLAN_T4_UNKNOWN"
+  },
   "insurance": {
     "16_24": {
       "value": 10,

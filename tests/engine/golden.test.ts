@@ -29,7 +29,7 @@ describe("B1 Meier (ZH, 34)", () => {
     ]);
     expect(v.recommendation.calculation[3]).toMatchObject({ params: { from: "2016-01-19", years: 10, result: "2026-01-19" }, source: "IMPFPLAN_3.1A_TBE_BOOSTER" });
     expect(v.pharmacy).toMatchObject({ permission: "allowed", min_age: 16, confidence: "confirmed" });
-    expect(v.insurance.covered).toBe("unknown"); // 2027 insurance rules not yet effective
+    expect(v.insurance.covered).toBe("yes"); // KLV 4.11 from 01.01.2027
     expect(v.doctor_needed.value).toBe(false);
   });
 
@@ -51,7 +51,7 @@ describe("B1 Meier (ZH, 34)", () => {
     const v = answer(B1, "herpes_zoster");
     expect(v.recommendation.status).toBe("up_to_date");
     expect(v.recommendation.reason).toEqual({ key: "herpes_zoster.not_yet_recommended", params: { age_from: 65, from: "2057-03-14" } });
-    expect(v.insurance.covered).toBe("unknown");
+    expect(v.insurance.covered).toBe("no");
   });
 
   it("same record, other canton: Plain dT permission in ZH and GL needs formulation review", () => {
@@ -95,7 +95,7 @@ describe("B5 Morand (VD, 19)", () => {
     expect(v.recommendation.status).toBe("catch_up_needed");
     expect(v.pharmacy.permission).toBe("not_in_cantonal_list");
     expect(v.pharmacy.confidence).toBe("single_source"); // VD: pharmaSuisse only
-    expect(v.insurance.covered).toBe("unknown"); // 2027 insurance rules not yet effective
+    expect(v.insurance.covered).toBe("yes"); // KLV 4.10 (11-19) from 01.01.2027
   });
 
   it("meningococcal risk not yet asked → the engine asks before answering", () => {
@@ -127,7 +127,7 @@ describe("68-year-old in ZH, complete childhood dT, dT 2014, flu last season", (
   it("flu: last dose 2025-10-28 is before this season (from 2026-09-01) → due (IMPFPLAN_1.5C_FLU65)", () => {
     const v = answer(p68, "influenza");
     expect(v.recommendation.status).toBe("booster_due");
-    expect(v.insurance.covered).toBe("unknown");
+    expect(v.insurance.covered).toBe("yes");
   });
 
   it("shingles: 68, no dose → start, dose 2 two months later (KLV_4.17_ZOSTER65)", () => {
@@ -151,7 +151,7 @@ describe("68-year-old in ZH, complete childhood dT, dT 2014, flu last season", (
     const v = answer({ ...p68, conditions: { ...p68.conditions, immunodeficient: true } }, "herpes_zoster");
     expect(v.doctor_needed.value).toBe(true);
     expect(v.doctor_needed.reasons[0].key).toBe("doctor.immunodeficient");
-    expect(v.insurance.covered).toBe("unknown");
+    expect(v.insurance.covered).toBe("medical_order_needed");
     expect(v.recommendation.status).toBe("catch_up_needed"); // the recommendation itself is unchanged
   });
 });
@@ -189,7 +189,7 @@ describe("cantons", () => {
     const v = answer(person({ pharmacy_canton: "AG", age: 76 }), "rsv");
     expect(v.recommendation.status).toBe("catch_up_needed");
     expect(v.pharmacy.permission).toBe("not_in_cantonal_list");
-    expect(v.insurance.covered).toBe("unknown");
+    expect(v.insurance.covered).toBe("no");
   });
 
   it("ZH excludes autoimmune disease: doctor needed", () => {
@@ -219,7 +219,7 @@ describe("unknown facts are never read as no", () => {
   it("pregnant → doctor, medical order", () => {
     const v = answer(person({ age: 30, conditions: { pregnant: true } }), "influenza");
     expect(v.doctor_needed.reasons[0].key).toBe("doctor.pregnant");
-    expect(v.insurance.covered).toBe("unknown");
+    expect(v.insurance.covered).toBe("medical_order_needed");
   });
 
   it("immunodeficiency unknown → never a plain 'give it' answer", () => {
@@ -254,14 +254,14 @@ describe("unknown facts are never read as no", () => {
 describe("booklet uncertainty → human review, not a guess", () => {
   it("year-only TBE date that changes the answer → unknown, entry to review", () => {
     const entries = [entry("tbe", "2015-04-03"), entry("tbe", "2015-05-08"), entry("tbe", "2016-01-01", { entry_id: "clip", date_precision: "year" })];
-    const r = one(person({ birth_date: "1992-03-14", entries }), "tbe");
+    const r = one(person({ birth_date: "1992-03-14", entries, conditions: { tbe_series_verified: true } }), "tbe");
     expect(r).toMatchObject({ result: "unknown", where_to_check: { key: "check.entries_change_answer" } });
     expect(r.result === "unknown" && r.needs_review).toContain("clip");
   });
 
-  it("year-only date requires review even if both endpoints have the same due status", () => {
+  it("year-only last dose requires review even if both endpoints are due (the due date differs)", () => {
     const entries = [entry("tbe", "2005-04-03"), entry("tbe", "2005-05-08"), entry("tbe", "2006-01-01", { entry_id: "y", date_precision: "year" })];
-    expect(one(person({ birth_date: "1992-03-14", entries }), "tbe")).toMatchObject({ result: "unknown", needs_review: ["y"] });
+    expect(one(person({ birth_date: "1992-03-14", entries, conditions: { tbe_series_verified: true } }), "tbe")).toMatchObject({ result: "unknown", needs_review: ["y"] });
   });
 
   it("unconfirmed row that changes the answer → unknown", () => {

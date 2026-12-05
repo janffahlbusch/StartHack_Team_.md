@@ -3,9 +3,10 @@ import { evaluate } from './api/engine';
 import { BASICS, RSV_LEVELS, RSV_LEVEL_FIELD, SCREENS, isParamId, isScreen, visitReasonFields, type ParamId, type ScreenId } from './domain/params';
 import { TODAY } from '../../src/settings';
 import { buildPayload, type StoredDose, type Values } from './domain/payload';
+import { isDoseConfirmed } from './domain/scanReview';
 import type { VaccineGroup } from './domain/vaccines';
 import type { HandoffWarning } from '../../src/handoff';
-import { LANGS, type ConsultationRequest, type Dose, type EngineResponse, type Lang, type RequiredInput } from './types';
+import { AUDIENCES, LANGS, type Audience, type ConsultationRequest, type Dose, type EngineResponse, type Lang, type RequiredInput } from './types';
 
 export type Theme = 'dark' | 'light';
 
@@ -22,17 +23,11 @@ export type StreamItem =
     }
   | { id: string; type: 'scan'; doseIds: string[] };
 
-export interface Preset {
-  id: string;
-  canton: string;
-  date: string;
-  steps: [ParamId, unknown][];
-  scanned?: Dose[];
-}
-
 interface State {
   screen: 'home' | 'questionnaire' | 'results';
   lang: Lang;
+  /** Who the wording speaks to. Chosen on the home screen, kept on the device. */
+  audience: Audience;
   theme: Theme;
   values: Values;
   answered: Partial<Record<ParamId, true>>;
@@ -63,8 +58,8 @@ interface State {
   /** Set when the shown results come from a scanned QR made with other rules. Cleared by a new consultation. */
   importWarnings: HandoffWarning[];
   showImportedResults: (request: ConsultationRequest, response: EngineResponse, warnings?: HandoffWarning[]) => void;
-  loadPreset: (preset: Preset) => void;
   setLang: (lang: Lang) => void;
+  setAudience: (audience: Audience) => void;
   setTheme: (theme: Theme) => void;
   /** Open a parameter in the big card. */
   requestFocus: (param: ParamId) => void;
@@ -131,7 +126,6 @@ export function displayValue(param: ParamId, values: Values): unknown {
 }
 
 let evalSeq = 0;
-let presetSeq = 0;
 
 export const useStore = create<State>((set, get) => {
   const initialLang = stored<Lang>('clara.lang', (x) => LANGS.includes(x as Lang), browserLang());
@@ -258,7 +252,6 @@ export const useStore = create<State>((set, get) => {
   }
 
   function clearConsultation(screen: State['screen']) {
-    presetSeq++;
     evalSeq++;
     const values = freshValues();
     set({
@@ -282,6 +275,7 @@ export const useStore = create<State>((set, get) => {
     screen: 'home',
     importWarnings: [],
     lang: initialLang,
+    audience: stored<Audience>('clara.audience', (x) => AUDIENCES.includes(x as Audience), 'pharmacist'),
     theme: stored<Theme>('clara.theme', (x) => x === 'dark' || x === 'light', 'light'),
     values: initialValues,
     answered: {},
@@ -380,7 +374,7 @@ export const useStore = create<State>((set, get) => {
         if (!edit) return dose;
         if ((dose.vaccine === 'tbe' || edit.vaccine === 'tbe') &&
             (dose.vaccine !== edit.vaccine || dose.date !== edit.date || dose.date_precision !== edit.date_precision ||
-             dose.product !== edit.product || dose.confidence !== edit.confidence)) {
+             dose.product !== edit.product || isDoseConfirmed(dose) !== isDoseConfirmed(edit))) {
           tbeChanged = true;
         }
         return { ...dose, ...edit };
@@ -414,36 +408,15 @@ export const useStore = create<State>((set, get) => {
       set({ screen: 'results', request, response, importWarnings: warnings });
     },
 
-    loadPreset(preset) {
-      get().reset();
-      const seq = presetSeq;
-      set({
-        values: { ...get().values, canton: preset.canton, consultation_date: preset.date },
-        answered: { ...get().answered, canton: true },
-      });
-      void run();
-      const actions: (() => void)[] = [];
-      for (const [param, value] of preset.steps) {
-        actions.push(() => get().commit(param, value));
-        if (param === 'history_known' && preset.scanned) {
-          const scanned = preset.scanned;
-          actions.push(() => get().addScanned(scanned));
-        }
-      }
-      if (!preset.scanned && preset.steps.some(([param, value]) => param === 'history_known' && value === true)) {
-        actions.push(() => get().setRecordStage('done'));
-      }
-      actions.forEach((action, i) =>
-        setTimeout(() => {
-          if (seq === presetSeq) action();
-        }, 260 * (i + 1)),
-      );
-    },
-
     setLang(lang) {
       persist('clara.lang', lang);
       set({ lang });
       if (get().screen === 'questionnaire') void run();
+    },
+
+    setAudience(audience) {
+      persist('clara.audience', audience);
+      set({ audience });
     },
 
     setTheme(theme) {

@@ -60,22 +60,15 @@ describe('accuracy regressions', () => {
   });
   it('records the engine and rulebook used for each visit', () => {
     const r = evaluateVisit(person({ age:34, question:{vaccines:['tbe']} }), RULEBOOK);
-    expect(r).toMatchObject({engine_version:'0.2.0',rules_version:RULEBOOK.version,evaluated_on:'2026-12-05',validation_errors:[]});
+    expect(r).toMatchObject({engine_version:'0.3.0',rules_version:RULEBOOK.version,evaluated_on:'2026-12-05',validation_errors:[]});
   });
   it('asks about healthy-only conditions when the answer is unknown', () => {
     expect(run(person({ pharmacy_canton:'BE', age:68, conditions:{healthy_for_pharmacy:null} }), 'influenza')).toMatchObject({result:'follow_up_question',question:{field:'conditions.healthy_for_pharmacy'}});
   });
   it('does not apply 2027 insurance rules before their effective date', () => {
-    expect(run(person({ age:34 }))).toMatchObject({ result:'answer', insurance:{covered:'unknown', reason:{key:'ins.rules_not_yet_effective'}, as_of:'2027-01-01'} });
-  });
-  it('computes the 2027 coverage in advance without changing today\'s answer', () => {
-    const before = run(person({ age:34 }));
-    const after = run(person({ age:34, today:'2027-01-01' }));
-    expect(before).toMatchObject({ insurance:{ covered:'unknown', sources:[] } });
-    expect(before.result === 'answer' && after.result === 'answer').toBe(true);
-    if (before.result !== 'answer' || after.result !== 'answer') return;
-    expect(before.insurance.upcoming).toEqual({ covered:after.insurance.covered, reason:after.insurance.reason, sources:after.insurance.sources });
-    expect(after.insurance.upcoming).toBeUndefined();
+    const r = run(person({ age:34 }));
+    expect(r).toMatchObject({ result:'answer', insurance:{ as_of:'2027-01-01' } });
+    expect(r.result === 'answer' && r.warnings).toContainEqual({ key:'warn.insurance_rules_from', params:{ as_of:'2027-01-01' }, source:'KLV_0_VERSION_2027' });
   });
   it('does not mark too-close MenB doses complete', () => {
     expect(run(person({ birth_date:'2007-01-01', conditions:{indications:{men_risk:false}}, entries:[entry('men_b','2026-11-01'),entry('men_b','2026-11-02')] }), 'men_b')).toMatchObject({ result:'unknown' });

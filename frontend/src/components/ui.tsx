@@ -137,11 +137,6 @@ export const Icon = {
       <path d="M3 8h10M9 4l4 4-4 4" />
     </svg>
   ),
-  play: (p: SVGProps<SVGSVGElement>) => (
-    <svg {...base(p)}>
-      <path d="M5 3.5l7 4.5-7 4.5v-9z" />
-    </svg>
-  ),
   document: (p: SVGProps<SVGSVGElement>) => (
     <svg {...base(p)}>
       <path d="M9 2H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V6L9 2Z" />

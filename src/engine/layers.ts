@@ -154,28 +154,9 @@ function baseCoverage(c: Ctx, rec: Rec): Ins {
 }
 
 export function insurance(c: Ctx, rec: Rec, doctor: Reason[]): Verdict["insurance"] {
+  // Before as_of the answer is what basic insurance pays from that date (KLV reference document of
+  // 1.1.2027), shown with the date; buildVerdict adds the cited "applies from" warning.
   const as_of = c.rulebook.insurance_as_of;
-  if (c.today < as_of) {
-    // Not billable through OKP yet. Still compute what the rules say from as_of, so the
-    // pharmacist sees the coming answer instead of a bare "verify coverage".
-    // The preview is optional: a rulebook without the 2027 parameters must not break today's answer
-    // (from as_of on, a missing parameter still throws).
-    let upcoming: Ins | undefined;
-    try {
-      upcoming = coverage(c.on(as_of), rec, doctor);
-      for (const s of upcoming.sources) c.used.add(s);
-    } catch {
-      upcoming = undefined;
-    }
-    const now = { as_of, covered: "unknown" as const, reason: { key: "ins.rules_not_yet_effective", params: { as_of } }, sources: [] };
-    return upcoming ? { ...now, upcoming } : now;
-  }
-  const ins = coverage(c, rec, doctor);
-  for (const s of ins.sources) c.used.add(s);
-  return { as_of, covered: ins.covered, reason: ins.reason, sources: ins.sources };
-}
-
-function coverage(c: Ctx, rec: Rec, doctor: Reason[]): Ins {
   let ins: Ins;
   if (c.age() < 16) {
     // OKP covers pharmacy vaccinations only from 16 (ALL-I02, KOMM_2.1_AGE16). A medical
@@ -197,5 +178,6 @@ function coverage(c: Ctx, rec: Rec, doctor: Reason[]): Ins {
   if (rec.due && (ins.covered === "yes" || ins.covered === "medical_order_needed") && c.fact("work_or_travel")) {
     ins = no("ins.work_or_travel", "KLV_2_WORK_TRAVEL", ...ins.sources);
   }
-  return ins;
+  for (const s of ins.sources) c.used.add(s);
+  return { as_of, covered: ins.covered, reason: ins.reason, sources: ins.sources };
 }

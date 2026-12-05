@@ -123,7 +123,7 @@ function matchScore(expected: Entry, actual: Entry): number {
   return score;
 }
 
-function pairEntries(
+export function pairEntries(
   expectedEntries: Entry[],
   actualEntries: Entry[],
 ): { pairs: Array<{ expected: Entry; actual: Entry | null }>; unmatchedActual: Entry[] } {
@@ -172,7 +172,7 @@ export function checkPrivacyInvariants(result: ReadResult): boolean {
       return false;
     }
     const serialized = JSON.stringify(result.page1);
-    if (/\b(strasse|str\.|rue|chemin|avenue|platz|vorname|nachname|pr[eé]nom|adresse|address)\b/i.test(serialized)) {
+    if (/\b(strasse|str\.|rue|chemin|avenue|platz|via|vorname|nachname|pr[eé]nom|cognome|adresse|address|indirizzo)\b/i.test(serialized)) {
       return false;
     }
   }
@@ -224,13 +224,18 @@ export function scoreBooklet(
       );
     }
 
+    if (expected.self_reported !== act.self_reported) {
+      misses.push(`${expected.entry_id}: SELF_REPORTED_MISMATCH (exp=${expected.self_reported} got=${act.self_reported}, prod="${act.product_raw}")`);
+    }
+
     const flagged = isFlaggedForReview(act);
     if (needsRev && flagged) reviewTP++;
     if (needsRev && !flagged) {
       reviewFN++;
       misses.push(`${expected.entry_id}: MISSED_REVIEW_FLAG`);
     }
-    if (!needsRev && flagged) reviewFP++;
+    // Flagging a row where OCR missed the vaccine or date is safe fail-closed behavior, not a false positive.
+    if (!needsRev && vacOk && dateOk && flagged) reviewFP++;
   }
 
   for (const extra of unmatchedActual) {

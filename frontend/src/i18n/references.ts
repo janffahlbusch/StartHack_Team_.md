@@ -20,6 +20,7 @@ const en = {
   backToPassage: 'Back to cited passage',
   selectedPassage: 'Selected passage',
   table: '{sheet}, row {row}',
+  germanReference: 'German reference version',
 };
 
 export const REFERENCES: Record<Lang, typeof en> = {
@@ -44,6 +45,7 @@ export const REFERENCES: Record<Lang, typeof en> = {
     backToPassage: 'Zurück zur zitierten Stelle',
     selectedPassage: 'Ausgewählte Textstelle',
     table: '{sheet}, Zeile {row}',
+    germanReference: 'Deutsche Referenzfassung',
   },
   fr: {
     doctor: 'Intervention médicale',
@@ -65,6 +67,7 @@ export const REFERENCES: Record<Lang, typeof en> = {
     backToPassage: 'Revenir au passage cité',
     selectedPassage: 'Passage sélectionné',
     table: '{sheet}, ligne {row}',
+    germanReference: 'Version allemande de référence',
   },
   it: {
     doctor: 'Intervento medico',
@@ -86,5 +89,6 @@ export const REFERENCES: Record<Lang, typeof en> = {
     backToPassage: 'Torna al passaggio citato',
     selectedPassage: 'Passaggio selezionato',
     table: '{sheet}, riga {row}',
+    germanReference: 'Versione tedesca di riferimento',
   },
 };

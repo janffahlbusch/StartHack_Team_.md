@@ -1,0 +1,403 @@
+{
+  "booklet": "B9",
+  "canton_of_pharmacy": "LU",
+  "page1": {
+    "birth_date": "1992-11-03",
+    "allergies_raw": null,
+    "remarks_raw": "2023: Schwangerschaft (ET Sept. 23)"
+  },
+  "entries": [
+    {
+      "entry_id": "B9-p2-r1",
+      "vaccine": "dtpa_ipv",
+      "product_raw": "DiTePer + Polio",
+      "page_heading_raw": "Diphtherie · Tetanus · Pertussis · Poliomyelitis",
+      "date_raw": "7.1.93",
+      "date": "1993-01-07",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B9_Wicki_p1-2.jpg",
+        "page": 2,
+        "row": 1
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B9-p2-r2",
+      "vaccine": "dtpa_ipv",
+      "product_raw": "DiTePer + Polio",
+      "page_heading_raw": "Diphtherie · Tetanus · Pertussis · Poliomyelitis",
+      "date_raw": "11.3.93",
+      "date": "1993-03-11",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B9_Wicki_p1-2.jpg",
+        "page": 2,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B9-p2-r3",
+      "vaccine": "dtpa_ipv",
+      "product_raw": "DiTePer + Polio",
+      "page_heading_raw": "Diphtherie · Tetanus · Pertussis · Poliomyelitis",
+      "date_raw": "13.5.93",
+      "date": "1993-05-13",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B9_Wicki_p1-2.jpg",
+        "page": 2,
+        "row": 3
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B9-p2-r4",
+      "vaccine": "dtpa_ipv",
+      "product_raw": "DiTePer + Polio",
+      "page_heading_raw": "Diphtherie · Tetanus · Pertussis · Poliomyelitis",
+      "date_raw": "2.2.94",
+      "date": "1994-02-02",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B9_Wicki_p1-2.jpg",
+        "page": 2,
+        "row": 4
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B9-p2-r5",
+      "vaccine": "dtpa_ipv",
+      "product_raw": "DTPa-IPV",
+      "page_heading_raw": "Diphtherie · Tetanus · Pertussis · Poliomyelitis",
+      "date_raw": "8.9.98",
+      "date": "1998-09-08",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B9_Wicki_p1-2.jpg",
+        "page": 2,
+        "row": 5
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B9-p2-r6",
+      "vaccine": "dt",
+      "product_raw": "dT (Td-pur)",
+      "page_heading_raw": "Diphtherie · Tetanus · Pertussis · Poliomyelitis",
+      "date_raw": "19.06.07",
+      "date": "2007-06-19",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B9_Wicki_p1-2.jpg",
+        "page": 2,
+        "row": 6
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B9-p2-r7",
+      "vaccine": "dtpa",
+      "product_raw": "Boostrix® dTpa",
+      "page_heading_raw": "Diphtherie · Tetanus · Pertussis · Poliomyelitis",
+      "date_raw": "14.06.2023",
+      "date": "2023-06-14",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "AC37B993AE",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B9_Wicki_p1-2.jpg",
+        "page": 2,
+        "row": 7
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B9-p3-r1",
+      "vaccine": "tbe",
+      "product_raw": "FSME-Immun® 0,5 ml Erwachsene",
+      "page_heading_raw": "Frühsommer-Meningoenzephalitis (FSME)",
+      "date_raw": "02.04.16",
+      "date": "2016-04-02",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "VR3A11",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B9_Wicki_p3-4.jpg",
+        "page": 3,
+        "row": 1
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B9-p3-r2",
+      "vaccine": "tbe",
+      "product_raw": "FSME-Immun® 0,5 ml Erwachsene",
+      "page_heading_raw": "Frühsommer-Meningoenzephalitis (FSME)",
+      "date_raw": "04.05.16",
+      "date": "2016-05-04",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "VR3A11",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B9_Wicki_p3-4.jpg",
+        "page": 3,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B9-p3-r3",
+      "vaccine": "tbe",
+      "product_raw": "FSME-Immun® 0,5 ml Erwachsene",
+      "page_heading_raw": "Frühsommer-Meningoenzephalitis (FSME)",
+      "date_raw": "21.03.17",
+      "date": "2017-03-21",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "VR4C02",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B9_Wicki_p3-4.jpg",
+        "page": 3,
+        "row": 3
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B9-p4-r1",
+      "vaccine": "influenza",
+      "product_raw": "Vaxigrip Tetra Ch X2N604V SS",
+      "page_heading_raw": "Grippe (Influenza)",
+      "date_raw": "10.01.2023",
+      "date": "2023-01-10",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "X2N604V",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B9_Wicki_p3-4.jpg",
+        "page": 4,
+        "row": 1
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B9-p5-r1",
+      "vaccine": "other",
+      "product_raw": "Menjugate (Men C)",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "30.9.04",
+      "date": "2004-09-30",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B9_Wicki_p5-6.jpg",
+        "page": 5,
+        "row": 1
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B9-p5-r2",
+      "vaccine": "other",
+      "product_raw": "Gardasil® HPV",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "12.5.08",
+      "date": "2008-05-12",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "NP12401",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B9_Wicki_p5-6.jpg",
+        "page": 5,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B9-p5-r3",
+      "vaccine": "other",
+      "product_raw": "Gardasil® HPV",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "14.7.08",
+      "date": "2008-07-14",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "NP12455",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B9_Wicki_p5-6.jpg",
+        "page": 5,
+        "row": 3
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B9-p5-r4",
+      "vaccine": "other",
+      "product_raw": "Gardasil® HPV",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "10.11.08",
+      "date": "2008-11-10",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "NP13102",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B9_Wicki_p5-6.jpg",
+        "page": 5,
+        "row": 4
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B9-p5-r5",
+      "vaccine": "covid_19",
+      "product_raw": "Spikevax 1.",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "02.07.21",
+      "date": "2021-07-02",
+      "date_precision": "day",
+      "dose_label": "1.",
+      "lot": null,
+      "has_stamp": false,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B9_Wicki_p5-6.jpg",
+        "page": 5,
+        "row": 5
+      },
+      "confidence": "medium",
+      "issues": [
+        "no official stamp (signature only)"
+      ],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B9-p5-r6",
+      "vaccine": "covid_19",
+      "product_raw": "Spikevax 2.",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "30.07.21",
+      "date": "2021-07-30",
+      "date_precision": "day",
+      "dose_label": "2.",
+      "lot": null,
+      "has_stamp": false,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B9_Wicki_p5-6.jpg",
+        "page": 5,
+        "row": 6
+      },
+      "confidence": "medium",
+      "issues": [
+        "no official stamp (signature only)"
+      ],
+      "confirmed_by_pharmacist": true
+    }
+  ],
+  "needs_review": [
+    "B9-p5-r5",
+    "B9-p5-r6"
+  ],
+  "expected": {
+    "dt": {
+      "status": "up_to_date",
+      "next_due": "2043-06-14"
+    },
+    "tbe": {
+      "status": "up_to_date",
+      "next_due": "2027-03-21"
+    }
+  }
+}

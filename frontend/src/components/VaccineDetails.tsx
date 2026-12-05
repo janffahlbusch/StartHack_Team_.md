@@ -4,7 +4,7 @@ import { isParamId } from '../domain/params';
 import { citationIds, referenceDocuments } from '../domain/referenceDocuments';
 import { calendarInterval, nextDoseStep } from '../domain/vaccineDetails';
 import { CANTON_BY_CODE, GROUP_OF } from '../domain/vaccines';
-import { DICTS, fmt, formatDate } from '../i18n';
+import { DICTS, fmt, forAudience, formatDate } from '../i18n';
 import { ENGINE_COPY, formatRuleText } from '../i18n/engine';
 import { REFERENCES } from '../i18n/references';
 import { VACCINE_DETAIL_COPY } from '../i18n/vaccineDetails';
@@ -35,6 +35,7 @@ export function VaccineDetails({ target, result, status, tone, onOpenSources, on
   onOpenInfo: () => void;
 }) {
   const lang = useStore((s) => s.lang);
+  const audience = useStore((s) => s.audience);
   const sources = useStore((s) => s.response?.sources);
   const doses = useStore((s) => s.doses);
   const today = useStore((s) => s.values.consultation_date as string);
@@ -53,7 +54,7 @@ export function VaccineDetails({ target, result, status, tone, onOpenSources, on
     id !== 'KLV_3_AGE_DEF' && !answer.checks.some((check) => check.source === id) &&
     !answer.recommendation.calculation.some((step) => step.key === 'calc.age' && step.source === id),
   ) ?? [];
-  const questionText = question && (isParamId(question.field) ? t.params[question.field].q : copy.unresolved);
+  const questionText = question && (isParamId(question.field) ? forAudience(t.params[question.field].q, audience) : copy.unresolved);
   const reviewText = unknown && formatRuleText(unknown.where_to_check, lang,
     review.length ? copy.review : unknown.where_to_check.source ? copy.checkSource : copy.unresolved);
   const nextDose = answer?.recommendation.next_dose;
@@ -164,16 +165,8 @@ function VerdictDetails({ answer, today, lang, timingStep, reasonSources, source
     pharmacy.conditions_key === 'pharmacy.below_min_age' ? [cantonRow] : pharmacyEvidence;
   const pharmacyReason = pharmacy.conditions_key && formatRuleText({ key: pharmacy.conditions_key }, lang, '');
   const pharmacyLabel = `${t.ui.pharmacy.title} · ${CANTON_BY_CODE[pharmacy.canton]?.name ?? pharmacy.canton}`;
-  // Before the OKP rules apply, show what they will say from as_of (computed by the engine).
-  const upcoming = insurance.upcoming;
-  const coverageDate = formatDate(insurance.as_of);
-  const coverageValue = upcoming
-    ? fmt(copy.coverageFrom, { date: coverageDate, value: references.coverage[upcoming.covered] })
-    : references.coverage[insurance.covered];
-  const coverageNote = upcoming
-    ? [formatRuleText(upcoming.reason, lang, ''), copy.notBillableYet]
-    : [formatRuleText(insurance.reason, lang, ''), fmt(copy.asOf, { date: coverageDate })];
-  const coverageSources = upcoming ? upcoming.sources : insurance.sources;
+  const coverageDate = fmt(copy.asOf, { date: formatDate(insurance.as_of) });
+  const coverageReason = formatRuleText(insurance.reason, lang, '');
   const nextLabel = nextDose?.earliest ? copy.earliest : t.ui.nextDose;
   const nextValue = nextDose && (nextDose.date <= today ? t.ui.dueNow : formatDate(nextDose.date));
   const dueFromRecommendation = !timingStep && nextDose?.date === today &&
@@ -202,8 +195,8 @@ function VerdictDetails({ answer, today, lang, timingStep, reasonSources, source
             {pharmacy.min_age} {t.ui.years}
           </Row>
         )}
-        <Row label={t.ui.coverage.title} note={coverageNote.filter(Boolean).join(' · ')} source={sourceButton(t.ui.coverage.title, coverageSources)}>
-          {coverageValue}
+        <Row label={t.ui.coverage.title} note={[coverageReason, coverageDate].filter(Boolean).join(' · ')} source={sourceButton(t.ui.coverage.title, insurance.sources)}>
+          {references.coverage[insurance.covered]}
         </Row>
       </dl>
 

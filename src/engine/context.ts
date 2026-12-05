@@ -47,6 +47,7 @@ export interface Dose {
   entry_id: string;
   vaccine: VaccineKey;
   date: ISODate;
+  self_reported?: boolean; // "lt. Pat", "dichiarato": named in the booklet but not documented
 }
 
 export class Ctx {
@@ -66,11 +67,6 @@ export class Ctx {
     const o = new Map(this.overrides);
     o.set(fact, value);
     return new Ctx(this.input, this.rulebook, this.target, this.today, this.doses, o);
-  }
-
-  /** Same case evaluated on another date (age and date checks move with it). */
-  on(date: ISODate): Ctx {
-    return new Ctx(this.input, this.rulebook, this.target, date, this.doses, this.overrides);
   }
 
   /** Rule parameter of this vaccine line, e.g. p("booster_interval_years"). Records its source. */
@@ -139,8 +135,17 @@ export class Ctx {
     return ageOn(this.birthDate(), date);
   }
 
-  /** Confirmed doses of the given vaccine kinds, oldest first. Throws when there is no record at all. */
+  /** Documented doses of the given vaccine kinds, oldest first. Throws when there is no record at all. */
   dosesOf(kinds: readonly VaccineKey[]): Dose[] {
+    return this.allDosesOf(kinds).filter((d) => !d.self_reported);
+  }
+
+  /** Doses only declared by the person ("lt. Pat"), never counted as documented doses. */
+  selfReportedOf(kinds: readonly VaccineKey[]): Dose[] {
+    return this.allDosesOf(kinds).filter((d) => d.self_reported);
+  }
+
+  private allDosesOf(kinds: readonly VaccineKey[]): Dose[] {
     if (!this.fact("history_known")) throw new NoRecord();
     return this.doses.filter((d) => kinds.includes(d.vaccine)).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   }

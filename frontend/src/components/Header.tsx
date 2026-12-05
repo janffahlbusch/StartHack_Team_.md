@@ -1,7 +1,5 @@
-import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useRef, useState } from 'react';
-import { PRESETS } from '../demo/presets';
-import { DICTS, formatDate } from '../i18n';
+import { motion } from 'motion/react';
+import { DICTS, forAudience, formatDate } from '../i18n';
 import { useStore } from '../store';
 import { LANGS, type Lang } from '../types';
 import { Button, Icon, IconButton, cx } from './ui';
@@ -11,6 +9,7 @@ export const BRAND = 'Clara';
 export function Header() {
   const screen = useStore((s) => s.screen);
   const lang = useStore((s) => s.lang);
+  const audience = useStore((s) => s.audience);
   const theme = useStore((s) => s.theme);
   const date = useStore((s) => s.request.input.today ?? s.response?.evaluated_on);
   const setLang = useStore((s) => s.setLang);
@@ -80,74 +79,17 @@ export function Header() {
         </label>
       )}
 
-      {screen === 'questionnaire' && <DemoMenu />}
       <span className={screen === 'home' ? 'contents' : 'hidden sm:contents'}>
         <IconButton onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={t.ui.theme} title={t.ui.theme}>
           {theme === 'dark' ? <Icon.sun /> : <Icon.moon />}
         </IconButton>
       </span>
       {screen !== 'home' && (
-        <Button size="sm" variant="solid" onClick={reset} aria-label={t.ui.newPatient} className="ml-1 shrink-0">
+        <Button size="sm" variant="solid" onClick={reset} aria-label={forAudience(t.ui.newPatient, audience)} className="ml-1 shrink-0">
           <Icon.refresh width={13} height={13} />
-          <span className="hidden sm:inline">{t.ui.newPatient}</span>
+          <span className="hidden sm:inline">{forAudience(t.ui.newPatient, audience)}</span>
         </Button>
       )}
     </header>
-  );
-}
-
-function DemoMenu() {
-  const lang = useStore((s) => s.lang);
-  const loadPreset = useStore((s) => s.loadPreset);
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  const t = DICTS[lang];
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    window.addEventListener('mousedown', close);
-    window.addEventListener('keydown', close);
-    return () => {
-      window.removeEventListener('mousedown', close);
-      window.removeEventListener('keydown', close);
-    };
-  }, [open]);
-
-  return (
-    <div ref={ref} className="relative">
-      <IconButton onClick={() => setOpen((o) => !o)} aria-label={t.ui.demoPatients} title={t.ui.demoPatients} aria-expanded={open}>
-        <Icon.play />
-      </IconButton>
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0, y: -6, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.97 }}
-            transition={{ duration: 0.14 }}
-            className="absolute right-0 top-11 z-30 w-80 origin-top-right rounded-3xl border border-line bg-surface p-2 shadow-2xl"
-          >
-            <div className="px-3 pb-1 pt-2 text-[11px] font-medium uppercase tracking-[0.12em] text-faint">{t.ui.demoPatients}</div>
-            {PRESETS.map((p, i) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => {
-                  setOpen(false);
-                  loadPreset(p);
-                }}
-                className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-[14px] font-medium transition-colors hover:bg-fg hover:text-bg"
-              >
-                <span className="font-mono text-[11px] opacity-50">{i + 1}</span>
-                {t.ui.presets[p.id as keyof typeof t.ui.presets]}
-              </button>
-            ))}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
   );
 }

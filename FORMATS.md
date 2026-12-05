@@ -20,7 +20,7 @@ v0.5 accuracy safeguards:
 - `conditions.tbe_series_verified` records whether the pharmacist has checked the documented TBE series against the actual product schedule (`true`, `false`, or `null`). It is not inferred from dose count or entry confirmation.
 - Unclassified, unconfirmed, partially dated and possible duplicate rows require review. Malformed inputs return `unknown` and field paths in the visit's `validation_errors`.
 - The visit result includes `engine_version`, `rules_version`, `evaluated_on`, and optional `rulebook_sha256`. The caller supplies the SHA from `loadRulebook`; it is `null` otherwise.
-- Coverage is `unknown` before the insurance rulebook effective date. It then also carries `insurance.upcoming` (`covered`, `reason`, `sources`): the same rules applied on `as_of`, with the age on that date. The combination of work/travel and other indications remains a clinical-policy review item.
+- Before the insurance rulebook effective date, coverage is the answer under the 2027 rules (`insurance.as_of`), with the cited warning `warn.insurance_rules_from`. The combination of work/travel and other indications remains a clinical-policy review item.
 - `same_visit` is `unknown` while individual results, pharmacy permissions or doctor checks are unresolved.
 
 ## 1. Entry: one vaccination line
@@ -53,7 +53,7 @@ Produced by the booklet reader or by manual entry. The rules engine only accepts
 | `page_heading_raw` | text | A hint only |
 | `date` / `date_precision` | ISO date or `null` / `day`, `month`, `year` | `1977` → `year`. Never guess the missing parts |
 | `has_stamp` | bool | No stamp or signature → shown to the pharmacist |
-| `self_reported` | bool | "lt. Pat" (laut Patient), "recopié" (copied) → shown to the pharmacist |
+| `self_reported` | bool | "lt. Pat" (laut Patient), "selon le patient", "dichiarato" → shown to the pharmacist. "recopié" (copied from an earlier record) counts as documented |
 | `confidence` | `high`, `medium`, `low` | `low` or any `issues` → confirmation screen |
 
 ### Booklet page 1

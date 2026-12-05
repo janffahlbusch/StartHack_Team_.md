@@ -8,6 +8,10 @@ import type { CounterInput, Entry, ReaderIssue, Source, Target } from '../../src
 export const LANGS = ['de', 'fr', 'it', 'en'] as const;
 export type Lang = (typeof LANGS)[number];
 
+export const AUDIENCES = ['pharmacist', 'patient'] as const;
+/** Who the wording speaks to: the pharmacist at the counter, or the patient themselves. */
+export type Audience = (typeof AUDIENCES)[number];
+
 export const VACCINE_CODES = [
   'influenza',
   'covid19',
@@ -39,7 +43,13 @@ export interface Dose {
   product: string | null;
   date: string | null;
   date_precision: 'day' | 'month' | 'year' | 'unknown';
+  /** How sure the booklet reader was. Not a confirmation: see `confirmed`. */
   confidence: 'high' | 'medium' | 'low';
+  /**
+   * The pharmacist confirmed this row (Mark as checked) or entered it. Rows whose reader findings are
+   * only a missing stamp, or whose findings were corrected, count without it (`isDoseConfirmed`).
+   */
+  confirmed: boolean;
   /** Booklet reader evidence, kept in memory only. */
   reader?: {
     issues: string[];
@@ -50,7 +60,7 @@ export interface Dose {
     source: Entry['source'];
     preview?: string; // zoomed crop of the booklet line (data URL)
     correctedDate?: boolean;
-    correctedProduct?: boolean;
+    correctedVaccine?: boolean;
   };
 }
 

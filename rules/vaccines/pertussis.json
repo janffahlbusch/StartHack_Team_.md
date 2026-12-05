@@ -38,6 +38,10 @@
     "value": 4,
     "source": "IMPFPLAN_T4_INFANTS"
   },
+  "self_reported_doses": {
+    "value": "not_counted",
+    "source": "IMPFPLAN_T4_UNKNOWN"
+  },
   "insurance": {
     "at_25": {
       "value": true,
