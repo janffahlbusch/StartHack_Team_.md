@@ -1,9 +1,34 @@
 import type { PdfRect, Source, VaccineResult } from '../../../src/engine/types';
+import type { Lang } from '../types';
+
+/** A cited passage; `reference` is the German original when the passage is the official FR/IT version. */
+export type Passage = Source & { reference?: Source; translated?: Partial<Record<'fr' | 'it', Source>> };
 
 export interface ReferenceDocument {
   key: string;
   document: string;
-  passages: Source[];
+  passages: Passage[];
+}
+
+/** Attach the official FR (D06) and IT (D07) passage to each Impfplan source, once per rulebook. */
+export function withTranslations(sources: Record<string, Source>): Record<string, Passage> {
+  return Object.fromEntries(Object.entries(sources).map(([id, source]) => {
+    const translated = Object.fromEntries(Object.entries(source.translations ?? {})
+      .flatMap(([lang, tid]) => (tid && sources[tid] ? [[lang, sources[tid]]] : [])));
+    return [id, Object.keys(translated).length ? { ...source, translated } : source];
+  }));
+}
+
+/**
+ * The document in the reading language: an Impfplan passage becomes the official French or Italian
+ * passage (own page and version), with the German reference quote kept beside it. German and English
+ * show the German reference document.
+ */
+export function localizeDocument(doc: ReferenceDocument, lang: Lang): ReferenceDocument {
+  if (lang !== 'fr' && lang !== 'it') return doc;
+  const passages = doc.passages.map((p) => (p.translated?.[lang] ? { ...p.translated[lang]!, reference: p } : p));
+  if (passages.every((p, i) => p === doc.passages[i])) return doc;
+  return { key: `${doc.key}:${lang}`, document: passages[0].document, passages };
 }
 
 export function citationIds(result: VaccineResult): (string | null | undefined)[] {
@@ -22,11 +47,11 @@ export function citationIds(result: VaccineResult): (string | null | undefined)[
   ];
 }
 
-export function referenceDocuments(ids: (string | null | undefined)[], sources?: Record<string, Source>): ReferenceDocument[] {
+export function referenceDocuments(ids: (string | null | undefined)[], sources?: Record<string, Passage>): ReferenceDocument[] {
   return groupReferenceSources([...new Set(ids)].flatMap((id) => id && sources?.[id] ? [sources[id]] : []));
 }
 
-export function groupReferenceSources(sources: Source[]): ReferenceDocument[] {
+export function groupReferenceSources(sources: Passage[]): ReferenceDocument[] {
   const documents = new Map<string, ReferenceDocument>();
   for (const source of sources) {
     const key = JSON.stringify([source.doc_id, source.file, source.version]);
@@ -71,6 +96,14 @@ const PUBLIC_PDFS: Record<string, { url: string; sha256: string }> = {
   'BAG_Kommentar_KLV_Aenderungen_2026-07-01_2027-01-01.pdf': {
     url: '/reference-pdfs/D03',
     sha256: 'dbaf7bbdcf25c529e7d1582bc6161b2b02587765ec93aea8933ef8eef7b35689',
+  },
+  'BAG_Plan_de_vaccination_2026_FR.pdf': {
+    url: '/reference-pdfs/D06',
+    sha256: 'bb589c75fdcb86ebabadebd351460cc1465c29099eb6364c568fd62c498e26bf',
+  },
+  'BAG_Calendario_vaccinale_svizzero_2026_IT.pdf': {
+    url: '/reference-pdfs/D07',
+    sha256: '669473f8db4ca74d2edc396a6f2e019918e30e105b27c1dc97cafeeeb55d414a',
   },
 };
 

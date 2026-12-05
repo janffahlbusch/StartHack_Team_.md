@@ -4,11 +4,11 @@
 // How it stays accurate when data is missing or uncertain:
 // 1. Unknown facts (null) are never read as "no". When a rule needs one, the engine evaluates both
 //    answers; if they give the same verdict it answers, otherwise it asks exactly that question.
-// 2. Uncertain booklet data requires confirmation before evaluation; endpoint sampling cannot
-//    prove all independent row/date alternatives agree.
+// 2. Uncertain booklet data requires confirmation before evaluation. A confirmed year- or month-only
+//    date is evaluated at both ends of its range; the line answers only if every combination agrees.
 // 3. When the documents do not cover a case (OPEN items), the result is "unknown" with where to check.
 import { Ctx, isBranchable, Need, NoRecord, OpenItem, type Dose, type FactKey } from "./context";
-import { type ISODate } from "./dates";
+import { dateRange, type ISODate } from "./dates";
 import { doctorGates, insurance, pharmacy } from "./layers";
 import { RECOMMENDERS, type Rec } from "./recommend";
 import type { Rulebook } from "./rulebook";
@@ -120,17 +120,93 @@ function evaluateTarget(input: CounterInput, rulebook: Rulebook, target: Target,
     return unknownResult(rulebook, target, { key: "check.entry_date_impossible", params: { entries: impossible.map((e) => e.entry_id) } }, null, review);
   }
 
-  // Endpoint sampling cannot prove equivalence across independent row/date alternatives.
-  // Until all relevant data is confirmed, require review rather than return a precise date.
-  if (review.length) return unknownResult(rulebook, target, { key: "check.entries_change_answer", params: { entries: review } }, null, review);
+  // A confirmed year- or month-only date is bracketed below. Unconfirmed rows, rows without a
+  // date and too many imprecise rows still need the pharmacist first.
+  const bracketed = imprecise.filter((e) => e.date && e.confirmed_by_pharmacist);
+  const blocking = review.filter((id) => !bracketed.some((e) => e.entry_id === id) || bracketed.length > MAX_BRACKETED);
+  if (blocking.length) return unknownResult(rulebook, target, { key: "check.entries_change_answer", params: { entries: review } }, null, review);
   const duplicates = relevant.filter((e, i) => relevant.some((other, j) => j !== i && other.date === e.date));
   if (duplicates.length) {
     const ids = duplicates.map(e => e.entry_id);
     return unknownResult(rulebook, target, { key: "check.duplicate_doses", params: { entries: ids } }, null, ids);
   }
-  const doses: Dose[] = relevant.map(e => ({ entry_id: e.entry_id, vaccine: e.vaccine, date: e.date! }));
-  const result = solve(input, rulebook, target, today, doses, new Map(), 0);
-  return result.result === "unknown" ? { ...result, needs_review: relevant.map(e => e.entry_id) } : result;
+  const doses: Dose[] = relevant.map(e => ({ entry_id: e.entry_id, vaccine: e.vaccine, date: e.date!, self_reported: e.self_reported }));
+  const ids = relevant.map(e => e.entry_id);
+  const run = (ds: Dose[]) => evaluateBracketed(input, rulebook, target, today, ds, bracketed, ids);
+
+  // A declared dose is not a documented dose. Lines with a cited rule for it (dT: Impfplan Tab. 4)
+  // apply that rule; every other line answers only if counting it or not gives the same verdict.
+  const declared = doses.filter((d) => d.self_reported);
+  let result: VaccineResult | null;
+  if (declared.length && !rulebook.vaccines[target]?.self_reported_doses) {
+    const without = run(doses);
+    const counted = run(doses.map((d) => ({ ...d, self_reported: false })));
+    result = without && counted && coreOf(without) === coreOf(counted) ? without : null;
+    if (!result) {
+      const declaredIds = declared.map((d) => d.entry_id);
+      return unknownResult(rulebook, target, { key: "check.self_reported_dose", params: { entries: declaredIds } }, "KOMM_2.1_UNKNOWN", declaredIds);
+    }
+  } else result = run(doses);
+  if (!result) return unknownResult(rulebook, target, { key: "check.entries_change_answer", params: { entries: review } }, null, review);
+  return result.result === "unknown" ? { ...result, needs_review: ids } : result;
+}
+
+const MAX_BRACKETED = 4;
+
+/** The verdict without its calculation steps: what must agree before a bracketed answer is given. */
+function coreOf(r: VaccineResult): string {
+  return JSON.stringify(r.result === "answer" ? { ...r, recommendation: { ...r.recommendation, calculation: [] } } : r);
+}
+
+/**
+ * Evaluate with every imprecise date at the first and at the last day it can stand for (clamped to
+ * the birth date and today). The answer is given only when all combinations agree; otherwise null.
+ * The calculation shows the date as written ("1975") and an age as a range ("15–16").
+ */
+function evaluateBracketed(
+  input: CounterInput,
+  rulebook: Rulebook,
+  target: Target,
+  today: ISODate,
+  doses: Dose[],
+  imprecise: Entry[],
+  ids: string[],
+): VaccineResult | null {
+  if (!imprecise.length) return solve(input, rulebook, target, today, doses, new Map(), 0);
+  const ranges = imprecise.map((e) => {
+    let [lo, hi] = dateRange(e.date!, e.date_precision);
+    if (input.birth_date && lo < input.birth_date) lo = input.birth_date;
+    if (hi > today) hi = today;
+    return { id: e.entry_id, raw: e.date!, lo, hi };
+  });
+  const asWritten = new Map(ranges.flatMap((r) => [[r.lo, r.raw], [r.hi, r.raw]] as const));
+  const results: VaccineResult[] = [];
+  for (let combo = 0; combo < 1 << ranges.length; combo++) {
+    const pick = new Map(ranges.map((r, i) => [r.id, combo & (1 << i) ? r.hi : r.lo]));
+    results.push(solve(input, rulebook, target, today, doses.map((d) => (pick.has(d.entry_id) ? { ...d, date: pick.get(d.entry_id)! } : d)), new Map(), 0));
+  }
+  const first = results[0];
+  if (results.some((r) => coreOf(r) !== coreOf(first))) return null;
+  if (first.result !== "answer") return first;
+  // Informational steps can depend on the exact day (a dose just before or after a birthday). Show the
+  // most detailed variant; each step is merged over every combination that has it.
+  const all = results.map((r) => (r as Verdict).recommendation.calculation);
+  const longest = all.reduce((a, b) => (b.length > a.length ? b : a));
+  const nth = (c: typeof longest, key: string, n: number) => c.filter((step) => step.key === key)[n];
+  const merge = (values: unknown[]): unknown => {
+    if (values.every((v) => JSON.stringify(v) === JSON.stringify(values[0]))) return typeof values[0] === "string" && asWritten.has(values[0]) ? asWritten.get(values[0]) : values[0];
+    if (values.every((v) => typeof v === "string" && asWritten.has(v)) && new Set(values.map((v) => asWritten.get(v as string))).size === 1) return asWritten.get(values[0] as string);
+    if (values.every(Array.isArray) && values.every((v) => (v as unknown[]).length === (values[0] as unknown[]).length)) return (values[0] as unknown[]).map((_, i) => merge(values.map((v) => (v as unknown[])[i])));
+    if (values.every((v) => typeof v === "number")) return `${Math.min(...(values as number[]))}–${Math.max(...(values as number[]))}`;
+    return values[0];
+  };
+  const calculation = longest.map((step, i) => {
+    const n = longest.slice(0, i).filter((s) => s.key === step.key).length;
+    const same = all.map((c) => nth(c, step.key, n)).filter((s) => s !== undefined);
+    return { ...step, params: Object.fromEntries(Object.keys(step.params ?? {}).map((k) => [k, merge(same.map((s) => s.params?.[k]))])) as typeof step.params };
+  });
+  const note = { key: "calc.imprecise_dates_bracketed", params: { dates: ranges.map((r) => r.raw), entries: ids.filter((id) => ranges.some((r) => r.id === id)) }, source: null };
+  return { ...first, recommendation: { ...first.recommendation, calculation: [note, ...calculation] } };
 }
 
 function solve(
@@ -179,6 +255,7 @@ function buildVerdict(c: Ctx): Verdict {
   const warnings = [...rec.warnings];
   const pharm = pharmacy(c, rec, warnings);
   const ins = insurance(c, rec, doctorReasons);
+  if (c.today < ins.as_of) warnings.push(c.reason("warn.insurance_rules_from", "KLV_0_VERSION_2027", { as_of: ins.as_of }));
   const checks = rec.due ? [...rec.checks, c.reason("check.pre_vaccination_questionnaire", "IMPFPLAN_5C_ACUTE")] : rec.checks;
   return {
     vaccine: c.target,

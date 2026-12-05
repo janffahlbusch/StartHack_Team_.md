@@ -76,7 +76,7 @@ describe("invariants over generated inputs", () => {
         if (v.result !== "answer") continue;
         expect(v.recommendation.sources.length, JSON.stringify(v)).toBeGreaterThan(0);
         expect(v.pharmacy.sources.length).toBeGreaterThan(0);
-        if (v.insurance.reason.key !== "ins.rules_not_yet_effective" && (v.insurance.covered !== "no" || v.insurance.reason.key !== "ins.not_indicated")) expect(v.insurance.sources.length, v.insurance.reason.key).toBeGreaterThan(0);
+        if ((v.insurance.covered !== "no" || v.insurance.reason.key !== "ins.not_indicated")) expect(v.insurance.sources.length, v.insurance.reason.key).toBeGreaterThan(0);
       }
     }
   });

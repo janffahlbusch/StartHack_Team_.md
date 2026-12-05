@@ -15,18 +15,32 @@ describe("imprecise booklet dates", () => {
     expect(inputErrors(input, "2026-12-05")).toEqual(["entries.0.date"]);
   });
 
-  it("sends only the vaccine lines that use the imprecise dose to review", () => {
-    const dt = entry("dt", "1996", { date_precision: "year" });
-    const visit = evaluateVisit(person({ birth_date: "1981-01-23", entries: [dt], question: { vaccines: ["dt", "influenza"] } }));
+  it("sends only the vaccine lines whose answer the imprecise dose changes to review", () => {
+    // Last dose in 2006 at age 24 or 25: the next booster is 10 or 20 years later.
+    const y = entry("dt", "2006", { date_precision: "year" });
+    const entries = [entry("dt", "1989-05-01"), entry("dt", "1989-07-01"), y];
+    const visit = evaluateVisit(person({ birth_date: "1981-01-23", entries, question: { vaccines: ["dt", "influenza"] } }));
     expect(visit.validation_errors).toEqual([]);
     const [dtResult, flu] = visit.results;
-    expect(dtResult).toMatchObject({ result: "unknown", where_to_check: { key: "check.entries_change_answer" }, needs_review: [dt.entry_id] });
+    expect(dtResult).toMatchObject({ result: "unknown", where_to_check: { key: "check.entries_change_answer" }, needs_review: [y.entry_id] });
     expect(flu.result).not.toBe("unknown");
+  });
+
+  it("answers when both ends of a year-only date give the same verdict (B10: 1975 DiTe)", () => {
+    const y = entry("dt", "1975", { date_precision: "year" });
+    const entries = [y, entry("dt", "1999-06-04"), entry("dtpa", "2024-03-12")];
+    const [r] = evaluateVisit(person({ birth_date: "1959-08-08", entries, question: { vaccines: ["dt"] } })).results;
+    expect(r).toMatchObject({ result: "answer", recommendation: { status: "up_to_date", next_dose: { date: "2044-03-12" } } });
+    if (r.result !== "answer") return;
+    const calc = r.recommendation.calculation;
+    expect(calc[0]).toMatchObject({ key: "calc.imprecise_dates_bracketed", params: { dates: ["1975"] } });
+    expect(calc.find((s) => s.key === "calc.dt.basic_required")?.params).toMatchObject({ first_dose: "1975", age_at_first_dose: "15–16", required: 3, received: 3 });
   });
 
   it("does not read a dose from the birth year as given before birth", () => {
     const dt = entry("dt", "1977", { date_precision: "year" });
     const [result] = evaluateVisit(person({ birth_date: "1977-04-02", entries: [dt], question: { vaccines: ["dt"] } })).results;
-    expect(result).toMatchObject({ result: "unknown", where_to_check: { key: "check.entries_change_answer" } });
+    // Bracketed from the birth date: a first dose at age 0 needs 5 doses either way.
+    expect(result).toMatchObject({ result: "answer", recommendation: { status: "catch_up_needed", reason: { key: "dt.basic_incomplete", params: { received: 1, required: 5 } } } });
   });
 });

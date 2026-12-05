@@ -28,6 +28,7 @@ const rules: Rulebook = {
       basic_doses: param(3),
       booster_interval_years: param(10),
       dose_offsets_months_from_first: param([0, 1, 12]),
+      insurance: { from_age: param(3), schedule: param(null), work: param(false) },
     },
   },
   canton_conditions: {
@@ -96,6 +97,7 @@ describe('frontend rule engine integration', () => {
       { field: 'conditions.tbe_series_verified', affects: ['tbe'], sources: [scheduleSource] },
     ]);
     payload.input.conditions.tbe_series_verified = true;
+    payload.input.conditions.work_or_travel = false; // asked because basic insurance pays the booster from 2027
 
     const zh = await evaluate(payload);
     const vd = await evaluate({ input: { ...payload.input, language: 'de', pharmacy_canton: 'VD' } });
@@ -116,13 +118,15 @@ describe('frontend rule engine integration', () => {
     const targets = ['tbe', 'influenza'] as const;
     const date = '2026-12-05';
     const birth = '1992-03-14';
-    const incomplete = entryReviewFields({ ...doses[0], date_precision: 'month' });
+    // A month-only last dose moves the booster date, so the engine cannot answer either.
+    const incomplete = entryReviewFields({ ...doses[2], date_precision: 'month' });
 
     expect(entryReviewImpact(incomplete, targets, date, birth, rules)).toEqual({
       reason: 'date', targets: ['tbe'],
     });
-    Object.assign(payload.input.entries[0], incomplete);
-    expect((await evaluate(payload)).results[0]).toMatchObject({ vaccine: 'tbe', needs_review: ['dose-0'] });
+    Object.assign(payload.input.entries[2], incomplete);
+    Object.assign(payload.input.conditions, { tbe_series_verified: true, work_or_travel: false });
+    expect((await evaluate(payload)).results[0]).toMatchObject({ vaccine: 'tbe', needs_review: ['dose-2'] });
 
     const corrected = entryReviewFields(doses[0]);
     expect(entryReviewImpact(corrected, targets, date, birth, rules)).toBeNull();
