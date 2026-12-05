@@ -3,9 +3,10 @@ import { createConsultationQr } from '../api/consultationQr';
 import { DICTS } from '../i18n';
 import { useStore } from '../store';
 import type { ConsultationRequest } from '../types';
-import { Icon } from './ui';
+import { Icon, cx } from './ui';
 
-export function ConsultationQr() {
+/** `large` fills the transfer sheet; the default size sits in the questionnaire's done card. */
+export function ConsultationQr({ large = false }: { large?: boolean }) {
   const request = useStore((s) => s.response && s.engine === 'idle' ? s.request : null);
   const lang = useStore((s) => s.lang);
   const [image, setImage] = useState<{ request: ConsultationRequest; url: string | null }>();
@@ -39,12 +40,12 @@ export function ConsultationQr() {
   if (!request) return null;
   const current = image?.request === request ? image : undefined;
   return (
-    <div className="mt-5 flex flex-col items-center gap-2">
+    <div className={cx('flex flex-col items-center gap-2', large ? 'w-full' : 'mt-5')}>
       {current?.url ? (
-        <img src={current.url} alt={t.consultationCode} className="h-52 w-52 rounded-xl bg-white p-2" />
+        <img src={current.url} alt={t.consultationCode} className={cx('rounded-xl bg-white', large ? 'aspect-square w-full max-w-80 p-3' : 'h-52 w-52 p-2')} />
       ) : (
         <>
-          <span className="grid h-28 w-28 place-items-center rounded-xl border border-dashed border-line bg-bg text-muted">
+          <span className={cx('grid place-items-center rounded-xl border border-dashed border-line bg-bg text-muted', large ? 'aspect-square w-full max-w-80' : 'h-28 w-28')}>
             <Icon.qr width={35} height={35} />
           </span>
           <p role="status" className="text-[13px] text-muted">{current ? t.exportUnavailable : t.exportLoading}</p>

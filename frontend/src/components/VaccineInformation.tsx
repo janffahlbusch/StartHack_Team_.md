@@ -8,6 +8,7 @@ import { vaccineInfoView, type VaccineInfoPayload } from '../domain/vaccineInfo'
 import { DISPLAY_CODE, GROUP_OF } from '../domain/vaccines';
 import { DICTS, fmt, formatDate } from '../i18n';
 import { PATIENT_COPY } from '../i18n/patientExplainer';
+import { VACCINE_DETAIL_COPY } from '../i18n/vaccineDetails';
 import { INFORMATION_COPY, PLATFORM_LABELS, VACCINE_INFORMATION, VACCINE_INFO_COPY } from '../i18n/vaccineInformation';
 import { useStore } from '../store';
 import type { Lang } from '../types';
@@ -78,6 +79,7 @@ export function VaccinePanel({ title, lang, reader = false, onClose, children }:
   );
 }
 
+/** The vaccine information as its own card: name, a short overview, and a link into the reader. */
 export function VaccineInfoPreview({ target, info, lang, onOpen }: {
   target: Target;
   info?: VaccineInfoPayload | null;
@@ -92,15 +94,19 @@ export function VaccineInfoPreview({ target, info, lang, onOpen }: {
       type="button"
       aria-haspopup="dialog"
       onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); onOpen(); }}
-      className="flex w-full items-center gap-3 rounded-xl border border-line bg-bg/45 px-3.5 py-3 text-left hover:bg-raised"
+      className="relative block w-full overflow-hidden rounded-3xl bg-fg px-5 pb-4 pt-5 text-left text-bg transition-opacity hover:opacity-90"
     >
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold">{INFORMATION_COPY[lang].title}</span>
-        {(overview || !info) && (
-          <span lang={details?.contentLanguage ?? lang} className="mt-1 line-clamp-2 text-sm leading-snug text-muted">{overview ?? VACCINE_INFORMATION[target][lang][0]}</span>
-        )}
+      <span aria-hidden className="pointer-events-none absolute -right-5 -top-5 opacity-15">
+        <VaccineGlyph group={GROUP_OF[target]} size={132} />
       </span>
-      <Icon.chevron className="-rotate-90 shrink-0 text-muted" />
+      <span className="relative block max-w-[80%] text-[19px] font-semibold leading-snug tracking-tight">{DICTS[lang].vaccines[DISPLAY_CODE[target]].name}</span>
+      {(overview || !info) && (
+        <span lang={details?.contentLanguage ?? lang} className="relative mt-1.5 line-clamp-3 text-sm leading-relaxed opacity-75">{overview ?? VACCINE_INFORMATION[target][lang][0]}</span>
+      )}
+      <span className="relative mt-4 flex items-center justify-between text-[13px] font-semibold">
+        {VACCINE_DETAIL_COPY[lang].readMore}
+        <Icon.arrow />
+      </span>
     </button>
   );
 }

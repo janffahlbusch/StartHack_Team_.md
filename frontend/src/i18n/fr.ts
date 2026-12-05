@@ -149,7 +149,7 @@ export const fr: Dict = {
     rec: {
       recommended: 'À faire',
       up_to_date: 'À jour',
-      not_recommended: 'Non indiqué',
+      not_recommended: 'Non recommandé',
       contraindicated: 'Contre-indiqué',
       undetermined: 'Réponse requise',
       unclear: 'Incertain',

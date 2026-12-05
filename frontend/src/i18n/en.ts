@@ -148,7 +148,7 @@ export const en = {
     rec: {
       recommended: 'Due',
       up_to_date: 'Up to date',
-      not_recommended: 'Not indicated',
+      not_recommended: 'Not recommended',
       contraindicated: 'Contraindicated',
       undetermined: 'Needs answer',
       unclear: 'Unclear',
