@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { VaccineKey } from "../src/engine/types";
 import { readBooklet } from "../src/reader";
-import { parseOcrBoxesToPage } from "../src/reader/backends/layout-parser";
+import { findOfficialCardTableCrop, parseOcrBoxesToPage } from "../src/reader/backends/layout-parser";
 import { isSafeStage2DateCandidate, isSafeStage2ProductCandidate } from "../src/reader/backends/paddle";
 import { classifyVaccine } from "../src/reader/catalog";
 import { parseSwissDate } from "../src/reader/dates";
@@ -97,8 +97,20 @@ describe("classifyVaccine (product text only, never heading)", () => {
     expect(classifyVaccine("Zostavax").vaccine).toBe("herpes_zoster_live");
     expect(classifyVaccine("Pneumovax 23 Pneumokokken PPV23").vaccine).toBe("pneumo_ppv23");
     expect(classifyVaccine("Menveo Méningocoques ACWY").vaccine).toBe("men_acwy");
+    expect(classifyVaccine("Menveo MenA,C,W,Y").vaccine).toBe("men_acwy");
     expect(classifyVaccine("Bexsero Méningocoques B").vaccine).toBe("men_b");
     expect(classifyVaccine("Twinrix 720/20 Hepatitis A+B").vaccine).toBe("other");
+    expect(classifyVaccine("ProQuad Measles-Mumps-Rubella-Varicella").vaccine).toBe("other");
+    expect(classifyVaccine("Priorix-Tetra MMRV/RORV").vaccine).toBe("other");
+    expect(classifyVaccine("Menjugate (Men C)").vaccine).toBe("other");
+    expect(classifyVaccine("Encepur N Kinder FSME/MEVE").vaccine).toBe("tbe");
+    expect(classifyVaccine("InfanrixTM Hexa DTPe-HepB-Ipy").vaccine).toBe("dtpa_ipv");
+    expect(classifyVaccine("Infanrix DTPa-IPy").vaccine).toBe("dtpa_ipv");
+    expect(classifyVaccine("Prevenar 20e").vaccine).toBe("pneumo_pcv20");
+    expect(classifyVaccine("Comirnaty xBB..s").vaccine).toBe("covid_19");
+    const tetanoIt = classifyVaccine("Tetano (dichiarato)");
+    expect(tetanoIt.vaccine).toBe("tetanus");
+    expect(tetanoIt.fuzzy).toBe(false);
   });
 
   it("cautiously fuzzy-matches OCR typos on long brands and explicit DTP-polio labels", () => {
@@ -200,6 +212,18 @@ describe("parseSwissDate (never guesses missing parts)", () => {
     // Never guess dropped digits separated by internal gaps
     expect(parseSwissDate("04.03. 0 2").date).toBeNull();
     expect(parseSwissDate("30.1 .07").date).toBeNull();
+  });
+
+  it("parses written DE/FR/IT month dates and full 4-digit space-separated stamped dates", () => {
+    expect(parseSwissDate("12. MRZ. 2024")).toMatchObject({ date: "2024-03-12", date_precision: "day", confidenceCap: "high" });
+    expect(parseSwissDate("02. JUNI 1996")).toMatchObject({ date: "1996-06-02", date_precision: "day", confidenceCap: "high" });
+    expect(parseSwissDate("0 3. FEB. 1997")).toMatchObject({ date: "1997-02-03", date_precision: "day", confidenceCap: "high" });
+    expect(parseSwissDate("11. NOV. 1996")).toMatchObject({ date: "1996-11-11", date_precision: "day", confidenceCap: "high" });
+    expect(parseSwissDate("22. APR. 2021")).toMatchObject({ date: "2021-04-22", date_precision: "day", confidenceCap: "high" });
+    expect(parseSwissDate("7. Mai 76", { birthYear: 1975 })).toMatchObject({ date: "1976-05-07", date_precision: "day", confidenceCap: "high" });
+    expect(parseSwissDate("15 févr. 2022")).toMatchObject({ date: "2022-02-15", date_precision: "day", confidenceCap: "high" });
+    expect(parseSwissDate("10 mag 2023")).toMatchObject({ date: "2023-05-10", date_precision: "day", confidenceCap: "high" });
+    expect(parseSwissDate("01 02 1996")).toMatchObject({ date: "1996-02-01", date_precision: "day", confidenceCap: "high" });
   });
 });
 
@@ -341,6 +365,79 @@ describe("parseOcrBoxesToPage (line-level & date safety)", () => {
     expect(normalized.entries[0].has_stamp).toBe(true);
     expect(normalized.entries[1].self_reported).toBe(true);
     expect(normalized.entries[1].confidence).toBe("low");
+  });
+
+  it("parses Official Swiss Vaccination Card (BAG 311.230) with reversed columns, same-page DOB, X-grid filtering, and stacked multi-dates", () => {
+    const cardBoxes = [
+      { text: "Name: Muster", x0: 190, y0: 85, x1: 350, y1: 112 },
+      { text: "Vorname: Max", x0: 390, y0: 85, x1: 520, y1: 112 },
+      { text: "Geburtsdatum: 30.03.75", x0: 590, y0: 85, x1: 770, y1: 112 },
+      { text: "Basisimpfungen", x0: 200, y0: 150, x1: 380, y1: 175 },
+      { text: "Impfstoff", x0: 200, y0: 210, x1: 270, y1: 228 },
+      { text: "Datum", x0: 320, y0: 230, x1: 365, y1: 248 },
+      { text: "Stempel/Unterschrift", x0: 635, y0: 228, x1: 750, y1: 246 },
+      { text: "BEXSERO", x0: 205, y0: 262, x1: 295, y1: 280 },
+      { text: "Lot: ABX842AD", x0: 205, y0: 281, x1: 290, y1: 296 },
+      { text: "16.10.75", x0: 320, y0: 260, x1: 410, y1: 282 },
+      { text: "4.1.76", x0: 320, y0: 282, x1: 396, y1: 302 },
+      { text: "X", x0: 445, y0: 272, x1: 465, y1: 290 },
+      { text: "Dr. med. H. Baumann", x0: 645, y0: 262, x1: 760, y1: 280 },
+      { text: "3098 Köniz", x0: 660, y0: 282, x1: 735, y1: 298 },
+      { text: "Boostrix", x0: 205, y0: 326, x1: 290, y1: 344 },
+      { text: "12. MRZ. 2024 X X", x0: 320, y0: 326, x1: 490, y1: 348 },
+      { text: "Dr. med. P. Moser", x0: 645, y0: 326, x1: 760, y1: 344 },
+      { text: "3008 Bern", x0: 660, y0: 346, x1: 735, y1: 360 },
+      { text: "Wichtige Angaben:", x0: 200, y0: 1050, x1: 360, y1: 1072 },
+      { text: "Datum der Varizellendiagnose:", x0: 200, y0: 1200, x1: 400, y1: 1222 },
+    ];
+
+    expect(findOfficialCardTableCrop(cardBoxes, 1000, 1400, "single")).not.toBeNull();
+    expect(findOfficialCardTableCrop(cardBoxes, 1000, 1400, "left")).toBeNull();
+
+    const parsed = parseOcrBoxesToPage(cardBoxes, 1000, 1400, "single");
+    expect(parsed.page1?.birth_date_raw).toBe("30.03.75");
+    expect(parsed.rows).toHaveLength(3);
+    expect(parsed.rows[0].date_raw).toBe("16.10.75");
+    expect(parsed.rows[1].date_raw).toBe("4.1.76");
+    expect(parsed.rows[2].date_raw).toBe("12. MRZ. 2024");
+    expect(parsed.rows[2].date_box!.x1).toBeLessThan(480);
+
+    const normalized = normalizeExtractions([
+      {
+        page: {
+          fileName: "R2_Test_p1.jpg",
+          pageNumber: 1,
+          side: "single",
+          width: 1000,
+          height: 1400,
+          jpegBuffer: new Uint8Array(),
+          base64: "",
+        },
+        raw: parsed,
+      },
+    ]);
+
+    expect(normalized.page1?.birth_date).toBe("1975-03-30");
+    expect(normalized.entries).toHaveLength(3);
+    expect(normalized.entries[0]).toMatchObject({
+      entry_id: "R2-p1-r1",
+      vaccine: "men_b",
+      date: "1975-10-16",
+      has_stamp: true,
+      confirmed_by_pharmacist: false,
+    });
+    expect(normalized.entries[1]).toMatchObject({
+      entry_id: "R2-p1-r2",
+      vaccine: "men_b",
+      date: "1976-01-04",
+      has_stamp: true,
+    });
+    expect(normalized.entries[2]).toMatchObject({
+      entry_id: "R2-p1-r3",
+      vaccine: "dtpa",
+      date: "2024-03-12",
+      has_stamp: true,
+    });
   });
 });
 

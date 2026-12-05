@@ -575,6 +575,72 @@ export async function detectStampInkInBoxes(
 }
 
 /**
+ * Crops an in-memory JPEG buffer around a page sub-region for targeted OCR re-detection
+ * (e.g. Official Swiss Card tables below diagonal headers). Never persisted.
+ */
+export async function cropPageRegionJpeg(
+  page: PreparedPage,
+  box: PixelBox,
+): Promise<{ jpegBuffer: Uint8Array; left: number; top: number; width: number; height: number }> {
+  const left = Math.max(0, Math.floor(box.x0));
+  const top = Math.max(0, Math.floor(box.y0));
+  const right = Math.min(page.width, Math.ceil(box.x1));
+  const bottom = Math.min(page.height, Math.ceil(box.y1));
+  const width = Math.max(1, right - left);
+  const height = Math.max(1, bottom - top);
+
+  if (typeof createImageBitmap !== "undefined") {
+    const bitmap = await createImageBitmap(
+      new Blob([new Uint8Array(page.jpegBuffer)], { type: "image/jpeg" }),
+    );
+    try {
+      let blob: Blob;
+      if (typeof OffscreenCanvas !== "undefined") {
+        const canvas = new OffscreenCanvas(width, height);
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("2D context unavailable");
+        ctx.drawImage(bitmap, left, top, width, height, 0, 0, width, height);
+        blob = await canvas.convertToBlob({ type: "image/jpeg", quality: 0.92 });
+      } else {
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("2D context unavailable");
+        ctx.drawImage(bitmap, left, top, width, height, 0, 0, width, height);
+        blob = await new Promise<Blob>((resolve, reject) => {
+          canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("toBlob failed"))), "image/jpeg", 0.92);
+        });
+      }
+      return {
+        jpegBuffer: new Uint8Array(await blob.arrayBuffer()),
+        left,
+        top,
+        width,
+        height,
+      };
+    } finally {
+      bitmap.close();
+    }
+  }
+
+  const pkg = "sharp";
+  const sharpMod = await import(/* @vite-ignore */ pkg);
+  const sharp = sharpMod.default ?? sharpMod;
+  const buf = await sharp(Buffer.from(page.jpegBuffer))
+    .extract({ left, top, width, height })
+    .jpeg({ quality: 92 })
+    .toBuffer();
+  return {
+    jpegBuffer: new Uint8Array(buf),
+    left,
+    top,
+    width,
+    height,
+  };
+}
+
+/**
  * Crops an in-memory JPEG data URL around a row box for pharmacist review UI (never persisted).
  */
 export async function cropRowPreviewDataUrl(

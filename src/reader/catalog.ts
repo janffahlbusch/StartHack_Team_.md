@@ -12,17 +12,17 @@ const VACCINE_RULES: ReadonlyArray<{ vaccine: VaccineKey; patterns: RegExp[] }> 
   {
     vaccine: "dtpa_ipv",
     patterns: [
-      /\binfanrix\s*hexa\b/i,
-      /\binfanrix\s*d?tpa[- ]?ipv\b/i,
+      /\binfanrix(?:tm|m|[™®])?\s*hex[ae]\b/i,
+      /\binfanrix(?:tm|m|[™®])?\s*d?tpa[- ]?[ie1dl]p[vy]\b/i,
       /\binfanrix[- ]?ipv\b/i,
-      /\bboostrix[- ]?polio\b/i,
+      /\bb[co0]?o?str[i1l]?x[- ]?po(?:l[i1l][co0]|ti[o0])\b/i,
       /\brepevax\b/i,
       /\btetraxim\b/i,
       /\bpentaxim\b/i,
       /\bhexaxim\b/i,
       /\bvaxelis\b/i,
       /[db]i?te\s*pe[rn].*po[lt]io/i,
-      /\b[db8s]tp[a]?[- +/]*(?:po[lt]i[o0]|[ie1dl]pv)\b/i,
+      /\b[db8s]tp[ae]?[- +/]*(?:(?:h|li)ep[ab][- +/]*)?(?:po[lt]i[o0]|[ie1dl]p[vy])\b/i,
       /\bdtpa[- +/]*ipv\b/i,
     ],
   },
@@ -30,7 +30,7 @@ const VACCINE_RULES: ReadonlyArray<{ vaccine: VaccineKey; patterns: RegExp[] }> 
     vaccine: "dtpa",
     patterns: [
       // Never treat Boostrix + polio/polo OCR text as pertussis without polio.
-      /\bboostr[i1l]?x\b(?!.*po(?:l[io0]?[o0]|ti[o0]))/i,
+      /\bbo[o0]str[i1l]?x\b(?!.*po(?:l[i1l]?[ico0]|ti[o0]))/i,
       /\badacel\b/i,
       /\bdtpa\b/i,
       /\btdap\b/i,
@@ -43,7 +43,7 @@ const VACCINE_RULES: ReadonlyArray<{ vaccine: VaccineKey; patterns: RegExp[] }> 
   {
     vaccine: "dt",
     patterns: [
-      /\btd[- ]?pur\b/i,
+      /\btd[- ]?pur\b|\btdpur\b/i,
       /\bdt[- ]?vax\b/i,
       /dipht[eéh]r.*t[eé]tan/i,
       /(?:^|[\s,(/+])(?:dt|td)(?:$|[\s,.)/+])/i,
@@ -51,11 +51,11 @@ const VACCINE_RULES: ReadonlyArray<{ vaccine: VaccineKey; patterns: RegExp[] }> 
   },
   {
     vaccine: "tetanus",
-    patterns: [/\btetanol\b/i, /\btetavax\b/i, /\bt[eé]tanos\b/i, /\btetanus\b/i],
+    patterns: [/\btetanol\b/i, /\btetavax\b/i, /\bt[eé]tanos\b/i, /\btetano\b/i, /\btetanus\b/i],
   },
   {
     vaccine: "tbe",
-    patterns: [/\bfsme\b/i, /\bencep?ur\b/i, /\btbe\b/i, /enc[eé]phalite.*[aà]\s*tiques/i],
+    patterns: [/\bfsme\b/i, /\bmeve\b/i, /\bencep?ur\b/i, /\btbe\b/i, /enc[eé]phalite.*[aà]\s*tiques/i],
   },
   {
     vaccine: "influenza",
@@ -82,7 +82,8 @@ const VACCINE_RULES: ReadonlyArray<{ vaccine: VaccineKey; patterns: RegExp[] }> 
       /\bbiontech\b/i,
       /\bmoderna\b/i,
       /\blp\.8\.1\b/i,
-      /\bjn\.1\b/i,
+      /\bkp\.?2\b/i,
+      /\bjn\.?1\b/i,
       /\bxbb\b/i,
     ],
   },
@@ -104,19 +105,27 @@ const VACCINE_RULES: ReadonlyArray<{ vaccine: VaccineKey; patterns: RegExp[] }> 
   },
   {
     vaccine: "pneumo_pcv20",
-    patterns: [/\bprevenar\s*20\b/i, /\bapexxnar\b/i, /\bpcv\s*20\b/i],
+    patterns: [/\bprevenar\s*20(?=\b|[^0-9])/i, /\bapexxnar\b/i, /\bpcv\s*20(?=\b|[^0-9])/i],
   },
   {
     vaccine: "pneumo_pcv15",
-    patterns: [/\bvaxneuvance\b/i, /\bpcv\s*15\b/i],
+    patterns: [/\bvaxneuvance\b/i, /\bpcv\s*15(?=\b|[^0-9])/i],
   },
   {
     vaccine: "pneumo_pcv13",
-    patterns: [/\bprev(?:e)?nar\s*13\b/i, /\bpcv\s*13\b/i],
+    patterns: [/\bprev(?:e)?nar\s*13(?=\b|[^0-9])/i, /\bpcv\s*13(?=\b|[^0-9])/i],
   },
   {
     vaccine: "men_acwy",
-    patterns: [/\bmen\s*veo\b/i, /\bnimenrix\b/i, /\bmenquadfi\b/i, /\bmencevax\b/i, /\bacwy\b/i, /m[eé]ningocoques?\s*acwy/i],
+    patterns: [
+      /\bmen\s*veo\b/i,
+      /\bnimenrix\b/i,
+      /\bmenquadfi\b/i,
+      /\bmencevax\b/i,
+      /\bacwy\b/i,
+      /\bmen\s*a[, /.]*c[, /.]*w[, /.]*y\b/i,
+      /m[eé]ningocoques?\s*acwy/i,
+    ],
   },
   {
     vaccine: "men_b",
@@ -129,12 +138,15 @@ const VACCINE_RULES: ReadonlyArray<{ vaccine: VaccineKey; patterns: RegExp[] }> 
   {
     vaccine: "other",
     patterns: [
-      /\bm\s*m\s*r\b/i,
+      /\bm\s*m\s*r\s*v?\b/i,
       /\bpriorix\b/i,
+      /\bproquad\b/i,
       /m-m-rvaxpro/i,
-      /\bror\b/i,
+      /\brorv?\b/i,
       /\bmasern\b/i,
       /\brougeole\b/i,
+      /\bmenjugate\b/i,
+      /\bmen\s*c\b/i,
       /\bengerix\b/i,
       /\btwin[rv]ix\b/i,
       /\bhavrix\b/i,
@@ -195,6 +207,8 @@ const SWISS_BRAND_LEXICON: ReadonlyArray<{ brand: string; vaccine: VaccineKey }>
   { brand: "twinrix", vaccine: "other" },
   { brand: "engerix", vaccine: "other" },
   { brand: "priorix", vaccine: "other" },
+  { brand: "proquad", vaccine: "other" },
+  { brand: "menjugate", vaccine: "other" },
   { brand: "gardasil", vaccine: "other" },
   { brand: "cervarix", vaccine: "other" },
   { brand: "havrix", vaccine: "other" },
@@ -360,7 +374,25 @@ export function classifyVaccine(productRaw: string | null): VaccineClassificatio
   }
 
   const trimmed = productRaw.trim();
-  if (!trimmed || /\.\.|…|\?/.test(trimmed) || trimmed.replace(/[^a-z0-9]/gi, "").length < 2) {
+  if (!trimmed || /[…?]/.test(trimmed) || trimmed.replace(/[^a-z0-9]/gi, "").length < 2) {
+    return { vaccine: "unknown", matched: false, fuzzy: false, unclearReason: "blurred or truncated product text", unclearCode: "product_truncated" };
+  }
+
+  // If ".." appears in a product string (e.g. truncated "Dukor.. 2x"), reject unless an intact
+  // unambiguous single-vaccine Swiss brand word exists outside the ".." token (e.g. "Comirnaty xBB..s").
+  if (/\.\./.test(trimmed)) {
+    const intactTokens = trimmed
+      .split(/\s+/)
+      .filter((tok) => !/\.\./.test(tok))
+      .join(" ");
+    if (intactTokens) {
+      const intactLower = foldAscii(intactTokens);
+      for (const entry of SWISS_BRAND_LEXICON) {
+        if (new RegExp(`\\b${entry.brand}\\b`, "i").test(intactLower)) {
+          return { vaccine: entry.vaccine, matched: true, fuzzy: false, unclearReason: null, unclearCode: null };
+        }
+      }
+    }
     return { vaccine: "unknown", matched: false, fuzzy: false, unclearReason: "blurred or truncated product text", unclearCode: "product_truncated" };
   }
 

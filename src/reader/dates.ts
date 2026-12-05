@@ -27,6 +27,88 @@ function pad2(n: number): string {
   return String(n).padStart(2, "0");
 }
 
+const MONTH_NAME_MAP: Readonly<Record<string, number>> = {
+  // German
+  jan: 1,
+  jaen: 1,
+  januar: 1,
+  feb: 2,
+  febr: 2,
+  februar: 2,
+  mrz: 3,
+  mar: 3,
+  maerz: 3,
+  marz: 3,
+  apr: 4,
+  april: 4,
+  mai: 5,
+  may: 5,
+  jun: 6,
+  juni: 6,
+  jul: 7,
+  juli: 7,
+  aug: 8,
+  august: 8,
+  sep: 9,
+  sept: 9,
+  september: 9,
+  okt: 10,
+  oktober: 10,
+  nov: 11,
+  november: 11,
+  dez: 12,
+  dezember: 12,
+  // French
+  janv: 1,
+  janvier: 1,
+  fev: 2,
+  fevr: 2,
+  fevrier: 2,
+  mars: 3,
+  avr: 4,
+  avril: 4,
+  juin: 6,
+  juil: 7,
+  juillet: 7,
+  aout: 8,
+  septembre: 9,
+  oct: 10,
+  octobre: 10,
+  novembre: 11,
+  dec: 12,
+  decembre: 12,
+  // Italian
+  gen: 1,
+  gennaio: 1,
+  febb: 2,
+  febbraio: 2,
+  marzo: 3,
+  aprile: 4,
+  mag: 5,
+  maggio: 5,
+  giu: 6,
+  giugno: 6,
+  lug: 7,
+  luglio: 7,
+  ago: 8,
+  agosto: 8,
+  sett: 9,
+  settembre: 9,
+  ott: 10,
+  ottobre: 10,
+  dic: 12,
+  dicembre: 12,
+};
+
+function parseWrittenMonth(token: string): number | null {
+  const folded = token
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z]/g, "");
+  return MONTH_NAME_MAP[folded] ?? null;
+}
+
 function expandTwoDigitYear(yy: number, todayYear: number, birthYear?: number | null): number {
   const pivot = todayYear % 100;
   let year = yy <= pivot ? 2000 + yy : 1900 + yy;
@@ -59,6 +141,70 @@ export function parseSwissDate(
   const todayYear = Number(today.slice(0, 4));
   const birthYear = opts?.birthYear ?? null;
   const trimmedRaw = raw.trim();
+
+  // Written DE/FR/IT month dates (e.g., "12. MRZ. 2024", "02. JUNI 1996", "7. Mai 76", "22. APR. 2021")
+  const writtenMonthMatch = trimmedRaw.match(
+    /^(\d{1,2}|\d\s+\d)\s*\.?\s*([A-Za-zÀ-ÿ]{3,10})\.?\s*(\d{2}|\d{4})$/,
+  );
+  if (writtenMonthMatch) {
+    const day = Number(writtenMonthMatch[1].replace(/\s+/g, ""));
+    const month = parseWrittenMonth(writtenMonthMatch[2]);
+    const yearStr = writtenMonthMatch[3];
+    if (month !== null) {
+      const year =
+        yearStr.length === 2
+          ? expandTwoDigitYear(Number(yearStr), todayYear, birthYear)
+          : Number(yearStr);
+      if (isValidCalendarDate(year, month, day) && year >= 1900) {
+        const iso = `${year}-${pad2(month)}-${pad2(day)}`;
+        if (iso <= today) {
+          const issues: ReaderIssueCode[] = [];
+          let confidenceCap: Confidence = "high";
+          if (birthYear && year < birthYear) {
+            issues.push("date_before_birth");
+            confidenceCap = "low";
+          }
+          return {
+            date: iso,
+            date_precision: "day",
+            ...withIssues(issues),
+            confidenceCap,
+          };
+        }
+        return {
+          date: null,
+          date_precision: null,
+          ...withIssues(["date_out_of_range"]),
+          confidenceCap: "low",
+        };
+      }
+    }
+  }
+
+  // Space-separated full DD MM YYYY date (e.g. stamped/handwritten "01 02 1996" where dots are faint)
+  const spacedFullMatch = trimmedRaw.match(/^(\d{2})\s+(\d{2})\s+(\d{4})$/);
+  if (spacedFullMatch) {
+    const day = Number(spacedFullMatch[1]);
+    const month = Number(spacedFullMatch[2]);
+    const year = Number(spacedFullMatch[3]);
+    if (isValidCalendarDate(year, month, day) && year >= 1900) {
+      const iso = `${year}-${pad2(month)}-${pad2(day)}`;
+      if (iso <= today) {
+        const issues: ReaderIssueCode[] = [];
+        let confidenceCap: Confidence = "high";
+        if (birthYear && year < birthYear) {
+          issues.push("date_before_birth");
+          confidenceCap = "low";
+        }
+        return {
+          date: iso,
+          date_precision: "day",
+          ...withIssues(issues),
+          confidenceCap,
+        };
+      }
+    }
+  }
 
   // Reject dates with a dropped digit indicated by an isolated single digit before a separator or at the end (e.g. "30.1 .07", "04.03. 0 2").
   if (/[./]\s*\d\s+\d$/.test(trimmedRaw) || /[./]\s*\d\s+[./]/.test(trimmedRaw)) {

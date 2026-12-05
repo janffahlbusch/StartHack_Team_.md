@@ -4,8 +4,10 @@ import { parseSwissDate } from "./dates";
 import { issue, issueText } from "./issues";
 import type { PreparedPage, RawPageExtraction, RawRow } from "./types";
 
-const SELF_REPORTED_RE = /lt\.?\s*pat|laut\s+pat|recopi[eé]|copi[eé]|selbst|secondo\s+il\s+paz|riferit[oa]|ricopiat[oa]/i;
+const SELF_REPORTED_RE =
+  /lt\.?\s*pat|laut\s+pat|recopi[eé]|copi[eé]|selbst|secondo\s+il\s+paz|riferit[oa]|ricopiat[oa]|dichiarat[oa]/i;
 const DOSE_LABEL_RE = /\b(1re\s*dose|2e\s*dose|3e\s*dose|1a\s*dose|2a\s*dose|3a\s*dose|[12]\/[23]|auffrischung|rappel|richiamo|booster|2x|[123]\.)(?=\s|$)/i;
+const DATE_ANNOTATION_RE = /\b\d{1,2}\.?\s*ssw\b/i;
 const LOT_RE = /(?:lot(?:to)?|ch\.?)\s*[:.]?\s*([A-Z0-9-]{4,12})/i;
 const PERSONAL_NAME_RE = /\b(name|vorname|nom|pr[eé]nom|cognome|adresse|address|indirizzo|str\.?|strasse|rue|chemin)\b/i;
 
@@ -28,7 +30,7 @@ function cleanText(value: string | null | undefined): string | null {
 }
 
 function extractBookletPrefix(fileName: string): string {
-  const match = fileName.match(/(?:^|[^a-z0-9])(B\d+)(?:[^a-z0-9]|$)/i);
+  const match = fileName.match(/(?:^|[^a-z0-9])([BR]\d+)(?:[^a-z0-9]|$)/i);
   return match ? match[1].toUpperCase() : "entry";
 }
 
@@ -64,6 +66,9 @@ function extractDoseAndCleanDate(
         doseLabel = doseInDate[1];
       }
       dateRaw = cleanText(dateRaw.replace(doseInDate[0], " "));
+    }
+    if (dateRaw && DATE_ANNOTATION_RE.test(dateRaw)) {
+      dateRaw = cleanText(dateRaw.replace(DATE_ANNOTATION_RE, " "));
     }
   }
 
@@ -189,8 +194,21 @@ export function normalizeExtractions(
   let page1: BookletPage1 | null = null;
 
   for (const item of pages) {
-    if (item.raw.is_page1 && !page1) {
-      page1 = normalizePage1(item.raw.page1);
+    if (!item.raw.page1 && !item.raw.is_page1) {
+      continue;
+    }
+    const candidate = normalizePage1(item.raw.page1);
+    if (!candidate) {
+      continue;
+    }
+    if (!page1) {
+      page1 = candidate;
+    } else {
+      page1 = {
+        birth_date: page1.birth_date ?? candidate.birth_date,
+        allergies_raw: page1.allergies_raw ?? candidate.allergies_raw,
+        remarks_raw: page1.remarks_raw ?? candidate.remarks_raw,
+      };
     }
   }
 
@@ -198,10 +216,10 @@ export function normalizeExtractions(
   const entries: Entry[] = [];
 
   for (const item of pages) {
-    if (item.raw.is_page1) {
+    const rows = item.raw.rows ?? [];
+    if (item.raw.is_page1 && rows.length === 0) {
       continue;
     }
-    const rows = item.raw.rows ?? [];
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
       if (!cleanText(row.date_raw) && !cleanText(row.product_raw)) {
