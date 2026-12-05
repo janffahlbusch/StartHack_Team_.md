@@ -110,11 +110,6 @@ export const Icon = {
       <path d="M13.2 9.6A5.6 5.6 0 016.4 2.8a5.6 5.6 0 106.8 6.8z" />
     </svg>
   ),
-  braces: (p: SVGProps<SVGSVGElement>) => (
-    <svg {...base(p)}>
-      <path d="M5.5 2.5c-1.3 0-2 .6-2 1.8v1.9c0 .9-.5 1.5-1.3 1.8.8.3 1.3.9 1.3 1.8v1.9c0 1.2.7 1.8 2 1.8M10.5 2.5c1.3 0 2 .6 2 1.8v1.9c0 .9.5 1.5 1.3 1.8-.8.3-1.3.9-1.3 1.8v1.9c0 1.2-.7 1.8-2 1.8" />
-    </svg>
-  ),
   refresh: (p: SVGProps<SVGSVGElement>) => (
     <svg {...base(p)}>
       <path d="M13 3.5v3h-3M3 12.5v-3h3" />
