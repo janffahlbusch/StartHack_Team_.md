@@ -276,11 +276,11 @@ export function ScanFlow() {
                   <p className="text-[17px] font-medium">{t.ui.scanDrop}</p>
                   {error && <p role="alert" className="text-[13px] text-muted">{error}</p>}
                   <div className="flex flex-wrap justify-center gap-2">
-                    <Button variant="solid" onClick={() => fileRef.current?.click()} autoFocus>
+                    <Button variant="solid" onClick={() => setCameraOpen(true)} autoFocus>
                       <Icon.scan />
-                      {t.ui.scanChoose}
+                      {t.ui.scanCamera}
                     </Button>
-                    <Button onClick={() => setCameraOpen(true)}>{t.ui.scanCamera}</Button>
+                    <Button onClick={() => fileRef.current?.click()}>{t.ui.scanChoose}</Button>
                   </div>
                 </div>
               </div>
@@ -544,8 +544,8 @@ export function ScanFlow() {
                   </ul>
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-3 border-t border-line px-7 py-4">
-                  <Button onClick={() => fileRef.current?.click()}>{t.ui.scanAddPages}</Button>
                   <Button onClick={() => setCameraOpen(true)}>{t.ui.scanCamera}</Button>
+                  <Button onClick={() => fileRef.current?.click()}>{t.ui.scanAddPages}</Button>
                   <div className="flex-1" />
                   {editId
                     ? <Button onClick={() => setDialog(null)}>{t.ui.card.cancel}</Button>
