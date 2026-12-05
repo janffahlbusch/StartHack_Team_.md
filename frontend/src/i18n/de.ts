@@ -128,7 +128,7 @@ export const de: Dict = {
 
   options: {
     'conditions.risk_conditions': { nursing_home: "Wohnt im Pflegeheim", infant_contact: "Regelmässiger Kontakt mit Säuglingen unter 6 Monaten", risk_person_contact: "Regelmässiger Kontakt mit Personen mit erhöhtem Gripperisiko", health_worker: "Gesundheitsfachperson" },
-    visit_reason: { routine: "Routinekontrolle", injury: "Verletzung", travel: "Reise", occupational: "Beruflich", patient_request: "Patientenwunsch" },
+    visit_reason: { walk_in: "Spontanbesuch", injury: "Verletzung", travel: "Reise", occupational: "Beruflich", patient_request: "Patientenwunsch" },
     risk_screen: { pregnant: "Schwanger", autoimmune: "Autoimmunerkrankung", contraindication_or_allergy_noted: "Bekannte Kontraindikation oder Allergie gegen einen Impfstoff" },
     risk_groups: { influenza_risk: "Grippe", covid_risk: "COVID-19", pneumo_risk: "Pneumokokken", rsv_risk: "RSV", rsv_high_risk: "RSV: hohes Risiko", rsv_very_high_risk: "RSV: sehr hohes Risiko", men_risk: "Meningokokken" },
     rsv_risk_level: { high: "Hohes Risiko", very_high: "Sehr hohes Risiko" },
