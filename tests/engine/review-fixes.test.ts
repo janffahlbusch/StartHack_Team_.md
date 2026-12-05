@@ -3,6 +3,8 @@
 // - immunodeficient people boost dT every 10 years (DT-S10, IMPFPLAN_T1_FN13_IMMUNO)
 // - the basic-dose schedule cites its actual source (IMPFPLAN_T4_AGE_DOSES)
 import { describe, expect, it } from 'vitest';
+import { evaluate as evaluateWithRulebook } from '../../src/engine';
+import { isRulebook } from '../../src/engine/rulebook';
 import { evaluate, entry, person, RULEBOOK } from './fixtures';
 import type { CounterInput, Target } from '../../src/engine/types';
 
@@ -61,5 +63,55 @@ describe('review regressions', () => {
     const s = RULEBOOK.sources.find((x) => x.id === p.source)!;
     expect(s.quote).toContain('3–5 Dosen');
     expect(s.locator).toMatchObject({ pdf_page: 21 });
+  });
+});
+
+describe('cantonal dTpa-IPV restrictions', () => {
+  const restricted = 'warn.no_ipv_combination_in_canton';
+  const review = 'warn.ipv_formulation_review';
+  const input = (canton: string) => person({
+    pharmacy_canton: canton,
+    birth_date: '2001-01-01',
+    entries: [entry('dtpa', '2012-01-01')],
+    question: { vaccines: ['pertussis'] },
+  });
+
+  it('does not warn when the workbook lists dTpa-IPV in St. Gallen', () => {
+    const result = evaluate(input('SG'))[0];
+    expect(result).toMatchObject({ result: 'answer', recommendation: { status: 'booster_due' } });
+    expect(result).not.toMatchObject({ warnings: expect.arrayContaining([expect.objectContaining({ key: restricted })]) });
+    expect(result).not.toMatchObject({ warnings: expect.arrayContaining([expect.objectContaining({ key: review })]) });
+  });
+
+  it.each([['FR', 'allowed'], ['VD', 'follow_up_only']])('shows the cited restriction in %s and preserves %s', (canton, permission) => {
+    expect(evaluate(input(canton))[0]).toMatchObject({
+      result: 'answer',
+      pharmacy: { permission },
+      warnings: expect.arrayContaining([{ key: restricted, source: `CANTON_${canton}_DTPA`, params: { canton } }]),
+    });
+  });
+
+  it('asks for review when the workbook leaves the formulation unclear', () => {
+    expect(evaluate(input('ZH'))[0]).toMatchObject({
+      result: 'answer',
+      warnings: expect.arrayContaining([{ key: review, source: 'CANTON_ZH_DTPA', params: { canton: 'ZH' } }]),
+    });
+  });
+
+  it('accepts legacy rulebooks and asks for review when their structured value is absent', () => {
+    const legacy = structuredClone(RULEBOOK);
+    for (const row of legacy.cantonal.rules) delete row.dtpa_ipv_permission;
+    expect(isRulebook(legacy)).toBe(true);
+    expect(evaluateWithRulebook(input('FR'), legacy)[0]).toMatchObject({
+      result: 'answer',
+      warnings: expect.arrayContaining([{ key: review, source: 'CANTON_FR_DTPA', params: { canton: 'FR' } }]),
+    });
+  });
+
+  it('does not use the St. Gallen listing to establish plain dT permission', () => {
+    expect(run(input('SG'), 'dt')).toMatchObject({
+      result: 'answer',
+      pharmacy: { permission: 'not_confirmed', conditions_key: 'pharmacy.dt_formulation_review' },
+    });
   });
 });

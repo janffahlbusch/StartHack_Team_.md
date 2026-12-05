@@ -177,7 +177,7 @@ function buildVerdict(c: Ctx): Verdict {
   const recSources = [...c.used];
   const doctorReasons = doctorGates(c, rec);
   const warnings = [...rec.warnings];
-  const pharm = pharmacy(c, warnings);
+  const pharm = pharmacy(c, rec, warnings);
   const ins = insurance(c, rec, doctorReasons);
   const checks = rec.due ? [...rec.checks, c.reason("check.pre_vaccination_questionnaire", "IMPFPLAN_5C_ACUTE")] : rec.checks;
   return {

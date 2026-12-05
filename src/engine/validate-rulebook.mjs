@@ -61,6 +61,7 @@ export function validateRulebook(r) {
     if(!obj(row)) { errors.push('cantonal row'); continue; }
     const key = `${row.canton}|${row.vaccine}`;
     if(pairs.has(key) || !CANTONS.includes(row.canton) || !['allowed','not_in_cantonal_list','follow_up_only'].includes(row.permission) || !(row.min_age === null || Number.isInteger(row.min_age) && row.min_age>=0 && row.min_age<=130)) errors.push(`cantonal row: ${key}`);
+    if(row.dtpa_ipv_permission !== undefined && (row.vaccine !== 'dtpa' || !['listed','excluded'].includes(row.dtpa_ipv_permission))) errors.push(`cantonal dTpa-IPV permission: ${key}`);
     pairs.add(key);
     if(!ids.has(`CANTON_${row.canton}_${String(row.vaccine).toUpperCase()}`)) errors.push(`cantonal citation: ${key}`);
     for(const k of ['note','status','url','source','source_date','prescription']) if(row[k] !== null && typeof row[k] !== 'string') errors.push(`cantonal ${k}`);

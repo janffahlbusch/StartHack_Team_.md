@@ -52,7 +52,7 @@ const NATIONAL_ORDER = new Set([
 
 // ---------------------------------------------------------------- pharmacy permission
 
-export function pharmacy(c: Ctx, warnings: Reason[]): Verdict["pharmacy"] {
+export function pharmacy(c: Ctx, rec: Rec, warnings: Reason[]): Verdict["pharmacy"] {
   const canton = c.input.pharmacy_canton;
   const key = c.vaccine().cantonal_key as string;
   const row = c.rulebook.cantonal.rules.find((r) => r.canton === canton && r.vaccine === key);
@@ -79,8 +79,12 @@ export function pharmacy(c: Ctx, warnings: Reason[]): Verdict["pharmacy"] {
     conditions_key = "pharmacy.dt_formulation_review";
     sources.push("IMPFPLAN_T1_FN13_NO_DT");
   }
-  if ((c.target === "dt" || c.target === "pertussis") && row.note?.includes("IPV")) {
-    warnings.push(c.reason("warn.no_ipv_combination_in_canton", sources[0], { canton }));
+  if (rec.due && row.vaccine === "dtpa" && row.permission !== "not_in_cantonal_list") {
+    if (row.dtpa_ipv_permission === "excluded") {
+      warnings.push(c.reason("warn.no_ipv_combination_in_canton", sources[0], { canton }));
+    } else if (row.dtpa_ipv_permission === undefined) {
+      warnings.push(c.reason("warn.ipv_formulation_review", sources[0], { canton }));
+    }
   }
 
   const status = row.status ?? "";
