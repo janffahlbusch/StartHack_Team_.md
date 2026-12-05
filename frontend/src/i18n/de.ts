@@ -255,7 +255,6 @@ export const de: Dict = {
     scanPage: 'Seite {page} von {total} wird gelesen',
     scanUseBirthDate: 'Geburtsdatum übernehmen',
 
-    fictionalOnly: 'Verwenden Sie nur fiktive Daten.',
     scanIssue: {
       date: 'Das Datum ist unvollständig, abgekürzt oder nicht sicher lesbar.',
       dateBeforeBirth: 'Das erfasste Datum liegt vor dem Geburtsdatum.',

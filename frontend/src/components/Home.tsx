@@ -16,7 +16,6 @@ export function Home() {
       <div className="mx-auto my-auto w-full max-w-2xl">
         <div className="mb-10 flex flex-col items-center gap-4 text-center sm:mb-12">
           <h1 className="wordmark text-7xl sm:text-8xl">{BRAND}</h1>
-          <p className="text-sm text-muted">{t.ui.fictionalOnly}</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
           <ActionPanel

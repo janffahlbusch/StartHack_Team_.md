@@ -315,7 +315,6 @@ export function ScanFlow() {
                 >
                   <BookletArt className="drift h-44 w-auto text-fg" />
                   <p className="text-[17px] font-medium">{t.ui.scanDrop}</p>
-                  <p className="-mt-3 text-sm text-muted">{t.ui.fictionalOnly}</p>
                   {error && <p role="alert" className="text-[13px] text-muted">{t.ui[error]}</p>}
                   <div className="flex flex-wrap justify-center gap-2">
                     <Button variant="solid" onClick={() => setCameraOpen(true)} autoFocus>
