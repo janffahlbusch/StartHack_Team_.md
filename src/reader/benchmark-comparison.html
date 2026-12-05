@@ -172,6 +172,26 @@
     .colchart .cn b { font-size: 11px; }
     .colchart .cn small { font-size: 10px; }
   }
+  .pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 860px) { .pgrid { grid-template-columns: 1fr; } }
+  .ppanel { border-radius: 14px; padding: 20px 22px; border: 1px solid var(--rule); border-top: 5px solid var(--pc); }
+  .ppanel.good { --pc: var(--good); --pcs: var(--good-soft); }
+  .ppanel.bad { --pc: var(--critical); --pcs: var(--critical-soft); }
+  .phead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .phead .logo { width: 28px; height: 28px; display: inline-grid; }
+  .phead .logo svg { width: 100%; height: 100%; }
+  .phead b { font-size: 19px; font-weight: 800; }
+  .phead small { font-size: 12.5px; color: var(--text-3); }
+  .pflow { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; margin: 18px 0 14px; }
+  .pstep { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 7px; text-align: center; font-size: 12.5px; color: var(--text-2); }
+  .pstep .pic { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); color: var(--text); }
+  .pstep .pic svg { width: 26px; height: 26px; }
+  .pstep.hl .pic { background: var(--pcs); color: var(--pc); }
+  .pstep.hl span:last-child { color: var(--pc); font-weight: 700; }
+  .parr { font-style: normal; color: var(--text-3); font-size: 20px; margin-top: 13px; }
+  .pbig { font-size: clamp(22px, 2.4vw, 30px); font-weight: 800; letter-spacing: -.02em; color: var(--pc); margin-bottom: 8px; }
+  .plist { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; }
+  .plist li { margin: 3px 0; }
   .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
   .pipeline { width: 100%; height: auto; max-height: 440px; display: block; margin: 0 auto; }
   .pipeline text { font-family: Inter, -apple-system, "Segoe UI", sans-serif; }
@@ -245,12 +265,6 @@
     "nvidia/Nemotron-3.5-Super-VL": ["Nemotron 3.5 Super VL", "Nebius"],
     "Qwen/Qwen3.8-27B": ["Qwen 3.8 27B", "Nebius"],
     "google/gemma-3-27b-it": ["Gemma 3 27B", "Nebius"],
-  };
-  const PROCESSED = {
-    "on-device": "Pharmacy browser",
-    "openai:gpt-6-luna": "OpenAI cloud (US)",
-    "anthropic:claude-haiku-5-5": "Anthropic cloud (US)",
-    "gemini:gemini-flash-latest": "Google cloud (US)",
   };
   const name = (m) => (LABEL[m] ?? [m, ""])[0];
   const org = (m) => (LABEL[m] ?? ["", ""])[1];
@@ -499,30 +513,39 @@
       ${foot(SCOPE + ". On-device timing is warm (models cached in the browser after first load).")}`,
   });
 
-  // 5 — Privacy & cost matrix
-  const matrix = [ours, ...cloud.sort((a, b) => b.strict - a.strict)];
+  // 5 — Data privacy
+  const PI = {"photo": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M8 8h8M8 12h8M8 16h5\"/></svg>", "laptop": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"5\" width=\"16\" height=\"11\" rx=\"1.5\"/><path d=\"M2 19h20\"/><rect x=\"10\" y=\"8.5\" width=\"4\" height=\"4\" rx=\".8\"/><path d=\"M10.8 8.5V7.6a1.2 1.2 0 012.4 0v.9\"/></svg>", "cloud": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 18h10a4 4 0 00.6-7.95A6 6 0 006.2 9.1 4.5 4.5 0 007 18z\"/></svg>", "check": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg>"};
+  const flowStep = (icon, label, cls = "") => `<div class="pstep ${cls}"><span class="pic">${PI[icon]}</span><span>${label}</span></div>`;
   slides.push({
-    id: "privacy-cost",
+    id: "privacy",
     html: `
-      <p class="eyebrow">Backup · Privacy & cost</p>
-      <h2>Cloud models get accuracy by uploading patient data. Ours stays in the pharmacy, at no cost per scan.</h2>
+      <p class="eyebrow">Data privacy</p>
+      <h2>The booklet photo never leaves the pharmacy</h2>
       <div class="body">
-        <div class="tbl-wrap"><table>
-          <thead><tr><th>Model</th><th>Where the booklet photo goes</th><th class="n">Strict</th><th class="n">Silent wrong dates</th><th class="n">Cost / 1,000 booklets</th><th>Internet per scan</th><th>Swiss FADP / nDSG</th></tr></thead>
-          <tbody>${matrix.map((r) => `
-            <tr class="${isOurs(r) ? "ours" : ""}">
-              <td>${esc(name(r.model))} <span style="color:var(--text-3);font-weight:400">${esc(org(r.model))}</span></td>
-              <td>${isOurs(r) ? `<span class="pill good">✓ Stays on device · 0 bytes</span>` : `<span class="pill crit">↑ Uploaded to ${esc(PROCESSED[r.model] ?? "Nebius cloud (EU)")}</span>`}</td>
-              <td class="n">${f1(pct(r.strict, r.rows))}%</td>
-              <td class="n">${r.silentWrongDates === 0 ? `<span class="pill good">✓ 0</span>` : `<span class="pill crit">⚠ ${r.silentWrongDates}</span>`}</td>
-              <td class="n">${isOurs(r) ? "$0" : `~$${r.usdPer1k < 10 ? r.usdPer1k.toFixed(2) : Math.round(r.usdPer1k)}`}</td>
-              <td>${isOurs(r) ? `<span class="pill good">✓ Not needed</span>` : `<span class="pill neutral">Required</span>`}</td>
-              <td>${isOurs(r) ? `<span class="pill good">✓ No transfer</span>` : `<span class="pill neutral">Contract needed</span>`}</td>
-            </tr>`).join("")}
-          </tbody>
-        </table></div>
+        <div class="pgrid">
+          <div class="ppanel good">
+            <div class="phead"><span class="logo">${LOGOS.ours}</span><b>Clara</b></div>
+            <div class="pflow">${flowStep("photo", "Booklet photo")}<i class="parr">→</i>${flowStep("laptop", "Pharmacy browser", "hl")}<i class="parr">→</i>${flowStep("check", "Vaccination rows")}</div>
+            <div class="pbig">0 bytes uploaded</div>
+            <ul class="plist">
+              <li>Read on the pharmacy's own computer</li>
+              <li>Nothing stored: no database, no browser storage, no logs</li>
+              <li>Never reads name or address, only birth date, allergies and remarks</li>
+            </ul>
+          </div>
+          <div class="ppanel bad">
+            <div class="phead"><b>Any cloud AI</b><small>OpenAI · Anthropic · Google · Nebius</small></div>
+            <div class="pflow">${flowStep("photo", "Booklet photo")}<i class="parr">→</i>${flowStep("cloud", "Provider's servers", "hl")}<i class="parr">→</i>${flowStep("check", "Vaccination rows")}</div>
+            <div class="pbig">Every photo uploaded</div>
+            <ul class="plist">
+              <li>Name, birth date and full vaccination history leave the pharmacy</li>
+              <li>Health data is sensitive personal data under the nDSG</li>
+              <li>Needs a processor contract, and a transfer check for US servers</li>
+            </ul>
+          </div>
+        </div>
       </div>
-      ${foot(SCOPE + ". Cloud cost = measured tokens × list price per 1M tokens (Nebius /v1/models pricing; OpenAI, Anthropic and Google list prices as of Dec 2026, estimates). Clara downloads its open OCR models (~100 MB) once and caches them in the browser; scans then need no network. Only the fictional booklets were uploaded; R1/R2 never left the laptop.")}`,
+      ${foot("Clara: <code>src/reader/</code> makes no network calls with booklet data and uses no localStorage, sessionStorage, IndexedDB or cookies; the open OCR models are downloaded once and cached. Cloud: in our benchmark the full page photo was sent to each provider's API (OpenAI, Anthropic and Google in the US, Nebius in the EU). Only fictional booklets were uploaded for the test.")}`,
   });
 
   // 8 — Backup: flagship models
@@ -566,7 +589,7 @@
   });
 
   // Main flow is accuracy; speed, privacy/cost and flagships are backup slides for Q&A.
-  const ORDER = ["headline", "how-it-works", "accuracy", "safety", "cost", "backup-flagship", "speed", "privacy-cost"];
+  const ORDER = ["headline", "how-it-works", "accuracy", "safety", "cost", "privacy", "backup-flagship", "speed"];
   const deckSlides = [...slides].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
 
   const deck = document.getElementById("deck");
