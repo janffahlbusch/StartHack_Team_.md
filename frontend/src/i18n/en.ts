@@ -129,7 +129,7 @@ export const en = {
 
   options: {
     'conditions.risk_conditions': { nursing_home: "Nursing home resident", infant_contact: "Regular contact with infants under 6 months", risk_person_contact: "Regular contact with people at risk from influenza", health_worker: "Healthcare worker" },
-    visit_reason: { routine: "Routine check", injury: "Injury", travel: "Travel", occupational: "Occupational", patient_request: "Patient request" },
+    visit_reason: { walk_in: "Walk-in", injury: "Injury", travel: "Travel", occupational: "Occupational", patient_request: "Patient request" },
     risk_screen: { pregnant: "Pregnant", autoimmune: "Autoimmune disease", contraindication_or_allergy_noted: "Known contraindication or allergy to a vaccine" },
     risk_groups: { influenza_risk: "Influenza", covid_risk: "COVID-19", pneumo_risk: "Pneumococcal", rsv_risk: "RSV", rsv_high_risk: "RSV: high risk", rsv_very_high_risk: "RSV: very high risk", men_risk: "Meningococcal" },
     rsv_risk_level: { high: "High risk", very_high: "Very high risk" },

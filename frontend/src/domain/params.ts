@@ -23,7 +23,7 @@ export interface ParamDef {
   list?: boolean;
 }
 
-export const VISIT_REASONS = ['routine', 'injury', 'travel', 'occupational', 'patient_request'] as const;
+export const VISIT_REASONS = ['walk_in', 'injury', 'travel', 'occupational', 'patient_request'] as const;
 
 /** RSV is one tick in the risk groups; a follow-up asks for the level, which fills the two backend flags. */
 export const RSV_LEVELS = ['high', 'very_high'] as const;

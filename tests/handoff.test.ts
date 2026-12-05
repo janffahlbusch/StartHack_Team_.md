@@ -16,7 +16,7 @@ import { B1_ENTRIES, RULEBOOK, entry, person } from "./engine/fixtures";
 
 const HISTORY: HistoryStep[] = [
   { param: "birth_date", value: "1992-03-14", asked: "basics" },
-  { param: "visit_reason", value: "routine", asked: "basics" },
+  { param: "visit_reason", value: "walk_in", asked: "basics" },
   { param: "history_known", value: true, asked: "basics" },
   { param: "conditions.tbe_series_verified", value: true, asked: "engine" },
 ];
