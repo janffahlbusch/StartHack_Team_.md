@@ -21,8 +21,17 @@ describe("sources.json", () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const s of sources) {
       expect(s.quote.length, s.id).toBeGreaterThan(10);
-      expect(s.locator.pdf_page, s.id).toBeGreaterThan(0);
       expect(s.document, s.id).toBeTruthy();
+      expect(s.version, s.id).toBeTruthy();
+      expect(s.date, s.id).toMatch(/^\d{4}-\d{2}/);
+      if ("pdf_page" in s.locator) expect(s.locator.pdf_page, s.id).toBeGreaterThan(0);
+      else expect(s.locator.row, s.id).toBeGreaterThan(1);
     }
+  });
+
+  it("has one source per cantonal row and per canton", () => {
+    const ids = new Set(sources.map((s) => s.id));
+    for (const r of cantonal.rules) expect(ids.has(`CANTON_${r.canton}_${r.vaccine.toUpperCase()}`)).toBe(true);
+    for (const c of Object.keys(cantonal.cantons)) expect(ids.has(`CANTON_${c}_GENERAL`)).toBe(true);
   });
 });

@@ -6,5 +6,8 @@
   "status.up_to_date": "Aktuell",
   "status.booster_due": "Auffrischimpfung fällig",
   "status.catch_up_needed": "Nachholimpfung nötig",
-  "status.information_missing": "Angaben fehlen"
+  "status.information_missing": "Angaben fehlen",
+  "app.rules_version": "Regelwerk {version}",
+  "app.rules_loading": "Regelwerk wird geladen …",
+  "app.rules_unavailable": "Regelwerk nicht verfügbar ({error}). Keine Antworten möglich: bitte später erneut versuchen."
 }

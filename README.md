@@ -33,7 +33,7 @@ Everyone first: do the setup below, read [FORMATS.md](FORMATS.md) and the three 
 4. `npm run dev` and open the printed link.
 5. `npm test` runs all tests.
 
-Optional: copy `.env.example` to `.env.local` to change "today" (default `2026-12-05`).
+Optional: copy `.env.example` to `.env.local` to change "today" (default `2026-12-05`) The rulebook comes only from Supabase: set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (publishable key), otherwise the app gives no answers.
 
 ## Layout
 
@@ -41,13 +41,16 @@ Optional: copy `.env.example` to `.env.local` to change "today" (default `2026-1
 |---|---|---|
 | `rules/cantonal.json` | generated | Cantonal table as JSON. Rebuild with `py -I scripts/xlsx_to_json.py`, never edit by hand |
 | `rules/sources.json` | generated | Exact quotes from the official PDFs. Add quotes in `scripts/build_sources.py`, then `py -I scripts/build_sources.py` |
-| `rules/vaccines/` | Jan | One JSON file per vaccine: schedule, intervals, step 3 of the decision flow |
-| `src/engine/` | Jan | Rules engine: `CounterInput` → verdicts. Pure TypeScript, no AI, no network |
+| `rules/vaccines/` | Jan | One JSON file per vaccine line: every age limit, interval and dose count with its source id |
+| `rules/canton_conditions.json` | Jan | Hand-written reading of each canton's general conditions (exclusions, "healthy only") |
+| `build/rulebook.json` | generated, not committed | Everything above in one versioned file. `npm run rules:build`; `npm run rules:sql` writes the SQL to paste into the Supabase SQL editor, where the app loads it from |
+| `src/engine/` | Jan | Rules engine: `CounterInput` → verdicts. Pure TypeScript, no AI, no network. See [docs/ENGINE.md](docs/ENGINE.md) |
+| `supabase/migrations/` | Jan | Table `rulebooks` (rule data only, public read) |
 | `src/reader/` | Maxi | Booklet photo → unconfirmed entries |
 | `src/` (UI), `src/i18n/` | Nils | Counter screen, confirmation screen, patient view, DE/FR texts |
 | `tests/` | Maxi | Expected outputs for B1–B5, counter cases, DE = FR parity |
 
-The scripts need Python 3 with `openpyxl`, and `pdftotext` (poppler) for the sources script.
+The scripts need Python 3 with `openpyxl`, and `pdftotext` (poppler) for the sources script. They find the data pack at `$GSK_DATA_PACK`, `./GSK_Data_Pack` or `~/GSK_Data_Pack`.
 
 ## Rules for everyone
 
