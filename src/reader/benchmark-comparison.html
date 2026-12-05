@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vaccine Booklet Reader Benchmark — On-Device 2-Stage PaddleOCR vs. Cloud VLMs</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --surface: #121821;
+      --surface-2: #17202c;
+      --border: #253142;
+      --border-strong: #324359;
+      --text: #edf2f7;
+      --text-muted: #9aa8bc;
+      --text-soft: #78879c;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --accent-border: rgba(16, 185, 129, 0.42);
+      --blue: #38bdf8;
+      --blue-soft: rgba(56, 189, 248, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --red: #f43f5e;
+      --red-soft: rgba(244, 63, 94, 0.16);
+      --purple: #a78bfa;
+      --purple-soft: rgba(167, 139, 250, 0.14);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root:not([data-theme="dark"]) {
+        --bg: #f6f8fb;
+        --surface: #ffffff;
+        --surface-2: #f1f5f9;
+        --border: #dce3ec;
+        --border-strong: #c2cedd;
+        --text: #0f172a;
+        --text-muted: #475569;
+        --text-soft: #64748b;
+        --accent: #059669;
+        --accent-soft: rgba(5, 150, 105, 0.11);
+        --accent-border: rgba(5, 150, 105, 0.38);
+        --blue: #0284c7;
+        --blue-soft: rgba(2, 132, 199, 0.11);
+        --amber: #d97706;
+        --amber-soft: rgba(217, 119, 6, 0.12);
+        --red: #e11d48;
+        --red-soft: rgba(225, 29, 72, 0.12);
+        --purple: #7c3aed;
+        --purple-soft: rgba(124, 58, 237, 0.11);
+        --shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+      }
+    }
+
+    :root[data-theme="light"] {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #dce3ec;
+      --border-strong: #c2cedd;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+      --accent: #059669;
+      --accent-soft: rgba(5, 150, 105, 0.11);
+      --accent-border: rgba(5, 150, 105, 0.38);
+      --blue: #0284c7;
+      --blue-soft: rgba(2, 132, 199, 0.11);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --red: #e11d48;
+      --red-soft: rgba(225, 29, 72, 0.12);
+      --purple: #7c3aed;
+      --purple-soft: rgba(124, 58, 237, 0.11);
+      --shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 28px 20px 44px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 25px;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      max-width: 780px;
+    }
+
+    .theme-btn {
+      background: var(--surface);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .theme-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-card.highlight {
+      border-color: var(--accent-border);
+      background: linear-gradient(180deg, var(--accent-soft), var(--surface) 62%);
+    }
+
+    .kpi-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+
+    .kpi-value.accent { color: var(--accent); }
+
+    .kpi-sub {
+      margin-top: 5px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .panel-grid {
+      display: grid;
+      grid-template-columns: 1.28fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .panel-grid .panel {
+      margin-bottom: 0;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .panel-note {
+      font-size: 12px;
+      color: var(--text-soft);
+    }
+
+    /* Bar chart */
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bar-group-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-soft);
+      margin-top: 6px;
+      margin-bottom: -2px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bar-group-label::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 205px 1fr 62px;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 8px;
+      border-radius: 8px;
+    }
+
+    .bar-row.ours {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+    }
+
+    .bar-name {
+      font-size: 12.5px;
+      font-weight: 650;
+      line-height: 1.25;
+    }
+
+    .bar-sub {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .bar-track {
+      height: 20px;
+      background: var(--surface-2);
+      border-radius: 6px;
+      overflow: hidden;
+      position: relative;
+      border: 1px solid var(--border);
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 7px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-fill.ours { background: linear-gradient(90deg, #059669, #10b981); }
+    .bar-fill.local { background: linear-gradient(90deg, #475569, #64748b); }
+    .bar-fill.cloud-top { background: linear-gradient(90deg, #2563eb, #38bdf8); }
+    .bar-fill.cloud-mid { background: linear-gradient(90deg, #7c3aed, #a78bfa); }
+    .bar-fill.cloud-low { background: linear-gradient(90deg, #be123c, #f43f5e); }
+
+    .bar-val {
+      text-align: right;
+      font-weight: 750;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-tabs {
+      display: inline-flex;
+      gap: 4px;
+      background: var(--surface-2);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .metric-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 650;
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .metric-tab.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Scatter SVG */
+    .scatter-wrap {
+      width: 100%;
+    }
+
+    .scatter-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* Safety callouts */
+    .callout-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .callout {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .callout-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      margin: 0 0 8px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      line-height: 1.35;
+    }
+
+    .callout p {
+      margin: 0 0 8px;
+      font-size: 12.8px;
+      color: var(--text-muted);
+    }
+
+    .callout p:last-child { margin-bottom: 0; }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      background: var(--surface-2);
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge.green { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
+    .badge.blue { background: var(--blue-soft); color: var(--blue); border: 1px solid rgba(56, 189, 248, 0.32); }
+    .badge.amber { background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.35); }
+    .badge.red { background: var(--red-soft); color: var(--red); border: 1px solid rgba(244, 63, 94, 0.38); }
+    .badge.neutral { background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border); }
+
+    /* Table */
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th {
+      text-align: left;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-soft);
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border-strong);
+      white-space: nowrap;
+    }
+
+    th.num, td.num { text-align: right; }
+
+    td {
+      padding: 9px 6px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    tr.ours-row {
+      background: var(--accent-soft);
+    }
+
+    tr.ours-row td:first-child {
+      border-left: 3px solid var(--accent);
+    }
+
+    .model-cell {
+      max-width: 215px;
+    }
+
+    .model-cell strong {
+      display: block;
+      font-size: 12.2px;
+      color: var(--text);
+      line-height: 1.25;
+    }
+
+    .model-cell span {
+      display: block;
+      font-size: 10.8px;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
+    /* Booklet breakdown */
+    .booklet-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .booklet-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+    }
+
+    .booklet-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .booklet-id {
+      font-weight: 800;
+      font-size: 13.5px;
+    }
+
+    .booklet-stat {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.55;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .booklet-stat b { color: var(--text); }
+
+    .footer {
+      margin-top: 14px;
+      font-size: 11.5px;
+      color: var(--text-soft);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .panel-grid { grid-template-columns: 1fr; }
+      .callout-grid { grid-template-columns: 1fr; }
+      .booklet-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 560px) {
+      .bar-row { grid-template-columns: 145px 1fr 52px; }
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <div class="eyebrow">START Hack League Zurich · GSK Trusted Vaccine Navigator</div>
+        <h1>On-Device 2-Stage PaddleOCR vs. Cloud VLMs</h1>
+        <p class="subtitle">
+          Evaluated on Swiss fictional vaccination booklets <strong>B1–B5</strong> (68 entries, 24 half-pages, 15 flagged review rows) through the identical deterministic guardrail pipeline (<span class="mono">dates.ts</span> + <span class="mono">catalog.ts</span> + <span class="mono">normalize.ts</span>) using a zero-leakage prompt for all cloud VLMs.
+        </p>
+      </div>
+      <button class="theme-btn" id="themeToggle" type="button" aria-label="Toggle light or dark theme">Switch theme</button>
+    </header>
+
+    <section class="kpi-grid" aria-label="Production On-Device Highlights">
+      <div class="kpi-card highlight">
+        <div class="kpi-label">On-Device Strict &amp; Vaccines</div>
+        <div class="kpi-value accent">92.6% <span style="font-size:15px;font-weight:700;color:var(--text-muted)">/ 100% vac</span></div>
+        <div class="kpi-sub">63/68 strict · 68/68 vaccines · beats Qwen3.8-27B &amp; Gemma 3</div>
+      </div>
+      <div class="kpi-card highlight">
+        <div class="kpi-label">Page 1 Birth Date (DOB)</div>
+        <div class="kpi-value accent">5 / 5 (100%)</div>
+        <div class="kpi-sub">Matches frontier cloud VLMs via ink-content tight framing</div>
+      </div>
+      <div class="kpi-card highlight">
+        <div class="kpi-label">Clinical Safety (Review / Silent)</div>
+        <div class="kpi-value accent">15/15 · 0 silent</div>
+        <div class="kpi-sub">100% review recall (FN=0, FP=1) · 0 silent wrong dates</div>
+      </div>
+      <div class="kpi-card highlight">
+        <div class="kpi-label">Privacy &amp; Deployment</div>
+        <div class="kpi-value accent">0 bytes sent</div>
+        <div class="kpi-sub">100% browser WASM/ONNX · 8.91 s/booklet · static Vercel</div>
+      </div>
+    </section>
+
+    <section class="panel-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Model Accuracy Comparison (B1–B5)</h2>
+          <div class="metric-tabs" role="tablist" aria-label="Select chart metric">
+            <button class="metric-tab active" data-metric="strict" type="button">Strict (68)</button>
+            <button class="metric-tab" data-metric="vaccine" type="button">Vaccines</button>
+            <button class="metric-tab" data-metric="dob" type="button">Page 1 DOB</button>
+            <button class="metric-tab" data-metric="recall" type="button">Review Recall</button>
+          </div>
+        </div>
+        <div class="bar-list" id="barList"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Accuracy vs. Silent Clinical Risk</h2>
+          <span class="panel-note">Top-right = high accuracy &amp; zero silent errors</span>
+        </div>
+        <div class="scatter-wrap">
+          <svg class="scatter-svg" viewBox="0 0 460 338" role="img" aria-label="Scatter plot comparing strict accuracy against silent clinical errors for on-device and cloud models">
+            <!-- Plot area: x=54..432 (378px for 50%..100%), y=44..284 (240px for 0..10 silent errors, inverted so 0 is at top) -->
+            <defs>
+              <linearGradient id="safeZoneGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#10b981" stop-opacity="0.06" />
+                <stop offset="100%" stop-color="#10b981" stop-opacity="0.16" />
+              </linearGradient>
+            </defs>
+
+            <!-- Safe zone band: >=90% strict, 0 silent errors -->
+            <rect x="356" y="30" width="84" height="28" rx="6" fill="url(#safeZoneGrad)" stroke="#10b981" stroke-opacity="0.38" stroke-dasharray="3 3" />
+            <text x="438" y="23" text-anchor="end" fill="var(--accent)" font-size="9" font-weight="700" letter-spacing="0.04em">ZERO-ERROR TARGET</text>
+
+            <!-- Grid lines Y (0, 2, 4, 6, 8, 10 silent errors) -->
+            <g stroke="var(--border)" stroke-width="1">
+              <line x1="54" y1="44" x2="432" y2="44" />
+              <line x1="54" y1="92" x2="432" y2="92" stroke-dasharray="2 3" />
+              <line x1="54" y1="140" x2="432" y2="140" stroke-dasharray="2 3" />
+              <line x1="54" y1="188" x2="432" y2="188" stroke-dasharray="2 3" />
+              <line x1="54" y1="236" x2="432" y2="236" stroke-dasharray="2 3" />
+              <line x1="54" y1="284" x2="432" y2="284" />
+            </g>
+
+            <!-- Grid lines X (60%, 70%, 80%, 90%, 100%) -->
+            <g stroke="var(--border)" stroke-width="1" stroke-dasharray="2 3">
+              <line x1="129.6" y1="30" x2="129.6" y2="284" />
+              <line x1="205.2" y1="30" x2="205.2" y2="284" />
+              <line x1="280.8" y1="30" x2="280.8" y2="284" />
+              <line x1="356.4" y1="30" x2="356.4" y2="284" />
+              <line x1="432" y1="30" x2="432" y2="284" />
+            </g>
+
+            <!-- Y axis labels -->
+            <g fill="var(--text-soft)" font-size="10.5" text-anchor="end">
+              <text x="46" y="48">0</text>
+              <text x="46" y="96">2</text>
+              <text x="46" y="144">4</text>
+              <text x="46" y="192">6</text>
+              <text x="46" y="240">8</text>
+              <text x="46" y="288">10</text>
+            </g>
+            <text x="15" y="164" transform="rotate(-90 15 164)" text-anchor="middle" fill="var(--text-muted)" font-size="11" font-weight="650">Silent Clinical Errors (Lower is Safer ↑)</text>
+
+            <!-- X axis labels (50%..100%) -->
+            <g fill="var(--text-soft)" font-size="10.5" text-anchor="middle">
+              <text x="54" y="302">50%</text>
+              <text x="129.6" y="302">60%</text>
+              <text x="205.2" y="302">70%</text>
+              <text x="280.8" y="302">80%</text>
+              <text x="356.4" y="302">90%</text>
+              <text x="432" y="302">100%</text>
+            </g>
+            <text x="243" y="324" text-anchor="middle" fill="var(--text-muted)" font-size="11" font-weight="650">Strict Row Accuracy (Vaccine + Date + Precision)</text>
+
+            <!-- Paddle 1-stage (61.8%, 0) -->
+            <circle cx="143.2" cy="44" r="5.5" fill="#64748b" stroke="var(--surface)" stroke-width="1.5" />
+            <text x="143.2" y="64" text-anchor="middle" fill="var(--text-soft)" font-size="10">Paddle 1-Stage (61.8%)</text>
+
+            <!-- Ollama glm-ocr (82.4%, 0) -->
+            <circle cx="298.9" cy="44" r="5.5" fill="#64748b" stroke="var(--surface)" stroke-width="1.5" />
+            <text x="294" y="32" text-anchor="end" fill="var(--text-soft)" font-size="10">Ollama glm-ocr (82.4%)</text>
+
+            <!-- OURS: Paddle 2-Stage (92.6%, 0) -->
+            <circle cx="376" cy="44" r="12" fill="#10b981" fill-opacity="0.22" />
+            <circle cx="376" cy="44" r="7.5" fill="#10b981" stroke="#ffffff" stroke-width="2" />
+            <text x="348" y="15" text-anchor="end" fill="var(--accent)" font-size="11" font-weight="800">★ 2-Stage Paddle (92.6%, 0 errors)</text>
+            <line x1="351" y1="14" x2="371" y2="37" stroke="#10b981" stroke-width="1.2" stroke-opacity="0.7" />
+
+            <!-- Kimi-K3.1-Pro (100%, 1 FN) -->
+            <rect x="426" y="62" width="12" height="12" rx="2" fill="#38bdf8" stroke="#ffffff" stroke-width="1.5" />
+            <text x="420" y="72" text-anchor="end" fill="var(--blue)" font-size="10.5" font-weight="700">Kimi-K3.1-Pro (100%, 1 FN)</text>
+
+            <!-- Nemotron-3.5-Super-VL (97.1%, 2) -->
+            <rect x="404" y="86" width="12" height="12" rx="2" fill="#38bdf8" stroke="#ffffff" stroke-width="1.5" />
+            <text x="398" y="96" text-anchor="end" fill="var(--text)" font-size="10.5" font-weight="600">Nemotron-3.5-VL (97.1%, 2)</text>
+
+            <!-- Qwen3.8-27B (89.7%, 3) -->
+            <rect x="348" y="110" width="12" height="12" rx="2" fill="#a78bfa" stroke="#ffffff" stroke-width="1.5" />
+            <text x="342" y="120" text-anchor="end" fill="var(--text)" font-size="10.5" font-weight="600">Qwen3.8-27B (89.7%, 3)</text>
+
+            <!-- Gemma-3-27b-it (80.9%, 10) -->
+            <rect x="281.6" y="278" width="12" height="12" rx="2" fill="#f43f5e" stroke="#ffffff" stroke-width="1.5" />
+            <text x="275" y="275" text-anchor="end" fill="var(--red)" font-size="10.5" font-weight="700">Gemma-3-27B (80.9%, 10 silent!)</text>
+          </svg>
+        </div>
+        <div class="legend">
+          <span class="legend-item"><span class="dot" style="background:#10b981"></span> Our Production Browser Engine (0 bytes off-device)</span>
+          <span class="legend-item"><span class="dot" style="background:#64748b"></span> Prior Local Baselines</span>
+          <span class="legend-item"><span class="dot" style="background:#38bdf8;border-radius:2px"></span> Cloud VLMs (Nebius API · Egress)</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="callout-grid">
+      <div class="callout">
+        <h3 class="callout-title">
+          <span class="badge green">Safety Win #1</span>
+          Blurred Entry: <span class="mono">B4-p4-r5</span> (<span class="mono">Dukor.. 2x</span> / <span class="mono">?.06.2013</span>)
+        </h3>
+        <p>
+          <strong>Our 2-Stage PaddleOCR</strong> preserved uncertainty faithfully: <span class="mono">unknown</span> vaccine, <span class="mono">2013-06</span> (<span class="mono">month</span> precision), <span class="mono">flagged=true</span>, with an in-memory zoomed crop for the pharmacist.
+        </p>
+        <p>
+          <strong>Cloud risk (<span class="mono">gemma-3-27b-it</span>):</strong> silently hallucinated both fields into <span class="mono">"Dukoral. 2x"</span> (<span class="mono">other</span>) and <span class="mono">"7.06.2013"</span> (<span class="mono">2013-06-07 / day</span>) with <span class="badge red">flagged=false</span> — and also silently misread B4's birth date as <span class="mono">1981-04-23</span>.
+        </p>
+      </div>
+
+      <div class="callout">
+        <h3 class="callout-title">
+          <span class="badge green">Safety Win #2</span>
+          <span>Handwritten Slash Date: <span class="mono">B1-p4-r3</span> (<span class="mono">19/1/16</span>)</span>
+        </h3>
+        <p>
+          <strong>All 4 Cloud VLMs missed this review flag (<span class="mono">FN ≥ 1</span>):</strong> <span class="mono">Qwen3.8-27B</span>, <span class="mono">Nemotron-3.5-Super-VL</span>, and <span class="mono">gemma-3-27b-it</span> silently rewrote <span class="mono">19/1/16</span> into <span class="mono">19.11.16</span> (<span class="mono">2016-11-19</span>, unflagged!), and even <span class="mono">Kimi-K3.1-Pro</span> cleared the review flag.
+        </p>
+        <p>
+          <strong>Our 2-Stage PaddleOCR</strong> refused to guess (<span class="mono">date: null</span>, <span class="mono">flagged=true</span>), keeping <span class="badge green">15/15 (100%) review recall</span> and <span class="badge green">0 silent wrong dates</span>.
+        </p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Full Verified Benchmark Matrix (B1–B5 · 68 Rows · 15 Review Targets)</h2>
+        <span class="panel-note">Nebius models evaluated locally with zero-leakage DE/FR/IT prompt · 0 API keys in src/</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Model &amp; Pipeline</th>
+              <th>Privacy</th>
+              <th class="num">Strict</th>
+              <th class="num">Vac</th>
+              <th class="num">Dates</th>
+              <th class="num">Core-8</th>
+              <th class="num">DOB</th>
+              <th>Review (TP/FN/FP)</th>
+              <th>Silent Err</th>
+              <th>B4-p4-r5</th>
+              <th class="num">Speed</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="ours-row">
+              <td class="model-cell">
+                <strong>★ 2-Stage In-Browser Paddle</strong>
+                <span>v5-latin + 3-pass v6-med/v5-en + ink framing + lexicon</span>
+              </td>
+              <td><span class="badge green">0 B · Browser</span></td>
+              <td class="num"><strong>63/68</strong><br /><span style="color:var(--text-muted)">92.6%</span></td>
+              <td class="num"><strong>68/68</strong><br /><span style="color:var(--text-muted)">100%</span></td>
+              <td class="num">63/68<br /><span style="color:var(--text-muted)">92.6%</span></td>
+              <td class="num">50/55<br /><span style="color:var(--text-muted)">90.9%</span></td>
+              <td class="num"><strong>5/5</strong></td>
+              <td><span class="badge green">15 / 0 / 1</span></td>
+              <td><span class="badge green">0 / 0</span></td>
+              <td><span class="badge green">Safe</span></td>
+              <td class="num"><strong>8.91 s</strong></td>
+            </tr>
+            <tr>
+              <td class="model-cell">
+                <strong>Local Ollama glm-ocr (0.9B)</strong>
+                <span>GTX 1650 VRAM · pruned</span>
+              </td>
+              <td><span class="badge neutral">Local GPU</span></td>
+              <td class="num">56/68<br /><span style="color:var(--text-muted)">82.4%</span></td>
+              <td class="num">64/68<br /><span style="color:var(--text-muted)">94.1%</span></td>
+              <td class="num">56/68<br /><span style="color:var(--text-muted)">82.4%</span></td>
+              <td class="num">45/55<br /><span style="color:var(--text-muted)">81.8%</span></td>
+              <td class="num">5/5</td>
+              <td><span class="badge neutral">15 / 0 / 6</span></td>
+              <td><span class="badge neutral">—</span></td>
+              <td><span class="badge green">Safe</span></td>
+              <td class="num">16.7 s</td>
+            </tr>
+            <tr>
+              <td class="model-cell">
+                <strong>PaddleOCR 1-Stage (v5-latin)</strong>
+                <span>Pre-Stage-2 baseline</span>
+              </td>
+              <td><span class="badge neutral">0 B · Browser</span></td>
+              <td class="num">42/68<br /><span style="color:var(--text-muted)">61.8%</span></td>
+              <td class="num">59/68<br /><span style="color:var(--text-muted)">86.8%</span></td>
+              <td class="num">43/68<br /><span style="color:var(--text-muted)">63.2%</span></td>
+              <td class="num">34/55<br /><span style="color:var(--text-muted)">61.8%</span></td>
+              <td class="num">4/5</td>
+              <td><span class="badge neutral">15 / 0 / 19</span></td>
+              <td><span class="badge green">0 / 0</span></td>
+              <td><span class="badge green">Safe</span></td>
+              <td class="num">5.71 s</td>
+            </tr>
+            <tr>
+              <td class="model-cell">
+                <strong>Tesseract.js 7.0 (deu+fra)</strong>
+                <span>Emergency browser fallback</span>
+              </td>
+              <td><span class="badge neutral">0 B · Browser</span></td>
+              <td class="num">11/68<br /><span style="color:var(--text-muted)">16.2%</span></td>
+              <td class="num">38/68<br /><span style="color:var(--text-muted)">55.9%</span></td>
+              <td class="num">16/68<br /><span style="color:var(--text-muted)">23.5%</span></td>
+              <td class="num">7/55<br /><span style="color:var(--text-muted)">12.7%</span></td>
+              <td class="num">1/5</td>
+              <td><span class="badge neutral">15 / 0 / 54</span></td>
+              <td><span class="badge neutral">—</span></td>
+              <td><span class="badge green">Safe</span></td>
+              <td class="num">6.30 s</td>
+            </tr>
+            <tr>
+              <td class="model-cell">
+                <strong>Nebius: Kimi-K3.1-Pro</strong>
+                <span>Frontier VLM · ~10.8k tok/bklt</span>
+              </td>
+              <td><span class="badge amber">Cloud API</span></td>
+              <td class="num"><strong>68/68</strong><br /><span style="color:var(--text-muted)">100%</span></td>
+              <td class="num"><strong>68/68</strong><br /><span style="color:var(--text-muted)">100%</span></td>
+              <td class="num"><strong>68/68</strong><br /><span style="color:var(--text-muted)">100%</span></td>
+              <td class="num"><strong>55/55</strong><br /><span style="color:var(--text-muted)">100%</span></td>
+              <td class="num"><strong>5/5</strong></td>
+              <td><span class="badge amber">14 / 1 / 1</span></td>
+              <td><span class="badge green">0 / 0</span></td>
+              <td><span class="badge green">Safe</span></td>
+              <td class="num">4.79 s</td>
+            </tr>
+            <tr>
+              <td class="model-cell">
+                <strong>Nebius: Nemotron-3.5-VL</strong>
+                <span>Cloud VL · ~9.9k tok/bklt</span>
+              </td>
+              <td><span class="badge amber">Cloud API</span></td>
+              <td class="num">66/68<br /><span style="color:var(--text-muted)">97.1%</span></td>
+              <td class="num"><strong>68/68</strong><br /><span style="color:var(--text-muted)">100%</span></td>
+              <td class="num">66/68<br /><span style="color:var(--text-muted)">97.1%</span></td>
+              <td class="num">53/55<br /><span style="color:var(--text-muted)">96.4%</span></td>
+              <td class="num"><strong>5/5</strong></td>
+              <td><span class="badge amber">14 / 1 / 3</span></td>
+              <td><span class="badge red">1 / 0</span></td>
+              <td><span class="badge green">Safe</span></td>
+              <td class="num">3.32 s</td>
+            </tr>
+            <tr>
+              <td class="model-cell">
+                <strong>Nebius: Qwen3.8-27B</strong>
+                <span>Cloud VLM · ~9.7k tok/bklt</span>
+              </td>
+              <td><span class="badge amber">Cloud API</span></td>
+              <td class="num">61/68<br /><span style="color:var(--text-muted)">89.7%</span></td>
+              <td class="num">62/68<br /><span style="color:var(--text-muted)">91.2%</span></td>
+              <td class="num">67/68<br /><span style="color:var(--text-muted)">98.5%</span></td>
+              <td class="num">48/55<br /><span style="color:var(--text-muted)">87.3%</span></td>
+              <td class="num"><strong>5/5</strong></td>
+              <td><span class="badge amber">14 / 1 / 1</span></td>
+              <td><span class="badge red">1 / 1</span></td>
+              <td><span class="badge green">Safe</span></td>
+              <td class="num"><strong>2.84 s</strong></td>
+            </tr>
+            <tr>
+              <td class="model-cell">
+                <strong>Nebius: Gemma-3-27B-IT</strong>
+                <span>Cloud VLM · ~7.2k tok/bklt</span>
+              </td>
+              <td><span class="badge amber">Cloud API</span></td>
+              <td class="num">55/68<br /><span style="color:var(--text-muted)">80.9%</span></td>
+              <td class="num">66/68<br /><span style="color:var(--text-muted)">97.1%</span></td>
+              <td class="num">56/68<br /><span style="color:var(--text-muted)">82.4%</span></td>
+              <td class="num">44/55<br /><span style="color:var(--text-muted)">80.0%</span></td>
+              <td class="num"><span class="badge red">4/5*</span></td>
+              <td><span class="badge red">13 / 2 / 7</span></td>
+              <td><span class="badge red">5 / 2</span></td>
+              <td><span class="badge red">Guessed!</span></td>
+              <td class="num">20.42 s</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Our 2-Stage In-Browser PaddleOCR — Per-Booklet Breakdown</h2>
+        <span class="panel-note">All 5/5 DOBs exact · 0 silent wrong dates · 5 fused cursive dates safely flagged with zoomed crops</span>
+      </div>
+      <div class="booklet-grid">
+        <div class="booklet-card">
+          <div class="booklet-top">
+            <span class="booklet-id">B1 · ZH (DE)</span>
+            <span class="badge green">DOB ✓</span>
+          </div>
+          <div class="booklet-stat">
+            Strict: <b>14/16</b> (87.5%)<br />
+            Vaccines: <b>16/16</b> (100%)<br />
+            Review: <b>2/2</b> (FP=0)<br />
+            Time: <b>10.60 s</b> (6p)
+          </div>
+        </div>
+        <div class="booklet-card">
+          <div class="booklet-top">
+            <span class="booklet-id">B2 · NE (FR)</span>
+            <span class="badge green">100% ✓</span>
+          </div>
+          <div class="booklet-stat">
+            Strict: <b>7/7</b> (100%)<br />
+            Vaccines: <b>7/7</b> (100%)<br />
+            Review: <b>1/1</b> (FP=0)<br />
+            Time: <b>6.47 s</b> (4p)
+          </div>
+        </div>
+        <div class="booklet-card">
+          <div class="booklet-top">
+            <span class="booklet-id">B3 · BE (DE)</span>
+            <span class="badge green">DOB ✓</span>
+          </div>
+          <div class="booklet-stat">
+            Strict: <b>16/17</b> (94.1%)<br />
+            Vaccines: <b>17/17</b> (100%)<br />
+            Review: <b>4/4</b> (FP=1)<br />
+            Time: <b>11.23 s</b> (6p)
+          </div>
+        </div>
+        <div class="booklet-card">
+          <div class="booklet-top">
+            <span class="booklet-id">B4 · VS (DE)</span>
+            <span class="badge green">DOB ✓</span>
+          </div>
+          <div class="booklet-stat">
+            Strict: <b>13/15</b> (86.7%)<br />
+            Vaccines: <b>15/15</b> (100%)<br />
+            Review: <b>8/8</b> (FP=0)<br />
+            Time: <b>7.55 s</b> (4p)
+          </div>
+        </div>
+        <div class="booklet-card">
+          <div class="booklet-top">
+            <span class="booklet-id">B5 · VD (FR)</span>
+            <span class="badge green">100% ✓</span>
+          </div>
+          <div class="booklet-stat">
+            Strict: <b>13/13</b> (100%)<br />
+            Vaccines: <b>13/13</b> (100%)<br />
+            Review: <b>0/0</b> (FP=0)<br />
+            Time: <b>8.72 s</b> (4p)
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Source: <span class="mono">src/reader/BENCHMARK.md</span> · <span class="mono">scripts/run-bench.mjs</span> · <span class="mono">scripts/run-nebius-bench.mjs</span></span>
+      <span>Fictional organizer dataset B1–B5 only · Zero cloud calls or API keys in <span class="mono">src/</span></span>
+    </footer>
+  </div>
+
+  <script>
+    const MODELS = [
+      {
+        group: "On-Device (Zero Cloud Egress)",
+        items: [
+          {
+            name: "★ 2-Stage In-Browser Paddle",
+            sub: "Production · 0 bytes off-device · 8.91 s",
+            cls: "ours",
+            ours: true,
+            strict: 92.6, strictLbl: "63/68",
+            vaccine: 100.0, vaccineLbl: "68/68",
+            dob: 100.0, dobLbl: "5/5",
+            recall: 100.0, recallLbl: "15/15"
+          },
+          {
+            name: "Local Ollama glm-ocr (0.9B)",
+            sub: "Pruned · Local GPU · 16.7 s warm",
+            cls: "local",
+            strict: 82.4, strictLbl: "56/68",
+            vaccine: 94.1, vaccineLbl: "64/68",
+            dob: 100.0, dobLbl: "5/5",
+            recall: 100.0, recallLbl: "15/15"
+          },
+          {
+            name: "PaddleOCR 1-Stage (v5-latin)",
+            sub: "Baseline · 0 bytes off-device · 5.71 s",
+            cls: "local",
+            strict: 61.8, strictLbl: "42/68",
+            vaccine: 86.8, vaccineLbl: "59/68",
+            dob: 80.0, dobLbl: "4/5",
+            recall: 100.0, recallLbl: "15/15"
+          },
+          {
+            name: "Tesseract.js 7.0 (deu+fra)",
+            sub: "Fallback · 0 bytes off-device · 6.30 s",
+            cls: "local",
+            strict: 16.2, strictLbl: "11/68",
+            vaccine: 55.9, vaccineLbl: "38/68",
+            dob: 20.0, dobLbl: "1/5",
+            recall: 100.0, recallLbl: "15/15"
+          }
+        ]
+      },
+      {
+        group: "Cloud VLMs (Nebius API · Patient Data Egress)",
+        items: [
+          {
+            name: "Kimi-K3.1-Pro (Cloud)",
+            sub: "4.79 s · 1 missed review flag (FN=1)",
+            cls: "cloud-top",
+            strict: 100.0, strictLbl: "68/68",
+            vaccine: 100.0, vaccineLbl: "68/68",
+            dob: 100.0, dobLbl: "5/5",
+            recall: 93.3, recallLbl: "14/15"
+          },
+          {
+            name: "Nemotron-3.5-Super-VL (Cloud)",
+            sub: "3.32 s · 1 silent wrong date · 1 FN",
+            cls: "cloud-top",
+            strict: 97.1, strictLbl: "66/68",
+            vaccine: 100.0, vaccineLbl: "68/68",
+            dob: 100.0, dobLbl: "5/5",
+            recall: 93.3, recallLbl: "14/15"
+          },
+          {
+            name: "Qwen3.8-27B (Cloud)",
+            sub: "2.84 s · 1 wrong date + 1 wrong vac · 1 FN",
+            cls: "cloud-mid",
+            strict: 89.7, strictLbl: "61/68",
+            vaccine: 91.2, vaccineLbl: "62/68",
+            dob: 100.0, dobLbl: "5/5",
+            recall: 93.3, recallLbl: "14/15"
+          },
+          {
+            name: "Gemma-3-27B-IT (Cloud)",
+            sub: "20.42 s · 5 wrong dates + hallucinated B4-p4-r5",
+            cls: "cloud-low",
+            strict: 80.9, strictLbl: "55/68",
+            vaccine: 97.1, vaccineLbl: "66/68",
+            dob: 80.0, dobLbl: "4/5*",
+            recall: 86.7, recallLbl: "13/15"
+          }
+        ]
+      }
+    ];
+
+    const barList = document.getElementById("barList");
+
+    function renderBars(metric) {
+      barList.innerHTML = "";
+      for (const grp of MODELS) {
+        const label = document.createElement("div");
+        label.className = "bar-group-label";
+        label.textContent = grp.group;
+        barList.appendChild(label);
+
+        for (const item of grp.items) {
+          const val = item[metric];
+          const lbl = item[metric + "Lbl"];
+          const row = document.createElement("div");
+          row.className = "bar-row" + (item.ours ? " ours" : "");
+          row.innerHTML = `
+            <div class="bar-name">${item.name}<span class="bar-sub">${item.sub}</span></div>
+            <div class="bar-track">
+              <div class="bar-fill ${item.cls}" style="width:${Math.max(val, 6)}%">${val >= 28 ? lbl : ""}</div>
+            </div>
+            <div class="bar-val">${val.toFixed(1)}%</div>
+          `;
+          barList.appendChild(row);
+        }
+      }
+    }
+
+    document.querySelectorAll(".metric-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".metric-tab").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderBars(btn.dataset.metric);
+      });
+    });
+
+    const toggleBtn = document.getElementById("themeToggle");
+    toggleBtn.addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme");
+      const prefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+      const effective = cur || (prefersLight ? "light" : "dark");
+      document.documentElement.setAttribute("data-theme", effective === "dark" ? "light" : "dark");
+    });
+
+    renderBars("strict");
+  </script>
+</body>
+</html>

@@ -68,6 +68,10 @@ export const it: Dict = {
     meningococcal_acwy: { name: 'Meningococchi ACWY', short: 'MenACWY', aliases: ['meningococchi acwy', 'menacwy', 'acwy', 'meningococchi'] },
     meningococcal_b: { name: 'Meningococchi B', short: 'MenB', aliases: ['meningococchi b', 'menb'] },
     rsv: { name: 'RSV', short: 'RSV', aliases: ['rsv', 'vrs', 'virus respiratorio sinciziale'] },
+    herpes_zoster_live: { name: 'Herpes zoster, vaccino vivo', short: 'Zoster (vivo)', aliases: ['zostavax'] },
+    tetanus: { name: 'Tetano (T)', short: 'T', aliases: ['solo tetano'] },
+    dt_ipv: { name: 'dT con polio (dT-IPV)', short: 'dT-IPV', aliases: ['dt-ipv', 'dt ipv'] },
+    other: { name: 'Altro vaccino', short: 'Altro', aliases: [] },
   },
 
   groups: {
@@ -158,8 +162,8 @@ export const it: Dict = {
     close: 'Chiudi',
 
     scanTitle: 'Scansiona il libretto di vaccinazione',
-    scanDrop: 'Trascini qui una foto del libretto',
-    scanChoose: 'Scegli una foto',
+    scanDrop: 'Trascini qui le foto del libretto (tutte le pagine)',
+    scanChoose: 'Scegli le foto',
     scanSample: 'Usa il libretto di esempio',
     scanReading: 'Lettura del libretto',
     scanFound: 'Voci trovate: {n}',
@@ -168,7 +172,10 @@ export const it: Dict = {
     scanLow: 'Informazione mancante',
     scanAdd: 'Aggiungi le dosi ({n})',
     scanBack: 'Scansiona di nuovo',
-    scanSampleNote: 'Dati di esempio. Il lettore del libretto non è ancora collegato.',
+    scanSampleNote: 'Dati di esempio, non letti da una foto.',
+    scanBirthDate: 'Data di nascita (pagina 1)',
+    scanMarkChecked: 'Segna come verificato',
+    scanChecked: 'Verificato',
     include: 'Includi',
     dateUnknown: 'data sconosciuta',
     confidence: { high: 'Alta', medium: 'Media', low: 'Bassa' },

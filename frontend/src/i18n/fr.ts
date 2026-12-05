@@ -68,6 +68,10 @@ export const fr: Dict = {
     meningococcal_acwy: { name: 'Méningocoques ACWY', short: 'MenACWY', aliases: ['méningocoques acwy', 'menacwy', 'acwy', 'méningocoques'] },
     meningococcal_b: { name: 'Méningocoques B', short: 'MenB', aliases: ['méningocoques b', 'menb'] },
     rsv: { name: 'VRS', short: 'VRS', aliases: ['vrs', 'rsv', 'virus respiratoire syncytial'] },
+    herpes_zoster_live: { name: 'Zona, vaccin vivant', short: 'Zona (vivant)', aliases: ['zostavax'] },
+    tetanus: { name: 'Tétanos (T)', short: 'T', aliases: ['tétanos seul'] },
+    dt_ipv: { name: 'dT avec polio (dT-IPV)', short: 'dT-IPV', aliases: ['dt-ipv', 'dt ipv'] },
+    other: { name: 'Autre vaccin', short: 'Autre', aliases: [] },
   },
 
   groups: {
@@ -158,8 +162,8 @@ export const fr: Dict = {
     close: 'Fermer',
 
     scanTitle: 'Scanner le carnet de vaccination',
-    scanDrop: 'Déposez ici une photo du carnet',
-    scanChoose: 'Choisir une photo',
+    scanDrop: 'Déposez ici les photos du carnet (toutes les pages)',
+    scanChoose: 'Choisir des photos',
     scanSample: 'Utiliser le carnet d’exemple',
     scanReading: 'Lecture du carnet',
     scanFound: 'Entrées trouvées : {n}',
@@ -168,7 +172,10 @@ export const fr: Dict = {
     scanLow: 'Information manquante',
     scanAdd: 'Ajouter les doses ({n})',
     scanBack: 'Scanner à nouveau',
-    scanSampleNote: 'Données d’exemple. Le lecteur de carnet n’est pas encore connecté.',
+    scanSampleNote: 'Données d’exemple, non lues depuis une photo.',
+    scanBirthDate: 'Date de naissance (page 1)',
+    scanMarkChecked: 'Marquer comme vérifié',
+    scanChecked: 'Vérifié',
     include: 'Inclure',
     dateUnknown: 'date inconnue',
     confidence: { high: 'Élevée', medium: 'Moyenne', low: 'Faible' },

@@ -68,6 +68,10 @@ export const de: Dict = {
     meningococcal_acwy: { name: 'Meningokokken ACWY', short: 'MenACWY', aliases: ['meningokokken acwy', 'menacwy', 'acwy', 'meningokokken'] },
     meningococcal_b: { name: 'Meningokokken B', short: 'MenB', aliases: ['meningokokken b', 'menb'] },
     rsv: { name: 'RSV', short: 'RSV', aliases: ['rsv', 'respiratorisches synzytial virus'] },
+    herpes_zoster_live: { name: 'Herpes zoster, Lebendimpfstoff', short: 'Gürtelrose (lebend)', aliases: ['zostavax'] },
+    tetanus: { name: 'Tetanus (T)', short: 'T', aliases: ['nur tetanus'] },
+    dt_ipv: { name: 'dT mit Polio (dT-IPV)', short: 'dT-IPV', aliases: ['dt-ipv', 'dt ipv'] },
+    other: { name: 'Andere Impfung', short: 'Andere', aliases: [] },
   },
 
   groups: {
@@ -158,8 +162,8 @@ export const de: Dict = {
     close: 'Schliessen',
 
     scanTitle: 'Impfausweis scannen',
-    scanDrop: 'Foto des Impfausweises hierher ziehen',
-    scanChoose: 'Foto wählen',
+    scanDrop: 'Fotos des Impfausweises hierher ziehen (alle Seiten)',
+    scanChoose: 'Fotos wählen',
     scanSample: 'Beispielausweis verwenden',
     scanReading: 'Impfausweis wird gelesen',
     scanFound: 'Gefundene Einträge: {n}',
@@ -168,7 +172,10 @@ export const de: Dict = {
     scanLow: 'Angabe fehlt',
     scanAdd: 'Dosen übernehmen ({n})',
     scanBack: 'Neu scannen',
-    scanSampleNote: 'Beispieldaten. Der Ausweisleser ist noch nicht angebunden.',
+    scanSampleNote: 'Beispieldaten, nicht aus einem Foto gelesen.',
+    scanBirthDate: 'Geburtsdatum (Seite 1)',
+    scanMarkChecked: 'Als geprüft markieren',
+    scanChecked: 'Geprüft',
     include: 'Übernehmen',
     dateUnknown: 'Datum unbekannt',
     confidence: { high: 'Hoch', medium: 'Mittel', low: 'Tief' },

@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
-import { bookletReaderIsSample, readBooklet } from '../api/bookletReader';
+import { readBooklet } from '../api/bookletReader';
 import { parseDate } from '../domain/parse';
 import { DICTS, fmt, formatDate } from '../i18n';
 import { useStore } from '../store';
@@ -30,12 +30,18 @@ export function ScanFlow() {
   const addScanned = useStore((s) => s.addScanned);
   const lang = useStore((s) => s.lang);
   const today = useStore((s) => s.values.consultation_date as string);
+  const knownBirthDate = useStore((s) => !!s.values.birth_date);
   const t = DICTS[lang];
 
   const [stage, setStage] = useState<Stage>('pick');
   const [image, setImage] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [dragging, setDragging] = useState(false);
+  const [progress, setProgress] = useState<string | null>(null);
+  const [usedSample, setUsedSample] = useState(false);
+  const [birthText, setBirthText] = useState('');
+  const [birthInclude, setBirthInclude] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const run = useRef(0);
 
@@ -44,6 +50,9 @@ export function ScanFlow() {
     setStage('pick');
     setRows([]);
     setImage(null);
+    setProgress(null);
+    setBirthText('');
+    setError(null);
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
     window.addEventListener('keydown', onKey);
     return () => {
@@ -54,18 +63,39 @@ export function ScanFlow() {
 
   useEffect(() => () => void (image && URL.revokeObjectURL(image)), [image]);
 
-  async function start(source: File | 'sample') {
+  async function start(source: File[] | 'sample') {
     const id = ++run.current;
-    setImage(source === 'sample' ? null : URL.createObjectURL(source));
+    setImage(source === 'sample' ? null : URL.createObjectURL(source[0]));
+    setUsedSample(source === 'sample');
     setRows([]);
+    setError(null);
     setStage('reading');
-    const doses = await readBooklet(source, (dose, i) => {
-      if (id === run.current) setRows((r) => [...r, toRow(dose, i)]);
-    });
-    if (id !== run.current) return;
-    setRows(doses.map(toRow));
-    setStage('review');
+    try {
+      const read = await readBooklet(
+        source,
+        (dose, i) => {
+          if (id === run.current) setRows((r) => [...r, toRow(dose, i)]);
+        },
+        (stage) => id === run.current && setProgress(stage),
+      );
+      if (id !== run.current) return;
+      setRows(read.doses.map(toRow));
+      setBirthText(read.birthDate ? formatDate(read.birthDate) : '');
+      setBirthInclude(true);
+      setStage('review');
+    } catch (e) {
+      if (id !== run.current) return;
+      setError(e instanceof Error ? e.message : String(e));
+      setStage('pick');
+    } finally {
+      if (id === run.current) setProgress(null);
+    }
   }
+
+  const imagesOf = (files: FileList | null | undefined) =>
+    [...(files ?? [])].filter((f) => f.type.startsWith('image/')).sort((a, b) => a.name.localeCompare(b.name));
+  const birth = birthText.trim() ? parseDate(birthText, today, true) : null;
+  const birthBad = !knownBirthDate && birthInclude && !!birthText.trim() && (!birth || birth.precision !== 'day' || birth.iso > today);
 
   function patch(key: number, change: Partial<Row>) {
     setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...change } : r)));
@@ -83,13 +113,15 @@ export function ScanFlow() {
 
   function confirm() {
     addScanned(
-      chosen.map(({ vaccine, product, date, date_precision, confidence }) => ({
+      chosen.map(({ vaccine, product, date, date_precision, confidence, reader }) => ({
         vaccine,
         product: product || null,
         date,
         date_precision,
         confidence,
+        reader,
       })),
+      !knownBirthDate && birthInclude && birth && !birthBad ? birth.iso : null,
     );
   }
 
@@ -131,8 +163,8 @@ export function ScanFlow() {
                   onDrop={(e) => {
                     e.preventDefault();
                     setDragging(false);
-                    const file = e.dataTransfer.files[0];
-                    if (!bookletReaderIsSample && file?.type.startsWith('image/')) void start(file);
+                    const files = imagesOf(e.dataTransfer.files);
+                    if (files.length) void start(files);
                   }}
                   className={cx(
                     'flex flex-col items-center gap-6 rounded-3xl border border-dashed px-6 py-12 text-center transition-colors',
@@ -140,13 +172,14 @@ export function ScanFlow() {
                   )}
                 >
                   <BookletArt className="drift h-44 w-auto text-fg" />
-                  <p className="text-[17px] font-medium">{bookletReaderIsSample ? t.ui.scanSampleNote : t.ui.scanDrop}</p>
+                  <p className="text-[17px] font-medium">{t.ui.scanDrop}</p>
+                  {error && <p role="alert" className="text-[13px] text-muted">{error}</p>}
                   <div className="flex flex-wrap justify-center gap-2">
-                    {!bookletReaderIsSample && <Button variant="solid" onClick={() => fileRef.current?.click()}>
+                    <Button variant="solid" onClick={() => fileRef.current?.click()} autoFocus>
                       <Icon.scan />
                       {t.ui.scanChoose}
-                    </Button>}
-                    <Button onClick={() => void start('sample')} autoFocus>
+                    </Button>
+                    <Button onClick={() => void start('sample')}>
                       {t.ui.scanSample}
                     </Button>
                   </div>
@@ -154,11 +187,12 @@ export function ScanFlow() {
                     ref={fileRef}
                     type="file"
                     accept="image/*"
-                    capture="environment"
+                    multiple
                     hidden
                     onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) void start(file);
+                      const files = imagesOf(e.target.files);
+                      e.target.value = '';
+                      if (files.length) void start(files);
                     }}
                   />
                 </div>
@@ -177,7 +211,7 @@ export function ScanFlow() {
                 </div>
                 <div className="min-w-0">
                   <div className="shimmer text-[15px] font-medium">{t.ui.scanReading}</div>
-                  <div className="mt-1 text-[13px] tabular-nums text-muted">{fmt(t.ui.scanFound, { n: rows.length })}</div>
+                  <div className="mt-1 text-[13px] tabular-nums text-muted">{progress ?? fmt(t.ui.scanFound, { n: rows.length })}</div>
                   <ul className="mt-5 space-y-1.5">
                     {rows.map((r) => (
                       <motion.li
@@ -200,6 +234,38 @@ export function ScanFlow() {
               <>
                 <div className="scroll-quiet min-h-0 flex-1 overflow-y-auto px-7 py-5">
                   <p className="mb-4 text-[13px] text-muted">{t.ui.scanReviewHint}</p>
+                  {!usedSample && !knownBirthDate && (
+                    <div
+                      className={cx(
+                        'mb-4 flex flex-wrap items-center gap-3 rounded-2xl border p-3',
+                        !birthText.trim() ? 'hatch border-fg' : 'border-line',
+                        !birthInclude && 'opacity-40',
+                      )}
+                    >
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={birthInclude}
+                        aria-label={t.ui.include}
+                        onClick={() => setBirthInclude(!birthInclude)}
+                        className={cx('flex h-6 w-6 items-center justify-center rounded-lg border', birthInclude ? 'border-fg bg-fg text-bg' : 'border-faint')}
+                      >
+                        {birthInclude && <Icon.check width={13} height={13} />}
+                      </button>
+                      <span className="text-[14px] font-semibold">{t.ui.scanBirthDate}</span>
+                      <input
+                        value={birthText}
+                        onChange={(e) => setBirthText(e.target.value)}
+                        placeholder={t.ui.datePlaceholder}
+                        aria-label={t.ui.scanBirthDate}
+                        aria-invalid={birthBad}
+                        className={cx(
+                          'h-9 w-40 rounded-xl border bg-bg px-3 text-[14px] tabular-nums',
+                          birthBad ? 'border-fg underline decoration-wavy' : 'border-line focus:border-fg',
+                        )}
+                      />
+                    </div>
+                  )}
                   <ul className="space-y-2">
                     {rows.map((r) => {
                       const low = r.confidence === 'low';
@@ -255,24 +321,42 @@ export function ScanFlow() {
                             aria-label={t.ui.stepProduct}
                             className="col-start-2 h-9 min-w-0 rounded-xl border border-line bg-bg px-3 text-[14px] focus:border-fg md:col-start-auto"
                           />
-                          <span
-                            className={cx(
-                              'col-start-2 justify-self-start rounded-full px-2.5 py-1 text-[11px] font-semibold md:col-start-auto md:justify-self-end',
-                              low ? 'bg-fg text-bg' : 'border border-line text-muted',
-                            )}
-                          >
-                            {low ? t.ui.scanLow : t.ui.confidence[r.confidence]}
-                          </span>
+                          {low && r.reader ? (
+                            <button
+                              type="button"
+                              onClick={() => patch(r.key, { confidence: 'high' })}
+                              className="col-start-2 justify-self-start rounded-full bg-fg px-2.5 py-1 text-[11px] font-semibold text-bg md:col-start-auto md:justify-self-end"
+                            >
+                              {t.ui.scanMarkChecked}
+                            </button>
+                          ) : (
+                            <span
+                              className={cx(
+                                'col-start-2 justify-self-start rounded-full px-2.5 py-1 text-[11px] font-semibold md:col-start-auto md:justify-self-end',
+                                low ? 'bg-fg text-bg' : 'border border-line text-muted',
+                              )}
+                            >
+                              {low ? t.ui.scanLow : r.reader && r.reader.issues.length ? t.ui.scanChecked : t.ui.confidence[r.confidence]}
+                            </span>
+                          )}
+                          {r.reader && (r.reader.preview || r.reader.issues.length > 0) && (
+                            <div className="col-span-full col-start-2 space-y-1.5">
+                              {r.reader.preview && <img src={r.reader.preview} alt="" className="max-h-24 max-w-full rounded-lg border border-line" />}
+                              {r.reader.issues.map((issue) => (
+                                <div key={issue} className="text-[12px] text-muted">{issue}</div>
+                              ))}
+                            </div>
+                          )}
                         </li>
                       );
                     })}
                   </ul>
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-3 border-t border-line px-7 py-4">
-                  {bookletReaderIsSample && <span className="text-[12px] text-muted">{t.ui.scanSampleNote}</span>}
+                  {usedSample && <span className="text-[12px] text-muted">{t.ui.scanSampleNote}</span>}
                   <div className="flex-1" />
                   <Button onClick={() => setStage('pick')}>{t.ui.scanBack}</Button>
-                  <Button variant="solid" onClick={confirm} disabled={chosen.length === 0 || rows.some((row) => row.include && row.dateBad)} autoFocus>
+                  <Button variant="solid" onClick={confirm} disabled={chosen.length === 0 || birthBad || rows.some((row) => row.include && row.dateBad)} autoFocus>
                     {fmt(t.ui.scanAdd, { n: chosen.length })}
                   </Button>
                 </div>
