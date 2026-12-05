@@ -18,14 +18,24 @@ import { Button, Icon, Kbd, cx } from './ui';
 /* Shell                                                               */
 /* ------------------------------------------------------------------ */
 
-export function CardShell({ layoutId, children, className }: { layoutId: string; children: ReactNode; className?: string }) {
+/**
+ * The big card. It is deliberately not a shared-layout morph into the small
+ * answer box: stretching a card full of content down to one line distorts
+ * the text. Instead the old card lifts away and fades while the next one
+ * rises in just behind it.
+ */
+export function CardShell({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <motion.div
-      layoutId={layoutId}
-      initial={{ opacity: 0, scale: 0.9, y: 28 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.15 } }}
-      transition={{ type: 'spring', stiffness: 260, damping: 30 }}
+      initial={{ opacity: 0, y: 24, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1, transition: { ...cardSpring, delay: 0.1, opacity: { duration: 0.22, delay: 0.1 } } }}
+      exit={{
+        opacity: 0,
+        y: -24,
+        scale: 0.96,
+        // Fade fast so the old and new card barely overlap; the lift can take a little longer.
+        transition: { duration: 0.2, ease: [0.4, 0, 1, 1], opacity: { duration: 0.12, ease: 'easeOut' } },
+      }}
       className={cx(
         'w-full max-w-[580px] rounded-[32px] border border-line bg-surface p-8 shadow-[0_30px_80px_-30px_rgb(0_0_0/0.45)]',
         className,
@@ -35,6 +45,8 @@ export function CardShell({ layoutId, children, className }: { layoutId: string;
     </motion.div>
   );
 }
+
+const cardSpring = { type: 'spring', stiffness: 300, damping: 32 } as const;
 
 function CardHeader({ label, question, onCancel }: { label: string; question: string; onCancel?: () => void }) {
   const lang = useStore((s) => s.lang);
@@ -67,7 +79,7 @@ function shake(el: HTMLElement | null) {
 /* One question                                                        */
 /* ------------------------------------------------------------------ */
 
-export function QuestionCard({ param, layoutId, editing }: { param: ParamId; layoutId: string; editing: boolean }) {
+export function QuestionCard({ param, editing }: { param: ParamId; editing: boolean }) {
   const lang = useStore((s) => s.lang);
   const values = useStore((s) => s.values);
   const commit = useStore((s) => s.commit);
@@ -102,7 +114,7 @@ export function QuestionCard({ param, layoutId, editing }: { param: ParamId; lay
   }
 
   return (
-    <CardShell layoutId={layoutId}>
+    <CardShell>
       <CardHeader
         label={editing ? `${t.ui.card.change} · ${t.params[param].label}` : t.params[param].label}
         question={t.params[param].q}
@@ -417,7 +429,7 @@ export function RecordCard() {
   const t = DICTS[lang];
 
   return (
-    <CardShell layoutId="record-step">
+    <CardShell>
       {stage === 'manual' ? (
         <>
           <CardHeader label={t.params.history_known.label} question={t.ui.card.doseTitle} />
@@ -599,7 +611,7 @@ export function StatusCard({ kind }: { kind: 'loading' | 'done' | 'error' }) {
 
   if (kind === 'loading') {
     return (
-      <CardShell layoutId="status-loading" className="flex items-center justify-center gap-3 !p-6 text-muted">
+      <CardShell className="flex items-center justify-center gap-3 !p-6 text-muted">
         <Mark size={20} busy />
         <span className="shimmer text-[16px] font-medium">{t.ui.card.checking}</span>
       </CardShell>
@@ -607,7 +619,7 @@ export function StatusCard({ kind }: { kind: 'loading' | 'done' | 'error' }) {
   }
   if (kind === 'error') {
     return (
-      <CardShell layoutId="status-error">
+      <CardShell>
         <p className="text-[17px] font-medium">{t.ui.engineError}</p>
         <Button variant="solid" onClick={retry} className="mt-6 h-11 px-6">
           {t.ui.retry}
@@ -616,7 +628,7 @@ export function StatusCard({ kind }: { kind: 'loading' | 'done' | 'error' }) {
     );
   }
   return (
-    <CardShell layoutId="status-done" className="text-center">
+    <CardShell className="text-center">
       <div className="flex justify-center">
         <span className="flex h-14 w-14 items-center justify-center rounded-full bg-fg text-bg">
           <Icon.check width={24} height={24} />
