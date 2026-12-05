@@ -215,13 +215,6 @@ export const fr: Dict = {
       optional: 'Facultatif : rend le résultat plus précis',
       basics: 'Donnée de base, demandée pour chaque personne',
     },
-    basicsWhy: {
-      birth_date: "L’âge détermine presque toutes les recommandations, l’âge minimal cantonal pour la vaccination en pharmacie et la prise en charge par l’AOS dès 16 ans.",
-      visit_reason: "Une blessure demande un contrôle du tétanos (post-exposition). Le travail et le voyage ouvrent d’autres indications.",
-      history_known: "Sans carnet, le statut vaccinal est inconnu ; l’AOS exige alors une ordonnance médicale pour la vaccination en pharmacie.",
-      risk_screen: "La grossesse, les maladies auto-immunes et les allergies connues déterminent les vaccins qu’une pharmacie peut administrer.",
-      risk_groups: "Les groupes à risque déterminent les vaccinations recommandées et prises en charge par l’AOS.",
-    },
     presets: {
       senior: 'Contrôle de routine, 68 ans, avec carnet',
       pregnant: 'Enceinte, 31 ans, canton d’Argovie',
