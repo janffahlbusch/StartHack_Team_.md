@@ -743,6 +743,7 @@ describe("normalizeExtractions & privacy guardrails", () => {
         },
         raw: {
           is_page1: false,
+          page_heading_raw: null,
           rows: [
             { row: 1, date_raw: "1977", product_raw: "rappel Tétanos (recopié)", has_stamp: true },
             { row: 2, date_raw: "12.05.1990", product_raw: "Td copié", has_stamp: true },
