@@ -193,6 +193,8 @@ export const fr: Dict = {
       reading: 'Lecture du code QR…',
       importUnavailable: 'L’import par code QR n’est pas encore connecté.',
       importFailed: 'Impossible d’importer ce code. Placez un code QR de consultation dans le cadre.',
+      openingLink: 'Ouverture de la consultation…',
+      linkFailed: 'Ce lien ne contient pas de consultation valide. Veuillez scanner à nouveau le code QR.',
       consultationCode: 'Code QR de la consultation',
       exportLoading: 'Préparation du code QR…',
       exportUnavailable: 'L’export par code QR n’est pas encore connecté.',

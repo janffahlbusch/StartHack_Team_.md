@@ -1,8 +1,8 @@
 import jsQR from 'jsqr';
-import { createHandoff, importHandoff, type HandoffWarning, type HistoryStep } from '../../../src/handoff';
+import { createHandoff, extractToken, importHandoff, type HandoffWarning, type HistoryStep } from '../../../src/handoff';
 import { displayValue, useStore } from '../store';
-import type { ConsultationRequest } from '../types';
-import { currentRulebook } from './engine';
+import type { ConsultationRequest, EngineResponse, Lang } from '../types';
+import { currentRulebook, evaluate } from './engine';
 
 export type ImportedConsultation = ConsultationRequest & { warnings: HandoffWarning[] };
 
@@ -17,11 +17,52 @@ export async function importConsultationQr(text: string, signal: AbortSignal): P
   return { input: imported.input, warnings: imported.warnings };
 }
 
+/**
+ * Import a scanned QR or opened link and recalculate it with the current rules. Returns null when
+ * aborted; throws when the code is not a valid consultation.
+ */
+export async function openConsultationQr(
+  text: string,
+  lang: Lang,
+  signal: AbortSignal,
+): Promise<{ request: ConsultationRequest; response: EngineResponse; warnings: HandoffWarning[] } | null> {
+  const imported = await importConsultationQr(text, signal);
+  if (!imported) return null;
+  const request = { input: { ...imported.input, language: lang === 'it' ? 'en' as const : lang } };
+  const response = await evaluate(request);
+  if (signal.aborted) return null;
+  if (response.validation_errors?.length) throw new Error('Invalid consultation');
+  return { request, response, warnings: imported.warnings };
+}
+
+/**
+ * The QR holds a link to this app, so any phone camera opens it. The token sits after `#`, which
+ * browsers never send to the server: the consultation stays on the device that opens it.
+ */
+function handoffLinkBase(): string {
+  return `${location.origin}${location.pathname}`;
+}
+
+/**
+ * If the page was opened from a consultation link (`#h=<token>`), return that link and remove the
+ * token from the address bar and history, so a reload or a shared URL does not carry it.
+ */
+export function takeHandoffFromUrl(): string | null {
+  const { hash, search } = location;
+  const link = location.href;
+  if (!extractToken(hash) && !/[?&]h=/.test(search)) return null;
+  const params = new URLSearchParams(search);
+  params.delete('h');
+  const query = params.toString();
+  history.replaceState(history.state, '', `${location.pathname}${query ? `?${query}` : ''}`);
+  return link;
+}
+
 /** Return a QR image (SVG) for a completed consultation. Throws while questions are still open. */
 export async function createConsultationQr(request: ConsultationRequest, signal: AbortSignal): Promise<Blob | null> {
   const { response } = useStore.getState();
   if (!response || signal.aborted) return null;
-  const { qr_svg } = await createHandoff(request.input, questionHistory(), response);
+  const { qr_svg } = await createHandoff(request.input, questionHistory(), response, handoffLinkBase());
   return new Blob([qr_svg], { type: 'image/svg+xml' });
 }
 

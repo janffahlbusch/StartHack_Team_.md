@@ -241,6 +241,7 @@ Every `VaccineResult` (`answer`, `follow_up_question` and `unknown`) carries `in
 
 - `evaluateVisitWithHandoff(input, rulebook, { history, rulebook_sha256?, baseUrl? })` returns the normal `VisitResult` plus `handoff: { token, qr_text, qr_svg } | null`. `handoff` is `null` while any result is a `follow_up_question` or the input is invalid.
 - `importHandoff(scanned, current | null)` accepts a bare token or a URL with `#h=<token>`. It returns `{ input, history, previous, warnings }` or `{ ok: false, error }` (`malformed`, `unsupported_version`, `too_large`, `invalid_input`). The next run always recalculates; `diffOutputs(previous.output.results, newResults)` lists the vaccines whose decisive fields changed.
+- The app passes its own URL as `baseUrl`, so the QR holds `https://<app>/#h=<token>` and any phone camera offers to open it. On load the app reads `#h=` (or `?h=`), removes it from the address bar with `history.replaceState` and shows the recalculated results. The token stays after `#`, which browsers never send to the server.
 - Warnings: `rules_version_changed` (`from`, `to`), `rulebook_changed` (same version label, different SHA), `engine_version_changed`, `rules_version_unverified` (current rulebook not loaded, pass `null`).
 
 Token: `H2.` + base64url(deflate-raw(wire JSON)), at most 2000 characters (QR error correction M). The wire JSON is a positional array (entries, history and output as arrays, enum values as indexes, rulebook SHA cut to 16 hex characters) so a typical run fits a version-24 QR; decoding restores the payload below:
