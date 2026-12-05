@@ -1,3 +1,5 @@
+import { classifyVaccine } from "../catalog";
+import { parseSwissDate } from "../dates";
 import type { PixelBox, RawPageExtraction, RawRow } from "../types";
 
 export interface OcrBox {
@@ -772,6 +774,18 @@ function parseOfficialCardBoxes(
       (stampText.length > 0 && STAMP_KEYWORDS_RE.test(stampText));
     const hasSignature = !hasStamp && stampText.length > 0;
 
+    // Drop degenerate top-edge mangled header ghosts (e.g. garbled "Hersteller / Datum" when
+    // no vaccine, no valid date, and no stamp are present right at the table top border).
+    if (cluster.maxY <= headerBottomY + 0.036 && !hasStamp) {
+      const hasKnownVaccine = classifyVaccine(productRaw).vaccine !== "unknown";
+      const hasValidDate = cluster.dateBoxes.some(
+        (db) => parseSwissDate(cleanOfficialDateText(db.text)).date !== null,
+      );
+      if (!hasKnownVaccine && !hasValidDate) {
+        continue;
+      }
+    }
+
     let productBox = unionBoxes(cluster.productBoxes);
     const productLineBoxes = cluster.productBoxes
       .filter((b) => !/^\d{8,14}$/.test(b.text) && !/^exp[:.\s]/i.test(b.text) && !/^lot(?:to)?[:.\s]/i.test(b.text))
@@ -782,7 +796,10 @@ function parseOfficialCardBoxes(
         y1: Math.round(b.y1),
       }));
 
-    if (!productBox && cluster.dateBoxes.length > 0) {
+    if (
+      (!productBox || productBox.x1 - productBox.x0 < width * 0.045) &&
+      cluster.dateBoxes.length > 0
+    ) {
       const rowCy = Math.round(((cluster.minY + cluster.maxY) / 2) * height);
       const halfH = Math.max(8, Math.round(0.013 * height));
       productBox = {

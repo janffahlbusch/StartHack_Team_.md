@@ -100,6 +100,7 @@ describe("classifyVaccine (product text only, never heading)", () => {
     expect(classifyVaccine("Menveo MenA,C,W,Y").vaccine).toBe("men_acwy");
     expect(classifyVaccine("Bexsero Méningocoques B").vaccine).toBe("men_b");
     expect(classifyVaccine("Twinrix 720/20 Hepatitis A+B").vaccine).toBe("other");
+    expect(classifyVaccine("Tainis*720/20").vaccine).toBe("other");
     expect(classifyVaccine("ProQuad Measles-Mumps-Rubella-Varicella").vaccine).toBe("other");
     expect(classifyVaccine("Priorix-Tetra MMRV/RORV").vaccine).toBe("other");
     expect(classifyVaccine("Menjugate (Men C)").vaccine).toBe("other");
@@ -577,11 +578,19 @@ describe("Stage 2 candidate safety guards & row crop previews", () => {
     expect(qRes.accepted).toBe(true);
     expect(qRes.dateRaw).toBe("?.06.2013");
 
-    // Reject 2-digit truncation over 4-digit year prefix
+    // Reject 2-digit truncation over 4-digit year prefix (including OCR 'o'/'s' in year)
     expect(isSafeStage2DateCandidate("03.11.202", "03.11.20", 0.96).accepted).toBe(false);
+    expect(isSafeStage2DateCandidate("10.03.2o 2s", "10.03.20", 0.96).accepted).toBe(false);
     expect(isSafeStage2DateCandidate("03.11.202", "03.11.2025", 0.98)).toEqual({
       accepted: true,
       dateRaw: "03.11.2025",
+    });
+
+    // Reject silently dropping a digit from a 3+ digit day+month prefix before a 4-digit year
+    expect(isSafeStage2DateCandidate("411.2002", "4.1.2002", 0.96).accepted).toBe(false);
+    expect(isSafeStage2DateCandidate("411.2002", "4.11.2002", 0.96)).toEqual({
+      accepted: true,
+      dateRaw: "4.11.2002",
     });
 
     // Reject conflicting 2-digit year and low confidence
