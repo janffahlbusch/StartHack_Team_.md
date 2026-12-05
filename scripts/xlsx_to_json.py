@@ -38,6 +38,15 @@ CSV_VACCINES = {"covid_19": "covid_19", "influenza": "influenza", "tbe": "tbe",
 CSV_PERMISSIONS = {"allowed": "allowed", "not_allowed": "not_in_cantonal_list",
                    "follow_up_only": "follow_up_only"}
 
+# Exact notes in the frozen workbook that establish a formulation-specific rule.
+DTPA_IPV_PERMISSIONS = {
+    "dTpa-IPV listed": "listed",
+    "Ordinance names tetanus vaccines; pharmaSuisse overview confirms dTpa allowed. "
+    "Polio (IPV) not allowed in this canton: no dTpa-IPV combination": "excluded",
+    "From pharmaSuisse overview only. Polio (IPV) not allowed in this canton: "
+    "no dTpa-IPV combination": "excluded",
+}
+
 
 def text(value):
     if value is None:
@@ -53,10 +62,13 @@ def read_rules(wb):
         _key, canton, _name, label, permission, min_age, prescription, note, ps, status, source, url, source_date = row[:13]
         if not canton:
             continue
+        vaccine = VACCINES[label]
+        ipv_permission = DTPA_IPV_PERMISSIONS.get(text(note)) if vaccine == "dtpa" else None
         rules.append({
             "canton": canton,
-            "vaccine": VACCINES[label],
+            "vaccine": vaccine,
             "permission": PERMISSIONS[permission],
+            **({"dtpa_ipv_permission": ipv_permission} if ipv_permission else {}),
             "min_age": int(min_age) if text(min_age) else None,
             "prescription": text(prescription),
             "note": text(note),

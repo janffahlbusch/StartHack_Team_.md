@@ -101,7 +101,7 @@ export const ENGINE_COPY: Record<Lang, typeof en> = {
 
 // The engine deliberately returns language-neutral keys. Keep source quotations
 // verbatim and translate the calculation and consultation wording here.
-const messages: Record<string, [string, string, string]> = {
+const messages: Record<string, [string, string, string, string?]> = {
   'calc.age': ['Age on {today} (born {birth_date}): {age}', 'Alter am {today} (geboren am {birth_date}): {age}', 'Âge au {today} (né·e le {birth_date}) : {age}'],
   'calc.age_at_dose': ['Age at dose on {date}: {age}', 'Alter bei der Dosis am {date}: {age}', 'Âge à la dose du {date} : {age}'],
   'calc.age_given': ['Age entered: {age}', 'Eingegebenes Alter: {age}', 'Âge saisi : {age}'],
@@ -137,14 +137,27 @@ const messages: Record<string, [string, string, string]> = {
   'dt.basic_incomplete': ['Primary series: {received} of {required} doses documented.', 'Grundimmunisierung: {received} von {required} Dosen dokumentiert.', 'Primovaccination : {received} doses documentées sur {required}.'],
   'herpes_zoster.not_yet_recommended': ['Age-based recommendation starts at {age_from}.', 'Die altersbasierte Empfehlung gilt ab {age_from} Jahren.', 'La recommandation liée à l’âge commence à {age_from} ans.'],
   'warn.one_injection_dtpa': ['If dT and pertussis are both due, check whether one combined dose covers both.', 'Wenn dT und Pertussis fällig sind, prüfen, ob eine kombinierte Dosis beide abdeckt.', 'Si le dT et la coqueluche sont tous deux à faire, vérifier si une dose combinée couvre les deux.'],
+  'warn.no_ipv_combination_in_canton': [
+    '{canton}: Pharmacies may not administer dTpa combined with polio (dTpa-IPV).',
+    '{canton}: Apotheken dürfen dTpa in Kombination mit Polio (dTpa-IPV) nicht verabreichen.',
+    '{canton} : les pharmacies ne peuvent pas administrer le dTpa combiné à la poliomyélite (dTpa-IPV).',
+    '{canton}: le farmacie non possono somministrare il dTpa combinato con la poliomielite (dTpa-IPV).',
+  ],
+  'warn.ipv_formulation_review': [
+    '{canton}: If considering dTpa combined with polio (dTpa-IPV), verify whether the pharmacy may administer it.',
+    '{canton}: Falls dTpa in Kombination mit Polio (dTpa-IPV) infrage kommt, prüfen, ob die Apotheke es verabreichen darf.',
+    '{canton} : si le dTpa combiné à la poliomyélite (dTpa-IPV) est envisagé, vérifier si la pharmacie peut l’administrer.',
+    '{canton}: se si considera il dTpa combinato con la poliomielite (dTpa-IPV), verificare se la farmacia può somministrarlo.',
+  ],
   'warn.canton_single_source': ['Cantonal permission is based on a single source.', 'Die kantonale Berechtigung stützt sich auf eine einzige Quelle.', 'L’autorisation cantonale repose sur une seule source.'],
   'warn.canton_outdated_source': ['Verify the older cantonal source.', 'Die ältere kantonale Quelle überprüfen.', 'Vérifier la source cantonale ancienne.'],
 };
 
 export function formatRuleText(text: Text, lang: Lang, fallback: string): string {
   const copy = ENGINE_COPY[lang];
-  const index = lang === 'de' ? 1 : lang === 'fr' ? 2 : 0;
-  const template = messages[text.key]?.[index]
+  const index = lang === 'de' ? 1 : lang === 'fr' ? 2 : lang === 'it' ? 3 : 0;
+  const message = messages[text.key];
+  const template = message?.[index] ?? message?.[0]
     ?? (text.params?.due_since ? copy.dueSince : text.params?.next ? copy.until : fallback);
   const format = (value: string | number) =>
     typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? formatDate(value) : value;
