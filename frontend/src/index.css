@@ -116,13 +116,16 @@ input:focus-visible {
 .shimmer {
   animation: shimmer 1.2s ease-in-out infinite;
 }
+/* The scan line fills its frame and moves with transform only, so the
+   compositor keeps it smooth while the booklet reader blocks the main thread.
+   Animating top forced layout and paint on the main thread every frame. */
 @keyframes sweep {
-  0% { top: 4%; }
-  50% { top: 92%; }
-  100% { top: 4%; }
+  0%, 100% { transform: translate3d(0, 4%, 0); }
+  50% { transform: translate3d(0, 92%, 0); }
 }
 .sweep {
   animation: sweep 2.2s cubic-bezier(0.6, 0, 0.4, 1) infinite;
+  will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
