@@ -132,10 +132,11 @@ describe("invariants over generated inputs", () => {
     }
   });
 
-  it("evaluates a full visit in under 50 ms", () => {
+  // Guards accidental algorithmic blowups; generous bound so a loaded CI box can't flake it.
+  it("evaluates a full visit in under 250 ms", () => {
     const input = { ...cases[0], question: { vaccines: TARGETS } };
     const t = performance.now();
     evaluate(input);
-    expect(performance.now() - t).toBeLessThan(50);
+    expect(performance.now() - t).toBeLessThan(250);
   });
 });

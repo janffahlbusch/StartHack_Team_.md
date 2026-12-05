@@ -4619,6 +4619,55 @@
     "url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf"
   },
   {
+    "id": "IMPFPLAN_T4_AGE_DOSES",
+    "doc_id": "D01",
+    "document": "Schweizerischer Impfplan 2026",
+    "publisher": "BAG / EKIF",
+    "version": "Stand Februar 2026",
+    "date": "2026-02",
+    "file": "BAG_Schweizerischer_Impfplan_2026_DE.pdf",
+    "section": "Tab. 4 Fn. 2",
+    "locator": {
+      "pdf_page": 21,
+      "page_size_pt": [
+        595.3,
+        841.9
+      ],
+      "bbox_pt": [
+        65.7,
+        708.9,
+        277.0,
+        717.3
+      ],
+      "rects_pt": [
+        [
+          65.7,
+          708.9,
+          277.0,
+          717.3
+        ]
+      ],
+      "bbox_rel": [
+        0.11036,
+        0.84205,
+        0.46538,
+        0.85205
+      ],
+      "rects_rel": [
+        [
+          0.11036,
+          0.84205,
+          0.46538,
+          0.85205
+        ]
+      ],
+      "snippet_src": "evidence/snippets/IMPFPLAN_T4_AGE_DOSES.webp",
+      "page_src": "evidence/pages/D01_p021.webp"
+    },
+    "quote": "Die Basisimpfung gegen Poliomyelitis bedarf 3–5 Dosen je nach Alter bei der Impfung.",
+    "url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf"
+  },
+  {
     "id": "IMPFPLAN_3.1G_PERT_INFANTS",
     "doc_id": "D01",
     "document": "Schweizerischer Impfplan 2026",

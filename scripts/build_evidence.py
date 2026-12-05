@@ -134,9 +134,11 @@ def save_webp(pix, path: Path, quality: int):
 def main() -> int:
     sources = json.loads(SOURCES.read_text(encoding="utf-8"))
     docs = {}
-    pages_done = set()
-    missing, multi, rendered = [], [], 0
+    missing, multi = [], []
 
+    # Phase 1: locate every quote first. A single miss aborts BEFORE anything is written,
+    # so images and sources.json can never go out of sync on a partial failure.
+    located = []
     for s in sources:
         loc = s["locator"]
         if "pdf_page" not in loc:
@@ -144,8 +146,7 @@ def main() -> int:
         doc_id, pno = s["doc_id"], loc["pdf_page"]
         if doc_id not in docs:
             docs[doc_id] = pymupdf.open(DOCS / s["file"])
-        doc = docs[doc_id]
-        page = doc[pno - 1]  # locators are 1-based
+        page = docs[doc_id][pno - 1]  # locators are 1-based
         rects, count, mode = locate(page, s["quote"])
         if rects is None:
             missing.append(f"{s['id']}: quote not found on {doc_id} p.{pno}")
@@ -154,7 +155,18 @@ def main() -> int:
             multi.append(f"{s['id']}: {count} matches on {doc_id} p.{pno} (first used)")
         if mode == "segmented":
             multi.append(f"{s['id']}: segmented match on {doc_id} p.{pno} (table layout)")
+        located.append((s, page, rects))
 
+    if missing:
+        print("\n".join(missing), file=sys.stderr)
+        print(f"{len(missing)} quote(s) could not be located: nothing was written", file=sys.stderr)
+        return 1
+
+    # Phase 2: annotate the locators and render the images.
+    pages_done, rendered = set(), 0
+    for s, page, rects in located:
+        loc = s["locator"]
+        doc_id, pno = s["doc_id"], loc["pdf_page"]
         bbox = rects[0]
         for r in rects[1:]:
             bbox |= r
@@ -180,11 +192,6 @@ def main() -> int:
         if (doc_id, pno) not in pages_done:
             save_webp(call(page, "get_pixmap", dpi=PAGE_DPI), OUT.parent / page_rel, 78)
             pages_done.add((doc_id, pno))
-
-    if missing:
-        print("\n".join(missing), file=sys.stderr)
-        print(f"{len(missing)} quote(s) could not be located: nothing was written", file=sys.stderr)
-        return 1
 
     SOURCES.write_text(json.dumps(sources, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     for m in multi:

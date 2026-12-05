@@ -33,7 +33,7 @@ Everyone first: do the setup below, read [FORMATS.md](FORMATS.md) and the three 
 4. `npm run dev` and open the printed link.
 5. `npm test` runs all tests.
 
-Optional: copy `.env.example` to `.env.local` to change "today" (default `2026-12-05`) The rulebook comes only from Supabase: set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (publishable key), otherwise the app gives no answers.
+Optional: copy `.env.example` to `.env.local` to change "today" (default `2026-12-05`). The rulebook comes only from Supabase: set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (publishable key), otherwise the app gives no answers.
 
 ## Layout
 
@@ -41,7 +41,7 @@ Optional: copy `.env.example` to `.env.local` to change "today" (default `2026-1
 |---|---|---|
 | `rules/cantonal.json` | generated | Cantonal table as JSON. Rebuild with `py -I scripts/xlsx_to_json.py`, never edit by hand |
 | `rules/sources.json` | generated | Exact quotes from the official PDFs. Add quotes in `scripts/build_sources.py`, then `py -I scripts/build_sources.py` |
-| `public/evidence/` | generated | Citation images: exact quote positions and WebP renders (snippet + cited page). Rebuild with `npm run rules:evidence`, never edit by hand |
+| `public/evidence/` | generated | Citation images: exact quote positions and WebP renders (snippet + cited page). Rebuild with `npm run rules:evidence`, never edit by hand. Renders come only from the official BAG/pharmaSuisse documents (public); booklet images never enter this folder |
 | `src/evidence/` | Jan | Citation UI: chip → zoomed snippet popover → full-page reader with the quote highlighted. Test page: `npm run dev` → `/evidence.html` |
 | `rules/vaccines/` | Jan | One JSON file per vaccine line: every age limit, interval and dose count with its source id |
 | `rules/canton_conditions.json` | Jan | Hand-written reading of each canton's general conditions (exclusions, "healthy only") |

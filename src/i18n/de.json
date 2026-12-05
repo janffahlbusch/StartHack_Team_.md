@@ -9,5 +9,6 @@
   "status.information_missing": "Angaben fehlen",
   "app.rules_version": "Regelwerk {version}",
   "app.rules_loading": "Regelwerk wird geladen …",
-  "app.rules_unavailable": "Regelwerk nicht verfügbar ({error}). Keine Antworten möglich: bitte später erneut versuchen."
+  "app.rules_unavailable": "Regelwerk nicht verfügbar ({error}). Keine Antworten möglich: bitte später erneut versuchen.",
+  "ins.under_16": "OKP-Kostenübernahme für Impfungen in der Apotheke erst ab 16 Jahren."
 }

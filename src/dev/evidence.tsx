@@ -40,10 +40,10 @@ function EvidencePage() {
     let active = true;
     (async () => {
       try {
-        const res = await fetch("/dev/rulebook.json", { cache: "no-store" });
+        const res = await fetch("/build/rulebook.json", { cache: "no-store" });
         if (res.ok) {
           const json: unknown = await res.json();
-          if (active && isRulebook(json)) { setRulebook(json); setOrigin("local build (public/dev/rulebook.json)"); return; }
+          if (active && isRulebook(json)) { setRulebook(json); setOrigin("local build (build/rulebook.json)"); return; }
         }
       } catch { /* fall through to Supabase */ }
       const loaded = await loadRulebook();

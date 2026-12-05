@@ -9,5 +9,6 @@
   "status.information_missing": "Informations manquantes",
   "app.rules_version": "Règles {version}",
   "app.rules_loading": "Chargement des règles …",
-  "app.rules_unavailable": "Règles indisponibles ({error}). Aucune réponse possible : veuillez réessayer plus tard."
+  "app.rules_unavailable": "Règles indisponibles ({error}). Aucune réponse possible : veuillez réessayer plus tard.",
+  "ins.under_16": "Prise en charge OKP des vaccinations en pharmacie seulement dès 16 ans."
 }

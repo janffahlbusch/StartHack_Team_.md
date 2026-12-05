@@ -93,7 +93,7 @@ Documents (04_Sources_metadata.xlsx):
 | Rule | Layer | Condition | Result | Sources | Status |
 |---|---|---|---|---|---|
 | DT-S1 | SCHED | Count tetanus doses (if d and T counts differ, tetanus counts) | dose count | IMPFPLAN_T4_TETANUS_COUNT | CODE |
-| DT-S2 | SCHED | Basic immunisation complete: ≥ 5 doses if started < 1 year, ≥ 4 if started at 1–6, ≥ 3 if started later (Table 4 rows); adults: at least 3 | else catch-up | IMPFPLAN_1.5A_DT65, IMPFPLAN_2.3_INTERRUPTED | CODE |
+| DT-S2 | SCHED | Basic immunisation complete: ≥ 5 doses if started < 1 year, ≥ 4 if started at 1–6, ≥ 3 if started later (Table 4 rows); adults: at least 3 | else catch-up | IMPFPLAN_T4_AGE_DOSES, IMPFPLAN_1.5A_DT65, IMPFPLAN_2.3_INTERRUPTED | CODE |
 | DT-S3 | SCHED | Basic incomplete | CONSULT_DOCTOR (DT_BASIC_CATCH_UP): not restarted, Table 4 | IMPFPLAN_2.3_INTERRUPTED, KOMM_2.1_DT_CATCHUP, NAT2027_R5 | CODE |
 | DT-S4 | SCHED | Last dose given at 16–24 | next = last + 10 years | IMPFPLAN_1.4A_DT_INTERVAL | CODE |
 | DT-S5 | SCHED | Last dose given at 25–64 | next = last + 20 years (also when the person is now ≥ 65) | IMPFPLAN_1.4A_DT_INTERVAL, IMPFPLAN_1.5A_DT_BEFORE65 | CODE |
