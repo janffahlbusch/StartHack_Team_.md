@@ -14,7 +14,7 @@ const STAGE2_PRODUCT_MIN_CONFIDENCE = 0.70;
 const STAGE2_TIGHT_PAD_Y = 0.12;
 const STAGE2_TIGHT_PAD_X = 0.16;
 const SELF_REPORTED_STAMP_SKIP_RE =
-  /lt\.?\s*pat|laut\s+pat|selbst|selon\s+(?:le|la)\s+pat|secondo\s+il\s+paz|riferit[oa]|dichiarat[oa]|d[eé]clar[eé]/i;
+  /\b[le1i]t\.?\s*pat|laut\s+pat|selbst|selon\s+(?:le|la)\s+pat|secondo\s+il\s+paz|riferit[oa]|dichiarat[oa]|d[eé]clar[eé]/i;
 
 interface ModelUrlsLike {
   detection: string;

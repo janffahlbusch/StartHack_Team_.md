@@ -224,6 +224,10 @@ export function scoreBooklet(
       );
     }
 
+    if (expected.self_reported !== act.self_reported) {
+      misses.push(`${expected.entry_id}: SELF_REPORTED_MISMATCH (exp=${expected.self_reported} got=${act.self_reported}, prod="${act.product_raw}")`);
+    }
+
     const flagged = isFlaggedForReview(act);
     if (needsRev && flagged) reviewTP++;
     if (needsRev && !flagged) {
