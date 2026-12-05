@@ -1,10 +1,12 @@
-# Entry and verdict formats (draft v0.2)
+# Entry and verdict formats (draft v0.3)
 
 The shared contract between the booklet reader (Person 2), the rules engine (Person 1) and the frontend (Person 3). Agree on this first, then work in parallel. Field names are English. Every text shown to users is a dictionary key with parameters, so DE and FR give the same result.
 
 "Today" is a setting, default `2026-12-05` (README). Insurance (OKP) rules from the KLV are dated `2027-01-01` and are reported separately.
 
 v0.2 changes after the GPT and Gemini reviews: separate answers for recommendation, pharmacy permission and insurance; pharmacy canton separate from the patient's address; finer vaccine types; stamp and self-reported flags; calculation steps as dictionary keys; structured "I don't know"; patient explainer fields; B1 example age corrected (34).
+
+v0.3 changes after the second Gemini review: pneumococcal split by vaccine type; no postcode extracted; risk conditions as a fixed checklist; the pharmacist confirms all rows at once; the 4 answers never short-circuit each other; series in progress; full doctor-needed list.
 
 ## 1. Entry: one vaccination line
 
@@ -32,7 +34,7 @@ Produced by the booklet reader or by manual entry. The rules engine only accepts
 
 | Field | Values | Notes |
 |---|---|---|
-| `vaccine` | `influenza`, `covid_19`, `tbe`, `herpes_zoster`, `tetanus`, `dt`, `dt_ipv`, `dtpa`, `dtpa_ipv`, `pneumo_pcv`, `pneumo_ppv23`, `men_acwy`, `men_b`, `rsv`, `other`, `unknown` | Classified from the product text, **not** the page heading: B2's flu page contains a COVID entry (Spikevax), and "Andere Impfungen" pages mix vaccines |
+| `vaccine` | `influenza`, `covid_19`, `tbe`, `herpes_zoster`, `tetanus`, `dt`, `dt_ipv`, `dtpa`, `dtpa_ipv`, `pneumo_pcv13`, `pneumo_pcv15`, `pneumo_pcv20`, `pneumo_pcv21`, `pneumo_ppv23`, `men_acwy`, `men_b`, `rsv`, `other`, `unknown` | Classified from the product text, **not** the page heading: B2's flu page contains a COVID entry (Spikevax), and "Andere Impfungen" pages mix vaccines |
 | `page_heading_raw` | text | A hint only |
 | `date` / `date_precision` | ISO date or `null` / `day`, `month`, `year` | `1977` → `year`. Never guess the missing parts |
 | `has_stamp` | bool | No stamp or signature → shown to the pharmacist |
@@ -46,7 +48,6 @@ Only what the rules need. Name and street are not extracted.
 ```json
 {
   "birth_date": "1992-03-14",
-  "postcode": "8003",
   "allergies_raw": null,
   "remarks_raw": null
 }
@@ -64,7 +65,7 @@ Only what the rules need. Name and street are not extracted.
   "conditions": {
     "pregnant": false,
     "immunodeficient": false,
-    "risk_conditions": [],
+    "risk_conditions": ["lung"],
     "contraindication_or_allergy_noted": null,
     "post_exposure": false
   },
@@ -74,7 +75,9 @@ Only what the rules need. Name and street are not extracted.
 }
 ```
 
-- `pharmacy_canton` is where the pharmacy is. It decides the permission and is **not** taken from the patient's postcode.
+- `pharmacy_canton` is where the pharmacy is. It decides the permission and is **not** taken from the booklet.
+- `risk_conditions` is a checklist the pharmacist ticks, never a diagnosis: `heart`, `lung`, `metabolic` (e.g. diabetes, BMI 40+), `kidney`, `liver`, `spleen`, `neuro_muscular`, `cancer_or_transplant`, `nursing_home`, `infant_contact` (regular contact with babies under 6 months), `health_worker`. Each group maps to the vaccines it affects (Miro risk-groups card). `null` means not asked yet.
+- Booklet entries: the pharmacist confirms all rows at once with one click. Unclear rows (low confidence, issues, no stamp, self-reported) are highlighted and must be checked or corrected first.
 - Unknown facts are `null`, never `false`. When a `null` changes the answer, the engine returns a follow-up question instead of a verdict.
 - The structured form is the main input. Free-text parsing is optional and comes later.
 
@@ -117,10 +120,10 @@ Three separate answers, each with its own sources.
 | Field | Values |
 |---|---|
 | `result` | `answer`, `follow_up_question`, `unknown` |
-| `recommendation.status` | **Only the 4 brief statuses:** `up_to_date`, `booster_due`, `catch_up_needed`, `information_missing`. `up_to_date` also covers "not recommended for this person (yet)", and the `reason` says which (e.g. `zoster.not_yet_recommended`, from age 65). `information_missing` is used only when there is no record at all. One unclear entry goes to `needs_review` instead |
+| `recommendation.status` | **Only the 4 brief statuses:** `up_to_date`, `booster_due`, `catch_up_needed`, `information_missing`. `up_to_date` also covers "not recommended for this person (yet)", and the `reason` says which (e.g. `zoster.not_yet_recommended`, from age 65). `information_missing` is used only when there is no record at all. One unclear entry goes to `needs_review` instead. A series in progress whose next dose is not yet due is `up_to_date` with the next dose date (e.g. shingles dose 2 due 2026-12-15) |
 | `pharmacy.permission` | `allowed`, `follow_up_only`, `not_in_cantonal_list`, `not_confirmed` (e.g. dT where only dTpa is listed) |
 | `insurance.covered` | `yes`, `no`, `medical_order_needed`, `unknown`. Example: RSV for non-pregnant adults is not reimbursed |
-| `doctor_needed` | From National_2027: pregnancy, immunodeficiency, unknown status without a record, live vaccines, post-exposure, etc. |
+| `doctor_needed` | From National_2027: pregnancy, immunodeficiency, unknown status without a record, live vaccines, post-exposure (except tetanus after an injury with complete basic immunisation), catch-up of basic immunisation against diphtheria, tetanus or polio, mpox. Also when the canton's general conditions are not met (e.g. "healthy persons only") |
 | `needs_review` | Entry IDs to confirm. Kept separate from `status` |
 | `calculation` | Required for at least two vaccines (start with TBE and dT/dTpa). Dictionary keys with parameters, so DE and FR match |
 
