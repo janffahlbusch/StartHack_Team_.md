@@ -18,7 +18,6 @@ confirmed dose entries are kept in memory. Only rulebook data is fetched.
   question flow. The Data drawer shows the input and evaluation.
 - `src/components/Outcome.tsx` renders recommendation, pharmacy permission,
   insurance, doctor-needed status, calculation and source passages.
-- `src/demo/presets.ts` provides fictional consultations for the live demo.
   The booklet reader still uses an explicitly selected sample.
 
 ## Consultation QR integration
