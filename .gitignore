@@ -16,3 +16,7 @@ __pycache__/
 
 # Built rulebook (published to Supabase, never committed)
 build/
+
+# Local dev artifacts for the evidence test page
+public/dev/
+GSK_Data_Pack

@@ -196,6 +196,28 @@ export interface SameVisit {
   sources: string[];
 }
 
+export type Rect = [number, number, number, number];
+
+/** PDF position, filled by scripts/build_evidence.py. `*_rel` values are 0-1 of the page
+ * dimensions, so a highlight overlay stays aligned at any render scale. */
+export interface PdfLocator {
+  pdf_page: number;
+  page_size_pt?: [number, number];
+  bbox_pt?: Rect; // union of rects_pt, PDF points, top-left origin
+  rects_pt?: Rect[]; // one rect per text line of the quote
+  bbox_rel?: Rect;
+  rects_rel?: Rect[];
+  snippet_src?: string; // /evidence/snippets/<id>.webp: zoomed paragraph, quote highlighted
+  page_src?: string; // /evidence/pages/<doc>_pNNN.webp: full cited page
+}
+
+/** Row of the cantonal workbook (T01): the UI renders the row excerpt, no image. */
+export interface TableLocator {
+  file: string;
+  sheet: string;
+  row: number;
+}
+
 export interface Source {
   id: string;
   doc_id: string; // D01-D05, T01 (04_Sources_metadata.xlsx)
@@ -205,7 +227,7 @@ export interface Source {
   date: string;
   file: string;
   section: string;
-  locator: { pdf_page: number } | { file: string; sheet: string; row: number };
+  locator: PdfLocator | TableLocator;
   quote: string; // exact copy, never paraphrased
   url: string | null;
   underlying_source?: string; // cantonal rows: the cantonal text behind the table row

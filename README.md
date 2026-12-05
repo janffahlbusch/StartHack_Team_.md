@@ -41,6 +41,8 @@ Optional: copy `.env.example` to `.env.local` to change "today" (default `2026-1
 |---|---|---|
 | `rules/cantonal.json` | generated | Cantonal table as JSON. Rebuild with `py -I scripts/xlsx_to_json.py`, never edit by hand |
 | `rules/sources.json` | generated | Exact quotes from the official PDFs. Add quotes in `scripts/build_sources.py`, then `py -I scripts/build_sources.py` |
+| `public/evidence/` | generated | Citation images: exact quote positions and WebP renders (snippet + cited page). Rebuild with `npm run rules:evidence`, never edit by hand |
+| `src/evidence/` | Jan | Citation UI: chip → zoomed snippet popover → full-page reader with the quote highlighted. Test page: `npm run dev` → `/evidence.html` |
 | `rules/vaccines/` | Jan | One JSON file per vaccine line: every age limit, interval and dose count with its source id |
 | `rules/canton_conditions.json` | Jan | Hand-written reading of each canton's general conditions (exclusions, "healthy only") |
 | `build/rulebook.json` | generated, not committed | Everything above in one versioned file. `npm run rules:build`; `npm run rules:sql` writes the SQL to paste into the Supabase SQL editor, where the app loads it from |
