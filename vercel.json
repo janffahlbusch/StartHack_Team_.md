@@ -1,0 +1,16 @@
+{
+  "rewrites": [
+    {
+      "source": "/reference-pdfs/D01",
+      "destination": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf"
+    },
+    {
+      "source": "/reference-pdfs/D02",
+      "destination": "https://www.bag.admin.ch/dam/de/sd-web/i47oc0NkmKhD/KLV_Art.%2012a_Referenzdokument%20Prophylaktische%20Impfungen%20vom%201.%20Januar%202027.pdf"
+    },
+    {
+      "source": "/reference-pdfs/D03",
+      "destination": "https://www.bag.admin.ch/dam/it/sd-web/hB7uwEMylr2J/Kommentar%20zu%20den%20%C3%84nderungen%20der%20KLV%20per%201.7.2026%20und%201.1.2027.pdf"
+    }
+  ]
+}

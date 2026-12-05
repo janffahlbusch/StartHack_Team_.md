@@ -1,0 +1,127 @@
+@import 'tailwindcss';
+
+@theme inline {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+}
+
+:root,
+:root[data-theme='dark'],
+:root[data-theme='light'] .vaccine-card-due {
+  color-scheme: dark;
+  --bg: #000;
+  --fg: #fff;
+  --muted: #9b9b9b;
+  --faint: #5e5e5e;
+  --line: rgb(255 255 255 / 0.13);
+  --surface: #0b0b0b;
+  --raised: #171717;
+  --hatch: rgb(255 255 255 / 0.16);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #fff;
+  --fg: #000;
+  --muted: #646464;
+  --faint: #a6a6a6;
+  --line: rgb(0 0 0 / 0.13);
+  --surface: #f7f7f7;
+  --raised: #ececec;
+  --hatch: rgb(0 0 0 / 0.16);
+}
+
+:root[data-theme='light'] .vaccine-card-due {
+  --surface: #000;
+  --card-ring-gap: #fff;
+  --card-ring: #000;
+  color: var(--fg);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv11', 'ss01', 'tnum';
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.011em;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+button {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+input:focus-visible {
+  outline: none;
+}
+::selection {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+/* Diagonal hatch: the monochrome way to say "blocked". */
+.hatch {
+  background-image: repeating-linear-gradient(135deg, var(--hatch) 0 1.5px, transparent 1.5px 7px);
+}
+
+.display {
+  letter-spacing: -0.045em;
+  font-weight: 650;
+  line-height: 0.95;
+}
+
+.scroll-quiet {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+@keyframes drift {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(0, -10px, 0) rotate(6deg); }
+}
+.drift {
+  animation: drift 9s ease-in-out infinite;
+}
+@keyframes spin-slow {
+  to { transform: rotate(360deg); }
+}
+.spin-slow {
+  animation: spin-slow 2.4s linear infinite;
+  transform-origin: center;
+  transform-box: fill-box;
+}
+@keyframes shimmer {
+  0% { opacity: 0.35; }
+  50% { opacity: 1; }
+  100% { opacity: 0.35; }
+}
+.shimmer {
+  animation: shimmer 1.2s ease-in-out infinite;
+}
+@keyframes sweep {
+  0% { top: 4%; }
+  50% { top: 92%; }
+  100% { top: 4%; }
+}
+.sweep {
+  animation: sweep 2.2s cubic-bezier(0.6, 0, 0.4, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drift, .spin-slow, .shimmer, .sweep { animation: none; }
+}

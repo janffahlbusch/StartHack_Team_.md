@@ -40,13 +40,14 @@ export function doctorGates(c: Ctx, rec: Rec): Reason[] {
   return [];
 }
 
+// G02–G05 of the BAG commentary: covered only with a doctor's order. Under-16 is NOT
+// in this set (ALL-I02): below 16 OKP pays nothing in the pharmacy, so the answer is "no".
 const NATIONAL_ORDER = new Set([
   "doctor.unknown_status_no_record",
   "doctor.pregnant",
   "doctor.immunodeficient",
   "doctor.dt_basic_catch_up",
   "doctor.post_exposure",
-  "doctor.under_16",
 ]);
 
 // ---------------------------------------------------------------- pharmacy permission
@@ -154,7 +155,12 @@ export function insurance(c: Ctx, rec: Rec, doctor: Reason[]): Verdict["insuranc
     return { as_of, covered: "unknown", reason: { key: "ins.rules_not_yet_effective", params: { as_of } }, sources: [] };
   }
   let ins: Ins;
-  if (rec.status === "information_missing") {
+  if (c.age() < 16) {
+    // OKP covers pharmacy vaccinations only from 16 (ALL-I02, KOMM_2.1_AGE16). A medical
+    // order does not extend pharmacy billing below 16, so this is "no", never
+    // "medical_order_needed". The vaccination itself happens at the doctor's (doctor.under_16).
+    ins = no("ins.under_16", "KOMM_2.1_AGE16");
+  } else if (rec.status === "information_missing") {
     ins = { covered: "medical_order_needed", reason: { key: "ins.medical_order_unknown_status" }, sources: ["NAT2027_R5"] };
   } else {
     ins = baseCoverage(c, rec);

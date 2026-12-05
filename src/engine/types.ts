@@ -201,10 +201,15 @@ export interface SameVisit {
 
 export type Rect = [number, number, number, number];
 
-/** PDF position, filled by scripts/build_evidence.py. `*_rel` values are 0-1 of the page
- * dimensions, so a highlight overlay stays aligned at any render scale. */
+/** One rectangle on the cited page in PDF points, measured from the bottom left (native PDF space). */
+export type PdfRect = [left: number, bottom: number, right: number, top: number];
+
+/** PDF position, filled by scripts/build_evidence.py. Three coordinate flavors of the same
+ * quote lines: `rects` (native PDF space, for pdf.js overlays), `*_pt` (PDF points, top-left),
+ * and `*_rel` (0-1 of the page, so image highlights stay aligned at any render scale). */
 export interface PdfLocator {
   pdf_page: number;
+  rects?: PdfRect[]; // quote lines, bottom-left origin (frontend PdfPreview)
   page_size_pt?: [number, number];
   bbox_pt?: Rect; // union of rects_pt, PDF points, top-left origin
   rects_pt?: Rect[]; // one rect per text line of the quote
@@ -227,6 +232,7 @@ export interface WebLocator {
   retrieved: string; // ISO date
 }
 
+
 export interface Source {
   id: string;
   doc_id: string; // D01-D05, T01, L01 (04_Sources_metadata.xlsx); SMC_IBP = Swissmedic list of authorised vaccines
@@ -239,6 +245,7 @@ export interface Source {
   locator: PdfLocator | TableLocator | WebLocator;
   quote: string; // exact copy, never paraphrased
   url: string | null;
+  pdf_url?: string; // direct URL of the exact cited PDF, same-origin or CORS-enabled
   underlying_source?: string; // cantonal rows: the cantonal text behind the table row
   underlying_date?: string;
   status?: string;

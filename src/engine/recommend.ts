@@ -277,7 +277,8 @@ const dt: Recommender = (c) => {
     const at = c.p<number>("booster_at_age_after_childhood");
     next = birthday(c.birthDate(), at);
     c.step("calc.dt.booster_at_age", { age: at, result: next }, c.src("booster_at_age_after_childhood"));
-  } else if (ageAtLast <= 24) next = plusYears(c, last, "interval_years_dose_16_24");
+  } else if (c.fact("immunodeficient")) next = plusYears(c, last, "interval_years_immunodeficient");
+  else if (ageAtLast <= 24) next = plusYears(c, last, "interval_years_dose_16_24");
   else if (ageAtLast <= 64) next = plusYears(c, last, c.age() >= 65 ? "interval_years_dose_before_65_for_65plus" : "interval_years_dose_25_64");
   else next = plusYears(c, last, "interval_years_dose_65_plus");
   const due = compareToday(c, next);

@@ -80,6 +80,25 @@ export type LoadResult =
   | { ok: false; error: string };
 
 /**
+ * Dev-only fallback: load the rulebook built by `npm run rules:evidence` (build/rulebook.json,
+ * served by the vite dev server). Never a production path and never a silent fallback: callers
+ * try Supabase first and use this only when import.meta.env.DEV and Supabase failed.
+ * published_at is null so the UI can mark the data as a local build.
+ */
+export async function loadLocalRulebook(fetchImpl: typeof fetch = fetch): Promise<LoadResult> {
+  try {
+    const res = await fetchImpl("/build/rulebook.json", { cache: "no-store" });
+    if (!res.ok) return { ok: false, error: "local_rulebook_missing" };
+    const content = await res.text();
+    const parsed: unknown = JSON.parse(content);
+    if (!isRulebook(parsed)) return { ok: false, error: "invalid_rulebook" };
+    return { ok: true, rulebook: parsed, published_at: null, sha256: await sha256Hex(content) };
+  } catch {
+    return { ok: false, error: "local_rulebook_missing" };
+  }
+}
+
+/**
  * Fetch the latest published rulebook from Supabase (table `rulebooks`, public read-only) and verify it:
  * sha256 of the stored text must match, the schema version must be the one this engine understands,
  * and the version label must match the content.

@@ -1,0 +1,46 @@
+import { evaluateVisit, loadLocalRulebook, loadRulebook, type LoadResult } from '../../../src/engine';
+import type { Target } from '../../../src/engine/types';
+import type { ConsultationRequest, EngineResponse, RequiredInput } from '../types';
+
+let pendingRulebook: Promise<LoadResult> | undefined;
+
+function getRulebook(): Promise<LoadResult> {
+  pendingRulebook ??= loadRulebook().then(async (result) => {
+    // Local development without Supabase keys: fall back to the local rulebook build
+    // (npm run rules:evidence). Production keeps requiring a verified published rulebook.
+    // If the local build is missing too, keep the original error (e.g. 'unreachable').
+    if (!result.ok && import.meta.env.DEV) {
+      const local = await loadLocalRulebook();
+      if (local.ok) result = local;
+    }
+    if (!result.ok) pendingRulebook = undefined;
+    return result;
+  });
+  return pendingRulebook;
+}
+
+export async function evaluate(request: ConsultationRequest): Promise<EngineResponse> {
+  const loaded = await getRulebook();
+  if (!loaded.ok) throw new Error(loaded.error);
+  const visit = evaluateVisit(request.input, loaded.rulebook, { rulebook_sha256: loaded.sha256 });
+  const sources = Object.fromEntries(loaded.rulebook.sources.map((source) => [source.id, source]));
+  const required = new Map<string, RequiredInput>();
+
+  for (const result of visit.results) {
+    if (result.result !== 'follow_up_question') continue;
+    const { field, source } = result.question;
+    const item: RequiredInput = required.get(field) ?? {
+      field,
+      blocking: true,
+      affects: [] as Target[],
+      sources: [],
+    };
+    item.affects.push(result.vaccine);
+    const citation = source && sources[source];
+    if (citation && !item.sources.some((s) => s.id === citation.id)) {
+      item.sources.push(citation);
+    }
+    required.set(field, item);
+  }
+  return { ...visit, required_inputs: [...required.values()], sources };
+}

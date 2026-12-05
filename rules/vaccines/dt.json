@@ -27,7 +27,7 @@
         "doses": 3
       }
     ],
-    "source": "IMPFPLAN_1.5A_DT65"
+    "source": "IMPFPLAN_T4_AGE_DOSES"
   },
   "basic_doses_adult_min": {
     "value": 3,
@@ -60,6 +60,10 @@
   "interval_years_dose_65_plus": {
     "value": 10,
     "source": "IMPFPLAN_1.5A_DT65"
+  },
+  "interval_years_immunodeficient": {
+    "value": 10,
+    "source": "IMPFPLAN_T1_FN13_IMMUNO"
   },
   "no_missed_boosters": {
     "value": null,

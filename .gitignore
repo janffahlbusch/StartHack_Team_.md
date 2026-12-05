@@ -1,5 +1,6 @@
 # Organizer data pack: keep it local, never commit it
 GSK_Data_Pack/
+/data/02_Cantonal_table.xlsx
 *.partial
 
 # Secrets
@@ -17,8 +18,6 @@ __pycache__/
 # Built rulebook (published to Supabase, never committed)
 build/
 
-# Local dev artifacts for the evidence test page
-public/dev/
 GSK_Data_Pack
 
 # Downloaded public reference files (Infovac pages, Swissmedic list): fetched by scripts/build_vaccine_info.py --fetch

@@ -27,13 +27,13 @@ Everyone first: do the setup below, read [FORMATS.md](FORMATS.md) and the three 
 
 ## Setup
 
-1. Install Node.js 20 or newer.
+1. Install Node.js 22.13 or newer.
 2. `npm install`
 3. Get the organizer data pack from the Drive link and put it at `GSK_Data_Pack/` in this folder. It is git-ignored and must never be committed.
-4. `npm run dev` and open the printed link.
-5. `npm test` runs all tests.
-
-Optional: copy `.env.example` to `.env.local` to change "today" (default `2026-12-05`) The rulebook comes only from Supabase: set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (publishable key), otherwise the app gives no answers.
+4. Copy `.env.example` to `.env.local` and set the Supabase URL and public read-only key for the published rulebook. Optionally set the consultation date (default `2026-12-05`).
+5. `npm run dev` and open the printed link.
+6. `npm test` runs the engine and frontend tests.
+7. Local test without Supabase: `npm run rules:evidence` builds the local rulebook; in `npm run dev` the app and the dev pages fall back to it (dev only, production keeps requiring Supabase). Verdicts with citation chips: `npm run dev:pages` → `/playground.html`; all sources at `/evidence.html`.
 
 ## Layout
 
@@ -41,8 +41,8 @@ Optional: copy `.env.example` to `.env.local` to change "today" (default `2026-1
 |---|---|---|
 | `rules/cantonal.json` | generated | Cantonal table as JSON. Rebuild with `py -I scripts/xlsx_to_json.py`, never edit by hand |
 | `rules/sources.json` | generated | Exact quotes from the official PDFs. Add quotes in `scripts/build_sources.py`, then `py -I scripts/build_sources.py` |
-| `public/evidence/` | generated | Citation images: exact quote positions and WebP renders (snippet + cited page). Rebuild with `npm run rules:evidence`, never edit by hand |
-| `src/evidence/` | Jan | Citation UI: chip → zoomed snippet popover → full-page reader with the quote highlighted. Test page: `npm run dev` → `/evidence.html` |
+| `public/evidence/` | generated | Citation images: exact quote positions and WebP renders (snippet + cited page). Rebuild with `npm run rules:evidence`, never edit by hand. Renders come only from the official BAG/pharmaSuisse documents (public); booklet images never enter this folder |
+| `src/evidence/` | Jan | Citation UI: chip → zoomed snippet popover → full-page reader with the quote highlighted. Test page: `npm run dev:pages` → `/evidence.html` |
 | `rules/vaccines/` | Jan | One JSON file per vaccine line: every age limit, interval and dose count with its source id |
 | `rules/vaccine_info/` | Jan | Vaccine info per target: what it protects against, how it works, side effects, history. Message keys with DE + FR texts, each block with source ids |
 | `rules/vaccine_products.json`, `rules/vaccine_info_sources.json` | generated | Products per target from the Swissmedic list (by ATC code, alphabetical, no rating) and exact Infovac quotes. `python3 -I scripts/build_vaccine_info.py --fetch` (downloads into the git-ignored `sources_extra/`), never edit by hand |

@@ -4,13 +4,14 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview",
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit",
+    "dev": "npm run dev --workspace frontend --",
+    "dev:pages": "vite",
+    "build": "tsc --noEmit && npm run build --workspace frontend",
+    "preview": "npm run preview --workspace frontend --",
+    "test": "vitest run && npm run test --workspace frontend",
+    "typecheck": "tsc --noEmit && npm run typecheck --workspace frontend",
     "rules:build": "python3 -I scripts/build_sources.py && python3 -I scripts/build_vaccine_info.py && python3 scripts/build_evidence.py && node scripts/build_rulebook.mjs",
-    "rules:evidence": "python3 scripts/build_evidence.py && node scripts/build_rulebook.mjs && mkdir -p public/dev && cp build/rulebook.json public/dev/rulebook.json",
+    "rules:evidence": "python3 scripts/build_evidence.py && node scripts/build_rulebook.mjs",
     "rules:sql": "npm test && node scripts/rulebook_sql.mjs"
   },
   "dependencies": {
@@ -27,5 +28,8 @@
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
-  }
+  },
+  "workspaces": [
+    "frontend"
+  ]
 }

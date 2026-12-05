@@ -13,5 +13,8 @@
     "booster_due": "Auffrischimpfung fällig",
     "catch_up_needed": "Nachholimpfung nötig",
     "information_missing": "Angaben fehlen"
+  },
+  "ins": {
+    "under_16": "OKP-Kostenübernahme für Impfungen in der Apotheke erst ab 16 Jahren."
   }
 }

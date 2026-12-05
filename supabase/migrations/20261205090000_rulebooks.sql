@@ -1,6 +1,8 @@
 -- Versioned rulebooks for the Vaccine Navigator. Rule data only: never patient data.
 -- The app reads the newest row for its schema version and checks sha256(content) before using it.
--- Only the service role (scripts/publish_rulebook.mjs) can write; rows are never updated in place.
+-- Publishing: scripts/rulebook_sql.mjs builds build/rulebook.json and generates a paste-able
+-- INSERT for the Supabase SQL editor (dashboard). Rows are never updated in place; no service
+-- role key is needed or used.
 
 create table if not exists public.rulebooks (
   version        text primary key,

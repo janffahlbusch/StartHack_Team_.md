@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { loadRulebook, type LoadResult } from "./engine";
+import { loadRulebook, loadLocalRulebook, type LoadResult } from "./engine";
 import { TODAY } from "./settings";
 
 // Patient data remains in React state; only the public rulebook is fetched from Supabase.
@@ -8,7 +8,15 @@ export default function App() {
   const [rulebook, setRulebook] = useState<LoadResult | null>(null);
   useEffect(() => {
     let active = true;
-    loadRulebook().then(result => { if (active) setRulebook(result); });
+    loadRulebook().then(async result => {
+      // Local development without Supabase keys: fall back to the local rulebook build.
+      // If the local build is missing too, keep the original error.
+      if (!result.ok && import.meta.env.DEV) {
+        const local = await loadLocalRulebook();
+        if (local.ok) result = local;
+      }
+      if (active) setRulebook(result);
+    });
     return () => { active = false; };
   }, [session]);
 
@@ -23,7 +31,7 @@ export default function App() {
         {rulebook === null
           ? "Loading rulebook…"
           : rulebook.ok
-            ? `Rulebook: ${rulebook.rulebook.version}`
+            ? `Rulebook: ${rulebook.rulebook.version}${rulebook.published_at ? "" : " (local build)"}`
             : `Rulebook unavailable: ${rulebook.error}`}
       </p>
       <p>The counter screen is not implemented yet.</p>

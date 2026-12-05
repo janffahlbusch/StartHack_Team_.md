@@ -1,0 +1,139 @@
+import { AnimatePresence, motion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import { PRESETS } from '../demo/presets';
+import { DICTS, formatDate } from '../i18n';
+import { useStore } from '../store';
+import { LANGS } from '../types';
+import { Mark } from './Glyphs';
+import { Button, Icon, IconButton, cx } from './ui';
+
+export const BRAND = 'Piks';
+
+export function Header() {
+  const lang = useStore((s) => s.lang);
+  const theme = useStore((s) => s.theme);
+  const canton = useStore((s) => s.values.canton as string);
+  const date = useStore((s) => s.values.consultation_date as string);
+  const busy = useStore((s) => s.engine === 'loading');
+  const setLang = useStore((s) => s.setLang);
+  const setTheme = useStore((s) => s.setTheme);
+  const requestFocus = useStore((s) => s.requestFocus);
+  const reset = useStore((s) => s.reset);
+  const setDataOpen = useStore((s) => s.setDataOpen);
+  const t = DICTS[lang];
+
+  return (
+    <header className="flex h-16 shrink-0 items-center gap-2 border-b border-line px-5">
+      <div className="mr-2 flex items-center gap-2.5">
+        <Mark size={24} busy={busy} />
+        <span className="text-[19px] font-bold tracking-[-0.04em]">{BRAND}</span>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => requestFocus('canton')}
+        title={t.params.canton.label}
+        className="flex h-9 items-center gap-1.5 rounded-full border border-line px-3.5 text-[13px] font-semibold transition-colors hover:border-fg"
+      >
+        {canton}
+        <Icon.chevron width={12} height={12} className="text-muted" />
+      </button>
+      <button
+        type="button"
+        onClick={() => requestFocus('consultation_date')}
+        title={t.params.consultation_date.label}
+        className="hidden h-9 items-center rounded-full border border-line px-3.5 text-[13px] font-medium tabular-nums transition-colors hover:border-fg sm:flex"
+      >
+        {formatDate(date)}
+      </button>
+      <div className="flex-1" />
+
+      <div className="hidden items-center rounded-full border border-line p-0.5 md:flex" role="group" aria-label={t.ui.language}>
+        {LANGS.map((l) => (
+          <button
+            key={l}
+            type="button"
+            onClick={() => setLang(l)}
+            aria-pressed={l === lang}
+            title={DICTS[l].langName}
+            className={cx(
+              'relative h-7 rounded-full px-2.5 text-[12px] font-semibold uppercase transition-colors',
+              l === lang ? 'text-bg' : 'text-muted hover:text-fg',
+            )}
+          >
+            {l === lang && <motion.span layoutId="lang" className="absolute inset-0 rounded-full bg-fg" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+            <span className="relative">{l}</span>
+          </button>
+        ))}
+      </div>
+
+      <DemoMenu />
+      <IconButton onClick={() => setDataOpen(true)} aria-label={t.ui.data} title={t.ui.data}>
+        <Icon.braces />
+      </IconButton>
+      <IconButton onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={t.ui.theme} title={t.ui.theme}>
+        {theme === 'dark' ? <Icon.sun /> : <Icon.moon />}
+      </IconButton>
+      <Button size="sm" variant="solid" onClick={reset} className="ml-1">
+        <Icon.refresh width={13} height={13} />
+        <span className="hidden sm:inline">{t.ui.newPatient}</span>
+      </Button>
+    </header>
+  );
+}
+
+function DemoMenu() {
+  const lang = useStore((s) => s.lang);
+  const loadPreset = useStore((s) => s.loadPreset);
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const t = DICTS[lang];
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    window.addEventListener('mousedown', close);
+    window.addEventListener('keydown', close);
+    return () => {
+      window.removeEventListener('mousedown', close);
+      window.removeEventListener('keydown', close);
+    };
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative">
+      <IconButton onClick={() => setOpen((o) => !o)} aria-label={t.ui.demoPatients} title={t.ui.demoPatients} aria-expanded={open}>
+        <Icon.play />
+      </IconButton>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: -6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.97 }}
+            transition={{ duration: 0.14 }}
+            className="absolute right-0 top-11 z-30 w-80 origin-top-right rounded-3xl border border-line bg-surface p-2 shadow-2xl"
+          >
+            <div className="px-3 pb-1 pt-2 text-[11px] font-medium uppercase tracking-[0.12em] text-faint">{t.ui.demoPatients}</div>
+            {PRESETS.map((p, i) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  loadPreset(p);
+                }}
+                className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-[14px] font-medium transition-colors hover:bg-fg hover:text-bg"
+              >
+                <span className="font-mono text-[11px] opacity-50">{i + 1}</span>
+                {t.ui.presets[p.id as keyof typeof t.ui.presets]}
+              </button>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
