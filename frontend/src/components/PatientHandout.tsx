@@ -28,7 +28,7 @@ export function PatientHandout() {
         import('../../../src/patient/pdf'),
         import('../../../src/patient/explainers'),
       ]);
-      const canton = String(values.canton ?? 'ZH');
+      const canton = String(values.canton ?? '');
       // The handout is written in German, French and English; Italian falls back to the canton's language.
       const language = lang === 'it' ? defaultPatientLanguage(canton) : lang;
       const data = buildPatientOnePagerData({

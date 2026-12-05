@@ -41,7 +41,7 @@ export function Header() {
             title={t.params.canton.label}
             className="flex h-9 items-center gap-1.5 rounded-full border border-line px-3.5 text-[13px] font-semibold transition-colors hover:border-fg"
           >
-            {canton}
+            {canton || <span className="font-medium text-muted">{t.params.canton.label}</span>}
             <Icon.chevron width={12} height={12} className="text-muted" />
           </button>
           <button
