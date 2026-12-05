@@ -27,7 +27,7 @@ import type {
   Verdict,
 } from "./types";
 
-export { loadRulebook } from "./rulebook";
+export { loadRulebook, loadLocalRulebook } from "./rulebook";
 export type { LoadResult, Rulebook } from "./rulebook";
 
 const MAX_BRANCH_DEPTH = 8;

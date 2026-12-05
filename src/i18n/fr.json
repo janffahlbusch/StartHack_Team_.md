@@ -6,5 +6,9 @@
   "status.up_to_date": "À jour",
   "status.booster_due": "Rappel dû",
   "status.catch_up_needed": "Rattrapage nécessaire",
-  "status.information_missing": "Informations manquantes"
+  "status.information_missing": "Informations manquantes",
+  "app.rules_version": "Règles {version}",
+  "app.rules_loading": "Chargement des règles …",
+  "app.rules_unavailable": "Règles indisponibles ({error}). Aucune réponse possible : veuillez réessayer plus tard.",
+  "ins.under_16": "Prise en charge OKP des vaccinations en pharmacie seulement dès 16 ans."
 }

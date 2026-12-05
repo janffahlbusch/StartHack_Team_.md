@@ -111,6 +111,10 @@ export function SourceReader({ selection, lang, onClose }: { selection: ReaderSe
                 <span className="shrink-0 text-muted">{sourceLocation(passage, lang)}</span>
               </div>
               <blockquote className="text-sm leading-relaxed">{passage.quote}</blockquote>
+              {'snippet_src' in passage.locator && passage.locator.snippet_src && (
+                <img src={`/${passage.locator.snippet_src}`} alt={`${passage.document}, ${sourceLocation(passage, lang)}`}
+                  className="mt-2 w-full rounded-lg border border-line" loading="lazy" />
+              )}
               {passage.underlying_source && (
                 <p className="mt-2 text-xs text-muted">{[passage.underlying_source, passage.underlying_date].filter(Boolean).join(' · ')}</p>
               )}

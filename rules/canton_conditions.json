@@ -1,0 +1,201 @@
+{
+  "_doc": "Hand-written reading of the 'General conditions' cell per canton (rules/cantonal.json → cantons). Each canton cites its CANTON_<CT>_GENERAL source. 'healthy_only' = the canton allows only healthy persons / persons without particular risk (OPEN-7: a risk-group indication then needs a doctor). 'excludes' lists facts that the canton excludes from pharmacy vaccination.",
+  "cantons": {
+    "AG": {
+      "excludes": [
+        "pregnant"
+      ],
+      "healthy_only": true,
+      "warnings": [],
+      "source": "CANTON_AG_GENERAL"
+    },
+    "AI": {
+      "excludes": [
+        "pregnant"
+      ],
+      "healthy_only": true,
+      "warnings": [],
+      "source": "CANTON_AI_GENERAL"
+    },
+    "AR": {
+      "excludes": [
+        "pregnant",
+        "immunodeficient",
+        "autoimmune",
+        "contraindication"
+      ],
+      "healthy_only": false,
+      "warnings": [],
+      "source": "CANTON_AR_GENERAL"
+    },
+    "BE": {
+      "excludes": [],
+      "healthy_only": true,
+      "warnings": [],
+      "source": "CANTON_BE_GENERAL"
+    },
+    "BL": {
+      "excludes": [
+        "pregnant"
+      ],
+      "healthy_only": false,
+      "warnings": [],
+      "source": "CANTON_BL_GENERAL"
+    },
+    "BS": {
+      "excludes": [],
+      "healthy_only": false,
+      "warnings": [],
+      "source": "CANTON_BS_GENERAL"
+    },
+    "FR": {
+      "excludes": [],
+      "healthy_only": true,
+      "warnings": [],
+      "source": "CANTON_FR_GENERAL"
+    },
+    "GE": {
+      "excludes": [],
+      "healthy_only": false,
+      "warnings": [
+        "warn.ge_prescription_rule_conflict"
+      ],
+      "source": "CANTON_GE_GENERAL"
+    },
+    "GL": {
+      "excludes": [],
+      "healthy_only": true,
+      "warnings": [],
+      "source": "CANTON_GL_GENERAL"
+    },
+    "GR": {
+      "excludes": [],
+      "healthy_only": true,
+      "warnings": [],
+      "source": "CANTON_GR_GENERAL"
+    },
+    "JU": {
+      "excludes": [
+        "pregnant"
+      ],
+      "healthy_only": true,
+      "warnings": [],
+      "source": "CANTON_JU_GENERAL"
+    },
+    "LU": {
+      "excludes": [],
+      "healthy_only": true,
+      "warnings": [],
+      "source": "CANTON_LU_GENERAL"
+    },
+    "NE": {
+      "excludes": [],
+      "healthy_only": true,
+      "warnings": [],
+      "source": "CANTON_NE_GENERAL"
+    },
+    "NW": {
+      "excludes": [
+        "pregnant"
+      ],
+      "healthy_only": true,
+      "warnings": [],
+      "source": "CANTON_NW_GENERAL"
+    },
+    "OW": {
+      "excludes": [
+        "pregnant"
+      ],
+      "healthy_only": true,
+      "warnings": [],
+      "source": "CANTON_OW_GENERAL"
+    },
+    "SG": {
+      "excludes": [
+        "pregnant",
+        "immunodeficient",
+        "autoimmune",
+        "contraindication"
+      ],
+      "healthy_only": false,
+      "warnings": [],
+      "source": "CANTON_SG_GENERAL"
+    },
+    "SH": {
+      "excludes": [
+        "pregnant"
+      ],
+      "healthy_only": true,
+      "warnings": [],
+      "source": "CANTON_SH_GENERAL"
+    },
+    "SO": {
+      "excludes": [
+        "pregnant"
+      ],
+      "healthy_only": true,
+      "warnings": [],
+      "source": "CANTON_SO_GENERAL"
+    },
+    "SZ": {
+      "excludes": [],
+      "healthy_only": true,
+      "warnings": [],
+      "source": "CANTON_SZ_GENERAL"
+    },
+    "TG": {
+      "excludes": [],
+      "healthy_only": false,
+      "warnings": [],
+      "source": "CANTON_TG_GENERAL"
+    },
+    "TI": {
+      "excludes": [
+        "pregnant",
+        "immunodeficient"
+      ],
+      "healthy_only": false,
+      "warnings": [
+        "warn.ti_patient_pays_pre2027"
+      ],
+      "source": "CANTON_TI_GENERAL"
+    },
+    "UR": {
+      "excludes": [],
+      "healthy_only": true,
+      "warnings": [],
+      "source": "CANTON_UR_GENERAL"
+    },
+    "VD": {
+      "excludes": [
+        "pregnant"
+      ],
+      "healthy_only": true,
+      "warnings": [],
+      "source": "CANTON_VD_GENERAL"
+    },
+    "VS": {
+      "excludes": [],
+      "healthy_only": true,
+      "warnings": [],
+      "source": "CANTON_VS_GENERAL"
+    },
+    "ZG": {
+      "excludes": [],
+      "healthy_only": true,
+      "warnings": [],
+      "source": "CANTON_ZG_GENERAL"
+    },
+    "ZH": {
+      "excludes": [
+        "pregnant",
+        "immunodeficient",
+        "autoimmune",
+        "contraindication"
+      ],
+      "healthy_only": false,
+      "warnings": [],
+      "source": "CANTON_ZH_GENERAL"
+    }
+  }
+}

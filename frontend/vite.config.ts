@@ -12,6 +12,8 @@ const referenceProxy = Object.fromEntries(deployment.rewrites.map(({ source, des
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   envDir: fileURLToPath(new URL('../', import.meta.url)),
+  // Shared static assets live at the repo root: citation evidence images (/evidence/**).
+  publicDir: fileURLToPath(new URL('../public', import.meta.url)),
   build: { outDir: '../dist', emptyOutDir: true },
   server: { port: 5173, proxy: referenceProxy },
   preview: { proxy: referenceProxy },

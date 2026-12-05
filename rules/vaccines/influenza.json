@@ -1,0 +1,75 @@
+{
+  "target": "influenza",
+  "entry_vaccines": [
+    "influenza"
+  ],
+  "cantonal_key": "influenza",
+  "recommended_from_age": {
+    "value": 65,
+    "source": "IMPFPLAN_1.5C_FLU65"
+  },
+  "risk_group": {
+    "value": "indications.influenza_risk",
+    "source": "IMPFPLAN_3.1E_FLU_RISKLIST"
+  },
+  "risk_group_intro": {
+    "value": null,
+    "source": "IMPFPLAN_3.1E_FLU_RISK"
+  },
+  "contact_indications": {
+    "value": [
+      "infant_contact",
+      "risk_person_contact",
+      "health_worker"
+    ],
+    "source": "IMPFPLAN_3.1E_FLU_CONTACT"
+  },
+  "work_indication": {
+    "value": [
+      "health_worker"
+    ],
+    "source": "IMPFPLAN_3.1E_FLU_WORK"
+  },
+  "nursing_home": {
+    "value": [
+      "nursing_home"
+    ],
+    "source": "IMPFPLAN_3.1E_FLU_RISKLIST"
+  },
+  "may_consider": {
+    "value": null,
+    "source": "IMPFPLAN_3.1E_FLU_CONSIDER"
+  },
+  "doses_per_season": {
+    "value": 1,
+    "source": "IMPFPLAN_3.1E_FLU_SCHEDULE"
+  },
+  "season_start_month_day": {
+    "value": "09-01",
+    "source": null,
+    "open": "OPEN-2: the documents name no season start; a dose on or after 1 September counts for the current season"
+  },
+  "in_season_months": {
+    "value": [
+      9,
+      10,
+      11,
+      12,
+      1,
+      2,
+      3
+    ],
+    "source": "IMPFPLAN_1.5C_FLU_TIMING",
+    "open": "OPEN-3: no season end defined; requests in April-August return unknown"
+  },
+  "insurance": {
+    "from_age": {
+      "value": 65,
+      "source": "KLV_4.6_FLU65"
+    },
+    "risk": {
+      "value": true,
+      "source": "KLV_4.6_FLU_RISK"
+    }
+  }
+}

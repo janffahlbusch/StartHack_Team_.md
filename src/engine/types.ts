@@ -196,8 +196,32 @@ export interface SameVisit {
   sources: string[];
 }
 
-/** One rectangle on the cited page in PDF points, measured from the bottom left. */
+export type Rect = [number, number, number, number];
+
+/** One rectangle on the cited page in PDF points, measured from the bottom left (native PDF space). */
 export type PdfRect = [left: number, bottom: number, right: number, top: number];
+
+/** PDF position, filled by scripts/build_evidence.py. Three coordinate flavors of the same
+ * quote lines: `rects` (native PDF space, for pdf.js overlays), `*_pt` (PDF points, top-left),
+ * and `*_rel` (0-1 of the page, so image highlights stay aligned at any render scale). */
+export interface PdfLocator {
+  pdf_page: number;
+  rects?: PdfRect[]; // quote lines, bottom-left origin (frontend PdfPreview)
+  page_size_pt?: [number, number];
+  bbox_pt?: Rect; // union of rects_pt, PDF points, top-left origin
+  rects_pt?: Rect[]; // one rect per text line of the quote
+  bbox_rel?: Rect;
+  rects_rel?: Rect[];
+  snippet_src?: string; // /evidence/snippets/<id>.webp: zoomed paragraph, quote highlighted
+  page_src?: string; // /evidence/pages/<doc>_pNNN.webp: full cited page
+}
+
+/** Row of the cantonal workbook (T01): the UI renders the row excerpt, no image. */
+export interface TableLocator {
+  file: string;
+  sheet: string;
+  row: number;
+}
 
 export interface Source {
   id: string;
@@ -208,7 +232,7 @@ export interface Source {
   date: string;
   file: string;
   section: string;
-  locator: { pdf_page: number; rects?: PdfRect[] } | { file: string; sheet: string; row: number };
+  locator: PdfLocator | TableLocator;
   quote: string; // exact copy, never paraphrased
   url: string | null;
   pdf_url?: string; // direct URL of the exact cited PDF, same-origin or CORS-enabled

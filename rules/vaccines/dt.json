@@ -1,0 +1,94 @@
+{
+  "target": "dt",
+  "entry_vaccines": [
+    "tetanus",
+    "dt",
+    "dt_ipv",
+    "dtpa",
+    "dtpa_ipv"
+  ],
+  "cantonal_key": "dtpa",
+  "count_tetanus_doses": {
+    "value": null,
+    "source": "IMPFPLAN_T4_TETANUS_COUNT"
+  },
+  "basic_doses_by_age_at_first_dose": {
+    "value": [
+      {
+        "first_dose_before_age": 1,
+        "doses": 5
+      },
+      {
+        "first_dose_before_age": 7,
+        "doses": 4
+      },
+      {
+        "first_dose_before_age": 999,
+        "doses": 3
+      }
+    ],
+    "source": "IMPFPLAN_T4_AGE_DOSES"
+  },
+  "basic_doses_adult_min": {
+    "value": 3,
+    "source": "IMPFPLAN_1.5A_DT65"
+  },
+  "interrupted_series": {
+    "value": "continue",
+    "source": "IMPFPLAN_2.3_INTERRUPTED"
+  },
+  "catch_up_needs_doctor": {
+    "value": true,
+    "source": "KOMM_2.1_DT_CATCHUP"
+  },
+  "booster_at_age_after_childhood": {
+    "value": 25,
+    "source": "IMPFPLAN_1.4A_DTPA25"
+  },
+  "interval_years_dose_16_24": {
+    "value": 10,
+    "source": "IMPFPLAN_1.4A_DT_INTERVAL"
+  },
+  "interval_years_dose_25_64": {
+    "value": 20,
+    "source": "IMPFPLAN_1.4A_DT_INTERVAL"
+  },
+  "interval_years_dose_before_65_for_65plus": {
+    "value": 20,
+    "source": "IMPFPLAN_1.5A_DT_BEFORE65"
+  },
+  "interval_years_dose_65_plus": {
+    "value": 10,
+    "source": "IMPFPLAN_1.5A_DT65"
+  },
+  "interval_years_immunodeficient": {
+    "value": 10,
+    "source": "IMPFPLAN_T1_FN13_IMMUNO"
+  },
+  "no_missed_boosters": {
+    "value": null,
+    "source": "IMPFPLAN_T4_NO_MISSED"
+  },
+  "no_plain_dt_vaccine": {
+    "value": null,
+    "source": "IMPFPLAN_T1_FN13_NO_DT"
+  },
+  "insurance": {
+    "16_24": {
+      "value": 10,
+      "source": "KLV_4.1_DT_16_24"
+    },
+    "25_64": {
+      "value": 20,
+      "source": "KLV_4.1_DT_25_64"
+    },
+    "65_plus": {
+      "value": 10,
+      "source": "KLV_4.1_DT_65"
+    },
+    "catch_up": {
+      "value": "medical_order_needed",
+      "source": "KLV_4.1_DT_CATCHUP"
+    }
+  }
+}

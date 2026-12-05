@@ -14,3 +14,8 @@ dist/
 .vercel/
 coverage/
 __pycache__/
+
+# Built rulebook (published to Supabase, never committed)
+build/
+
+GSK_Data_Pack

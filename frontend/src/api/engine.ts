@@ -1,11 +1,14 @@
-import { evaluateVisit, loadRulebook, type LoadResult } from '../../../src/engine';
+import { evaluateVisit, loadLocalRulebook, loadRulebook, type LoadResult } from '../../../src/engine';
 import type { Target } from '../../../src/engine/types';
 import type { ConsultationRequest, EngineResponse, RequiredInput } from '../types';
 
 let pendingRulebook: Promise<LoadResult> | undefined;
 
 function getRulebook(): Promise<LoadResult> {
-  pendingRulebook ??= loadRulebook().then((result) => {
+  pendingRulebook ??= loadRulebook().then(async (result) => {
+    // Local development without Supabase keys: fall back to the local rulebook build
+    // (npm run rules:evidence). Production keeps requiring a verified published rulebook.
+    if (!result.ok && import.meta.env.DEV) result = await loadLocalRulebook();
     if (!result.ok) pendingRulebook = undefined;
     return result;
   });
