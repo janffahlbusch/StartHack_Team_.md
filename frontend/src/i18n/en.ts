@@ -219,6 +219,24 @@ export const en = {
     dateUnknown: 'date unknown',
     confidence: { high: 'High', medium: 'Medium', low: 'Low' },
 
+    scanFailed: 'Couldn’t read these photos. Try clearer photos or enter the doses by hand.',
+    scanTimedOut: 'Reading took too long. Try fewer photos or enter the doses by hand.',
+    scanPage: 'Reading page {page} of {total}',
+    scanUseBirthDate: 'Use date of birth',
+
+    fictionalOnly: 'Use fictional data only.',
+    scanIssue: {
+      date: 'The date is incomplete, uses a short format, or could not be read reliably.',
+      dateBeforeBirth: 'The recorded date is before the date of birth.',
+      product: 'Vaccine or product needs verification.',
+      approximateProduct: 'The product name was matched approximately. Compare it with the booklet.',
+      selfReported: 'Copied or self-reported entry.',
+      signatureOnly: 'Signature present, but no official stamp.',
+      noStamp: 'No stamp or signature.',
+      handwritten: 'Handwritten entry without a label or lot number.',
+      other: 'Compare this entry with the booklet.',
+    },
+
     card: {
       continue: 'Continue',
       none: 'None of these',

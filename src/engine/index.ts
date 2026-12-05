@@ -57,7 +57,7 @@ export function evaluateVisit(input: CounterInput, rulebook: Rulebook, provenanc
     ? unknownResult(rulebook, t, { key: "check.invalid_input", params: { fields: errors } }, null, [])
     : evaluateTarget(input, rulebook, t, today));
   const next_question = (results.find((r) => r.result === "follow_up_question") as FollowUpQuestion | undefined) ?? null;
-  return { results, next_question, same_visit: sameVisit(targets, results), rules_version: rulebook.version, engine_version: ENGINE_VERSION, evaluated_on: today, validation_errors: errors, rulebook_sha256: provenance?.rulebook_sha256 ?? null };
+  return { results, next_question, same_visit: assessSameVisit(results), rules_version: rulebook.version, engine_version: ENGINE_VERSION, evaluated_on: today, validation_errors: errors, rulebook_sha256: provenance?.rulebook_sha256 ?? null };
 }
 
 export function findSource(id: string, rulebook: Rulebook): Source | undefined {
@@ -251,8 +251,9 @@ function unknownResult(rulebook: Rulebook, target: Target, text: { key: string; 
 
 // ---------------------------------------------------------------- same visit
 
-function sameVisit(targets: Target[], results: VaccineResult[]): SameVisit | null {
-  if (targets.length < 2) return null;
+export function assessSameVisit(results: VaccineResult[]): SameVisit | null {
+  if (results.length < 2) return null;
+  const targets = results.map(r => r.vaccine);
   if (results.some(r => r.result !== "answer" || r.doctor_needed.value || r.pharmacy.permission !== "allowed" || r.needs_review.length)) {
     return { vaccines: targets, same_visit: "unknown", reason: { key: "coadmin.resolve_individual_checks" }, sources: ["IMPFPLAN_5A_COADMIN"] };
   }

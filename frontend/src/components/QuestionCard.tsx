@@ -8,7 +8,6 @@ import { CANTON_BY_CODE } from '../domain/vaccines';
 import { DICTS, fmt, formatDate } from '../i18n';
 import { displayValue, useStore } from '../store';
 import type { Dose, Lang, VaccineCode } from '../types';
-import { ConsultationQr } from './ConsultationQr';
 import { DatePicker } from './DatePicker';
 import { Mark } from './Glyphs';
 import { Button, Icon, Kbd, cx } from './ui';
@@ -593,15 +592,10 @@ export function StatusCard({ kind }: { kind: 'loading' | 'done' | 'error' }) {
       </div>
       <h2 className="mt-5 text-[30px] font-semibold tracking-[-0.03em]">{t.ui.card.doneTitle}</h2>
       <p className="mt-2 text-[17px] text-muted">{fmt(t.ui.card.doneBody, { n: due })}</p>
-      <ConsultationQr />
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         <Button onClick={reset} className="h-12 !px-3.5">
           <Icon.refresh width={14} height={14} />
           {t.ui.newPatient}
-        </Button>
-        <Button disabled className="h-12 !px-3.5">
-          <Icon.document width={14} height={14} />
-          {t.ui.exportPdf}
         </Button>
       </div>
     </CardShell>

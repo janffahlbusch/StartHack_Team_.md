@@ -1,6 +1,6 @@
 # Accuracy and evidence review queue
 
-This is a review queue, not clinical approval. The engine uses the frozen challenge documents. Passing software tests establishes behavior for those examples; it does not prove clinical correctness. The booklet reader is still a stub.
+This is the review queue for the hackathon prototype. The engine uses the frozen challenge documents. The on-device booklet reader has an automated accuracy and timing check against all five supplied fictional booklets. Those results cover the supplied scans and the software behaviors exercised by the tests.
 
 | Area | Current safeguard | Evidence / unresolved decision |
 |---|---|---|
@@ -14,6 +14,7 @@ This is a review queue, not clinical approval. The engine uses the frozen challe
 | Influenza / COVID season | Outside configured season the result is unknown; the flu season start remains an assumption with warning. | OPEN-2 to OPEN-4 require clinical adjudication. |
 | Source support | Structural checks and verbatim quote extraction detect missing citations and altered text. | A reviewer must check that each passage supports its exact rule, subgroup, version and canton. OPEN parameters may still drive definitive results; review all rules, especially decisions marked with warnings. |
 | Release safety | The rulebook is pinned per visit, and output records engine/rulebook/date. Loader checks hashes and compatibility shape. | A signed tested-pair manifest, activation/revocation and urgent invalidation are not implemented. Verify the exact pair before release. |
-| Evaluation | Regression tests cover specific known failures and malformed inputs. | Independently adjudicate B1–B5 and hidden fictional counter cases, all 26 cantons, boundary dates, dose timing, permissions, insurance, and false definitive answers. Report accuracy alongside abstention; tests are not a clinical certification. |
+| Evaluation | Regression tests cover specific known failures and malformed inputs. The review compared all 208 cantonal rows and eight federal workbook summaries with the generated data. | Independently adjudicate B1–B5 and hidden fictional counter cases, all 26 cantons, boundary dates, dose timing, permissions, insurance, and false definitive answers. Report accuracy alongside abstention. |
+| Counter timing | The scan dialog recovers after 55 seconds and retains entries reviewed before an attempted page add. | Time the complete counter visit on the jury device, including first model download, OCR, human confirmation and follow-up questions. |
 
 For each rule, record the exact source passage and locator, source version/date, precise condition/action, independent reviewer and review date, decision (approved/blocked), and cases supporting or challenging it. Keep organizer data private. Resolve decision-changing ambiguities with an appropriately qualified reviewer before real-world use.

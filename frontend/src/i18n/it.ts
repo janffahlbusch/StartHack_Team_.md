@@ -220,6 +220,24 @@ export const it: Dict = {
     dateUnknown: 'data sconosciuta',
     confidence: { high: 'Alta', medium: 'Media', low: 'Bassa' },
 
+    scanFailed: 'Impossibile leggere queste foto. Scelga foto più nitide o inserisca le dosi a mano.',
+    scanTimedOut: 'La lettura ha richiesto troppo tempo. Scelga meno foto o inserisca le dosi a mano.',
+    scanPage: 'Lettura della pagina {page} di {total}',
+    scanUseBirthDate: 'Usa la data di nascita',
+
+    fictionalOnly: 'Usi solo dati fittizi.',
+    scanIssue: {
+      date: 'La data è incompleta, abbreviata o poco leggibile.',
+      dateBeforeBirth: 'La data rilevata precede la data di nascita.',
+      product: 'Verifichi il vaccino o il prodotto.',
+      approximateProduct: 'Il nome del prodotto è stato riconosciuto in modo approssimativo. Lo confronti con il libretto.',
+      selfReported: 'Voce ricopiata o riferita dalla persona.',
+      signatureOnly: 'Firma presente, ma senza timbro ufficiale.',
+      noStamp: 'Nessun timbro né firma.',
+      handwritten: 'Voce manoscritta senza etichetta o numero di lotto.',
+      other: 'Confronti questa voce con il libretto.',
+    },
+
     card: {
       continue: 'Continua',
       none: 'Niente di tutto ciò',

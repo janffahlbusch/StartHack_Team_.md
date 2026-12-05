@@ -1,15 +1,13 @@
-import { useState, type ReactElement, type SVGProps } from 'react';
+import type { ReactElement, SVGProps } from 'react';
 import { DICTS } from '../i18n';
 import { useStore } from '../store';
 import { Mark } from './Glyphs';
 import { BRAND } from './Header';
-import { QrScanner } from './QrScanner';
 import { Icon } from './ui';
 
 export function Home() {
   const lang = useStore((s) => s.lang);
   const reset = useStore((s) => s.reset);
-  const [scannerOpen, setScannerOpen] = useState(false);
   const t = DICTS[lang];
 
   return (
@@ -18,14 +16,9 @@ export function Home() {
         <div className="mb-10 flex flex-col items-center gap-4 text-center sm:mb-12">
           <Mark size={58} />
           <h1 className="display text-6xl sm:text-7xl">{BRAND}</h1>
+          <p className="text-sm text-muted">{t.ui.fictionalOnly}</p>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
-          <ActionPanel
-            icon={Icon.qr}
-            title={t.ui.qr.importData}
-            description={t.ui.qr.importHint}
-            onClick={() => setScannerOpen(true)}
-          />
+        <div className="mx-auto grid max-w-sm">
           <ActionPanel
             icon={Icon.plus}
             title={t.ui.newPatient}
@@ -34,7 +27,6 @@ export function Home() {
           />
         </div>
       </div>
-      {scannerOpen && <QrScanner onClose={() => setScannerOpen(false)} />}
     </main>
   );
 }

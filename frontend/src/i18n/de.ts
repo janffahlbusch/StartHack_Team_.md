@@ -220,6 +220,24 @@ export const de: Dict = {
     dateUnknown: 'Datum unbekannt',
     confidence: { high: 'Hoch', medium: 'Mittel', low: 'Tief' },
 
+    scanFailed: 'Die Fotos konnten nicht gelesen werden. Wählen Sie schärfere Fotos oder erfassen Sie die Dosen von Hand.',
+    scanTimedOut: 'Das Lesen hat zu lange gedauert. Wählen Sie weniger Fotos oder erfassen Sie die Dosen von Hand.',
+    scanPage: 'Seite {page} von {total} wird gelesen',
+    scanUseBirthDate: 'Geburtsdatum übernehmen',
+
+    fictionalOnly: 'Verwenden Sie nur fiktive Daten.',
+    scanIssue: {
+      date: 'Das Datum ist unvollständig, abgekürzt oder nicht sicher lesbar.',
+      dateBeforeBirth: 'Das erfasste Datum liegt vor dem Geburtsdatum.',
+      product: 'Impfstoff oder Produkt prüfen.',
+      approximateProduct: 'Der Produktname wurde nur ungefähr erkannt. Vergleichen Sie ihn mit dem Impfausweis.',
+      selfReported: 'Übertragener oder selbst gemeldeter Eintrag.',
+      signatureOnly: 'Unterschrift vorhanden, aber kein offizieller Stempel.',
+      noStamp: 'Kein Stempel und keine Unterschrift.',
+      handwritten: 'Handschriftlicher Eintrag ohne Etikett oder Chargennummer.',
+      other: 'Vergleichen Sie diesen Eintrag mit dem Impfausweis.',
+    },
+
     card: {
       continue: 'Weiter',
       none: 'Nichts davon',
