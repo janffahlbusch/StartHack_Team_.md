@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadRulebook } from '../../../src/engine';
 import { TARGETS } from '../../../src/engine/types';
 import { RULEBOOK } from '../../../tests/engine/fixtures';
@@ -13,6 +13,10 @@ beforeEach(() => {
   vi.mocked(loadRulebook).mockReset();
   vi.mocked(loadRulebook).mockResolvedValue({ ok: true, rulebook: RULEBOOK, published_at: null, sha256: 'test-sha' });
   vi.stubGlobal('location', { origin: 'https://example.test', pathname: '/', href: 'https://example.test/', hash: '', search: '' });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 describe('consultation QR export & re-share', () => {
@@ -90,5 +94,14 @@ describe('consultation QR export & re-share', () => {
     const reshared = await createConsultationQr(opened!.request, new AbortController().signal);
     expect(reshared).not.toBeNull();
     expect(await reshared!.text()).toMatch(/^<svg/);
+
+    // Importing a consultation also enables PDF handout export using the imported patient's canton and birth date.
+    const { resolveHandoutContext } = await import('../components/PatientHandout');
+    useStore.setState({ values: { canton: 'GE', birth_date: '2000-01-01' }, answered: {} });
+    expect(resolveHandoutContext(useStore.getState())).toEqual({
+      ready: true,
+      canton: 'ZH',
+      birthDate: '1959-08-02',
+    });
   });
 });

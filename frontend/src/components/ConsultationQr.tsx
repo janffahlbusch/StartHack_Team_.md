@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { createConsultationQr } from '../api/consultationQr';
 import { DICTS } from '../i18n';
 import { useStore } from '../store';
-import type { ConsultationRequest } from '../types';
+import type { ConsultationRequest, EngineResponse } from '../types';
 import { Icon, cx } from './ui';
 
 /** `large` fills the transfer sheet; the default size sits in the questionnaire's done card. */
@@ -10,12 +10,18 @@ export function ConsultationQr({ large = false }: { large?: boolean }) {
   const request = useStore((s) => s.response && s.engine === 'idle' ? s.request : null);
   const response = useStore((s) => s.engine === 'idle' ? s.response : null);
   const lang = useStore((s) => s.lang);
-  const [image, setImage] = useState<{ request: ConsultationRequest; url: string | null; reason?: 'unfinished' | 'failed' }>();
+  const [image, setImage] = useState<{
+    request: ConsultationRequest;
+    response: EngineResponse;
+    url: string | null;
+    reason?: 'unfinished' | 'failed';
+  }>();
   const t = DICTS[lang].ui.qr;
 
   useEffect(() => {
     if (!request || !response) return;
     const completedRequest = request;
+    const completedResponse = response;
     const controller = new AbortController();
     const { signal } = controller;
     let url: string | null = null;
@@ -25,11 +31,13 @@ export function ConsultationQr({ large = false }: { large?: boolean }) {
         const blob = await createConsultationQr(completedRequest, signal);
         if (signal.aborted) return;
         if (blob) url = URL.createObjectURL(blob);
-        setImage({ request: completedRequest, url, reason: url ? undefined : 'failed' });
+        setImage({ request: completedRequest, response: completedResponse, url, reason: url ? undefined : 'failed' });
       } catch (error) {
         const unfinished = error instanceof Error && error.message === 'run_not_finished';
         if (!unfinished) console.warn('Consultation QR could not be created', error);
-        if (!signal.aborted) setImage({ request: completedRequest, url: null, reason: unfinished ? 'unfinished' : 'failed' });
+        if (!signal.aborted) {
+          setImage({ request: completedRequest, response: completedResponse, url: null, reason: unfinished ? 'unfinished' : 'failed' });
+        }
       }
     }
 
@@ -40,8 +48,8 @@ export function ConsultationQr({ large = false }: { large?: boolean }) {
     };
   }, [request, response]);
 
-  if (!request) return null;
-  const current = image?.request === request ? image : undefined;
+  if (!request || !response) return null;
+  const current = image?.request === request && image?.response === response ? image : undefined;
   return (
     <div className={cx('flex flex-col items-center gap-2', large ? 'w-full' : 'mt-5')}>
       {current?.url ? (
