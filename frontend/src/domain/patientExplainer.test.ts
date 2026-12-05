@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { TARGETS, type VaccineResult, type Verdict } from '../../../src/engine/types';
+import { TARGETS, type Target, type VaccineResult, type Verdict } from '../../../src/engine/types';
+import { RULEBOOK } from '../../../tests/engine/fixtures';
 import products from '../../../rules/vaccine_products.json';
 import herpesRules from '../../../rules/vaccines/herpes_zoster.json';
 import influenzaRules from '../../../rules/vaccines/influenza.json';
@@ -8,7 +9,9 @@ import pneumoRules from '../../../rules/vaccines/pneumococcal.json';
 import rsvRules from '../../../rules/vaccines/rsv.json';
 import { PATIENT_COPY, PATIENT_REASONS, SIDE_EFFECT_TRANSLATIONS } from '../i18n/patientExplainer';
 import { LANGS } from '../types';
-import { explain, patientReason, sideEffects } from './patientExplainer';
+import { explain, patientReason, patientSideEffects } from './patientExplainer';
+import { vaccineInfoView } from './vaccineInfo';
+import type { Lang } from '../types';
 
 function verdict(vaccine: Verdict['vaccine'], status: Verdict['recommendation']['status'], reason: Verdict['recommendation']['reason']): Verdict {
   return {
@@ -28,6 +31,11 @@ function verdict(vaccine: Verdict['vaccine'], status: Verdict['recommendation'][
 
 const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
 
+function sideEffects(target: Target, lang: Lang) {
+  const info = RULEBOOK.vaccine_info![target];
+  return patientSideEffects(info, vaccineInfoView(info, RULEBOOK.messages, lang), lang);
+}
+
 describe('side effects from rules/vaccine_info', () => {
   it.each(TARGETS)('%s: listed in all four languages, each with a web source', (target) => {
     for (const lang of LANGS) {
@@ -35,7 +43,7 @@ describe('side effects from rules/vaccine_info', () => {
       expect(effects.common.length, `${target} ${lang}`).toBeGreaterThan(0);
       for (const text of [...effects.common, ...effects.rare, effects.note ?? '']) expect(text).not.toMatch(/^info\./);
       expect(effects.sources.length).toBeGreaterThan(0);
-      for (const source of effects.sources) expect(source.url).toMatch(/^https:\/\/www\.infovac\.ch\//);
+      for (const id of effects.sources) expect(RULEBOOK.sources.find((source) => source.id === id)?.url).toMatch(/^https:\/\/www\.infovac\.ch\//);
     }
   });
 
@@ -51,11 +59,20 @@ describe('side effects from rules/vaccine_info', () => {
 
   it('has an English and Italian translation for every side-effect text, not the German fallback', () => {
     for (const target of TARGETS) {
-      const de = sideEffects(target, 'de')!;
-      const en = sideEffects(target, 'en')!;
-      expect(en.common.filter((text) => de.common.includes(text) && text !== 'Nausea')).toEqual([]);
+      expect(sideEffects(target, 'en').language).toBe('en');
+      expect(sideEffects(target, 'it').language).toBe('it');
     }
     expect(Object.values(SIDE_EFFECT_TRANSLATIONS).every((t) => t.en.trim() && t.it.trim())).toBe(true);
+  });
+
+  it('shows the source language when a newer rulebook adds an untranslated effect', () => {
+    const original = RULEBOOK.vaccine_info!.influenza;
+    const info = { ...original, side_effects: { ...original.side_effects, common: [{ key: 'info.new' }] } };
+    const view = vaccineInfoView(info, {
+      de: { info: { new: 'Testtext' } },
+      fr: { info: { new: 'Texte test' } },
+    }, 'en');
+    expect(patientSideEffects(info, view, 'en')).toMatchObject({ common: ['Testtext'], language: 'de', translated: false });
   });
 
   it('names no vaccine product or brand', () => {
@@ -129,6 +146,24 @@ describe('explain', () => {
       'en',
     )!;
     expect(why.facts).toEqual(['Age 56', 'Regular contact with infants under 6 months']);
+  });
+
+  it.each(['influenza', 'covid_19'] as const)('names pregnancy when it contributes to %s risk', (vaccine) => {
+    const why = explain(verdict(vaccine, 'catch_up_needed', { key: `${vaccine}.due_risk` }), {
+      birth_date: '1995-06-22',
+      consultation_date: '2026-12-05',
+      'conditions.pregnant': true,
+    }, 'en')!;
+    expect(why.facts).toEqual(['Age 31', 'Pregnant']);
+  });
+
+  it('keeps the second shingles dose date and immune-risk context', () => {
+    const why = explain(verdict('herpes_zoster', 'catch_up_needed', {
+      key: 'herpes_zoster.immunodeficient.dose2_due',
+      params: { date: '2026-11-15' },
+    }), values, 'fr')!;
+    expect(why.text).toContain('15.11.2026');
+    expect(why.facts).toHaveLength(2);
   });
 
   it('describes the status instead of a recommendation when nothing is due', () => {
