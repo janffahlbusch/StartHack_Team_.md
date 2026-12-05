@@ -18,10 +18,6 @@ const DOSE_VACCINE: Partial<Record<VaccineKey, VaccineCode>> = {
   men_b: 'meningococcal_b',
 };
 
-/** Same rule as the reader's review list: anything uncertain needs the pharmacist's eyes. */
-function needsCheck(e: Entry): boolean {
-  return e.confidence !== 'high' || e.issues.length > 0 || !e.has_stamp || e.self_reported || e.date === null || e.vaccine === 'unknown';
-}
 
 function toDose(e: Entry, preview: string | undefined): Dose {
   const date = !e.date ? null : e.date_precision === 'year' ? `${e.date}-01-01` : e.date_precision === 'month' ? `${e.date}-01` : e.date;
@@ -30,7 +26,8 @@ function toDose(e: Entry, preview: string | undefined): Dose {
     product: e.product_raw,
     date,
     date_precision: date ? (e.date_precision ?? 'unknown') : 'unknown',
-    confidence: needsCheck(e) ? 'low' : e.confidence,
+    confidence: e.confidence,
+    confirmed: false,
     reader: { issues: e.issues, issue_codes: e.issue_codes, has_stamp: e.has_stamp, self_reported: e.self_reported, source: e.source, preview },
   };
 }

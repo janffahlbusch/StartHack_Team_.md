@@ -3,6 +3,7 @@ import { evaluate } from './api/engine';
 import { BASICS, RSV_LEVELS, RSV_LEVEL_FIELD, SCREENS, isParamId, isScreen, visitReasonFields, type ParamId, type ScreenId } from './domain/params';
 import { TODAY } from '../../src/settings';
 import { buildPayload, type StoredDose, type Values } from './domain/payload';
+import { isDoseConfirmed } from './domain/scanReview';
 import type { VaccineGroup } from './domain/vaccines';
 import type { HandoffWarning } from '../../src/handoff';
 import { AUDIENCES, LANGS, type Audience, type ConsultationRequest, type Dose, type EngineResponse, type Lang, type RequiredInput } from './types';
@@ -373,7 +374,7 @@ export const useStore = create<State>((set, get) => {
         if (!edit) return dose;
         if ((dose.vaccine === 'tbe' || edit.vaccine === 'tbe') &&
             (dose.vaccine !== edit.vaccine || dose.date !== edit.date || dose.date_precision !== edit.date_precision ||
-             dose.product !== edit.product || dose.confidence !== edit.confidence)) {
+             dose.product !== edit.product || isDoseConfirmed(dose) !== isDoseConfirmed(edit))) {
           tbeChanged = true;
         }
         return { ...dose, ...edit };

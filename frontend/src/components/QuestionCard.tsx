@@ -574,6 +574,7 @@ function DoseForm() {
       date: draft.date ?? null,
       date_precision: draft.date_precision ?? 'unknown',
       confidence: 'high',
+      confirmed: true,
     } satisfies Partial<Dose>);
     reset();
   }
