@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadRulebook, type Rulebook } from '../../../src/engine';
-import { buildPayload, type StoredDose } from '../domain/payload';
+import { entryReviewImpact, loadRulebook, type Rulebook } from '../../../src/engine';
+import { buildPayload, entryReviewFields, type StoredDose } from '../domain/payload';
 
 vi.mock('../../../src/engine', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../../src/engine')>()),
@@ -88,6 +88,45 @@ describe('frontend rule engine integration', () => {
     expect(zh.sources[source.id]).toEqual(source);
     expect(zh.rulebook_sha256).toBe('test-sha');
     expect(loadRulebook).toHaveBeenCalledTimes(1);
+  });
+
+  it('previews the same affected vaccine as the engine and updates after a correction', async () => {
+    const { evaluate } = await import('./engine');
+    const payload = request();
+    const targets = ['tbe', 'influenza'] as const;
+    const date = '2026-12-05';
+    const birth = '1992-03-14';
+    const incomplete = entryReviewFields({ ...doses[0], date_precision: 'month' });
+
+    expect(entryReviewImpact(incomplete, targets, date, birth, rules)).toEqual({
+      reason: 'date', targets: ['tbe'],
+    });
+    Object.assign(payload.input.entries[0], incomplete);
+    expect((await evaluate(payload)).results[0]).toMatchObject({ vaccine: 'tbe', needs_review: ['dose-0'] });
+
+    const corrected = entryReviewFields(doses[0]);
+    expect(entryReviewImpact(corrected, targets, date, birth, rules)).toBeNull();
+    expect(entryReviewImpact(corrected, targets, date, '2016-01-01', rules)).toEqual({
+      reason: 'date', targets: ['tbe'],
+    });
+    expect(entryReviewImpact({ ...corrected, confirmed_by_pharmacist: false }, targets, date, birth, rules)).toEqual({
+      reason: 'confirmation', targets: ['tbe'],
+    });
+  });
+
+  it('keeps all requested statuses open when an entry has no exact vaccine type', async () => {
+    const { evaluate } = await import('./engine');
+    const payload = request();
+    const targets = ['tbe', 'influenza'] as const;
+    const entry = entryReviewFields({ ...doses[0], vaccine: 'pneumococcal' });
+    expect(entryReviewImpact(entry, targets, '2026-12-05', null, null)).toEqual({ reason: 'vaccine', targets });
+
+    payload.input.question.vaccines = [...targets];
+    Object.assign(payload.input.entries[0], entry);
+    expect((await evaluate(payload)).results).toMatchObject([
+      { vaccine: 'tbe', result: 'unknown', needs_review: ['dose-0'] },
+      { vaccine: 'influenza', result: 'unknown', needs_review: ['dose-0'] },
+    ]);
   });
 
   it('keeps a partial date under review and retries an unavailable rulebook', async () => {

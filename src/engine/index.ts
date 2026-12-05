@@ -17,6 +17,7 @@ import { ENGINE_VERSION } from "./version";
 import { TODAY } from "../settings";
 import type {
   CounterInput,
+  Entry,
   FollowUpQuestion,
   SameVisit,
   Source,
@@ -72,17 +73,47 @@ export function infoFor(rulebook: Rulebook, target: Target): VaccineInfo | null 
 
 function kindsFor(rulebook: Rulebook, target: Target): VaccineKey[] {
   const v = rulebook.vaccines[target];
-  return [...(v.entry_vaccines ?? []), ...(v.tetanus_entry_vaccines ?? []), ...(v.live_entry_vaccines ?? [])];
+  return [...(v?.entry_vaccines ?? []), ...(v?.tetanus_entry_vaccines ?? []), ...(v?.live_entry_vaccines ?? [])];
+}
+
+type ReviewEntry = Pick<Entry, "vaccine" | "date" | "date_precision" | "confirmed_by_pharmacist">;
+
+function entryReviewFlags(entry: ReviewEntry, today: ISODate, birthDate: CounterInput['birth_date']) {
+  const { date } = entry;
+  // Compare only the known parts, so a partial date is not read as before a birth date in the same period.
+  return {
+    unconfirmed: !entry.confirmed_by_pharmacist,
+    imprecise: !date || entry.date_precision !== "day",
+    impossible: !!date && (date > today.slice(0, date.length) || (!!birthDate && date < birthDate.slice(0, date.length))),
+  };
+}
+
+/** Statuses that this entry alone can leave unresolved during the booklet review. */
+export function entryReviewImpact(
+  entry: ReviewEntry,
+  targets: readonly Target[],
+  today: ISODate,
+  birthDate: CounterInput['birth_date'],
+  rulebook: Rulebook | null,
+) {
+  if (entry.vaccine === "unknown") return { reason: "vaccine" as const, targets };
+
+  const { unconfirmed, imprecise, impossible } = entryReviewFlags(entry, today, birthDate);
+  if (!rulebook || (!unconfirmed && !imprecise && !impossible)) return null;
+  const affected = targets.filter((target) => kindsFor(rulebook, target).includes(entry.vaccine));
+  if (!affected.length) return null;
+
+  return { reason: imprecise || impossible ? "date" as const : "confirmation" as const, targets: affected };
 }
 
 function evaluateTarget(input: CounterInput, rulebook: Rulebook, target: Target, today: ISODate): VaccineResult {
   const kinds = kindsFor(rulebook, target);
   const relevant = input.entries.filter((e) => kinds.includes(e.vaccine));
   const unclassified = input.entries.filter((e) => e.vaccine === "unknown").map((e) => e.entry_id);
-  const unconfirmed = relevant.filter((e) => !e.confirmed_by_pharmacist);
-  const imprecise = relevant.filter((e) => !e.date || e.date_precision !== "day");
-  // Compare only the known parts, so a partial date ("1977") is not read as before a 1977 birth date.
-  const impossible = relevant.filter((e) => e.date && (e.date > today.slice(0, e.date.length) || (input.birth_date && e.date < input.birth_date.slice(0, e.date.length))));
+  const assessed = relevant.map((entry) => ({ entry, ...entryReviewFlags(entry, today, input.birth_date) }));
+  const unconfirmed = assessed.filter((item) => item.unconfirmed).map((item) => item.entry);
+  const imprecise = assessed.filter((item) => item.imprecise).map((item) => item.entry);
+  const impossible = assessed.filter((item) => item.impossible).map((item) => item.entry);
   const review = [...new Set([...unconfirmed, ...imprecise, ...impossible].map((e) => e.entry_id).concat(unclassified))];
 
   if (impossible.length) {
