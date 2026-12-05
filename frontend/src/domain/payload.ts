@@ -48,17 +48,25 @@ function entryDate(dose: Dose): string | null {
   return null;
 }
 
+export function entryReviewFields(dose: Dose) {
+  const date = entryDate(dose);
+  return {
+    vaccine: ENTRY_VACCINE[dose.vaccine],
+    date,
+    date_precision: date ? (dose.date_precision as Entry['date_precision']) : null,
+    confirmed_by_pharmacist: dose.confidence !== 'low',
+  };
+}
+
 function toEntries(doses: StoredDose[], historyKnown: boolean | null): Entry[] {
   return doses.map((dose) => {
-    const date = entryDate(dose);
+    const reviewFields = entryReviewFields(dose);
     return {
+      ...reviewFields,
       entry_id: dose.id,
-      vaccine: ENTRY_VACCINE[dose.vaccine],
       product_raw: dose.product,
       page_heading_raw: null,
       date_raw: dose.date,
-      date,
-      date_precision: date ? (dose.date_precision as Entry['date_precision']) : null,
       dose_label: null,
       lot: null,
       has_stamp: dose.reader?.has_stamp ?? false,
@@ -66,8 +74,7 @@ function toEntries(doses: StoredDose[], historyKnown: boolean | null): Entry[] {
       source: dose.reader?.source ?? { kind: 'manual' },
       confidence: dose.confidence,
       issues: dose.reader?.issues ?? [],
-      // Scanned lines count as confirmed once the pharmacist has checked them (confidence raised from low).
-      confirmed_by_pharmacist: dose.origin === 'manual' || dose.confidence !== 'low',
+      confirmed_by_pharmacist: dose.origin === 'manual' || reviewFields.confirmed_by_pharmacist,
     };
   });
 }

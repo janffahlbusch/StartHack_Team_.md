@@ -1,7 +1,12 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { entryReviewImpact, type Rulebook } from '../../../src/engine';
+import { TARGETS } from '../../../src/engine/types';
 import { readBooklet } from '../api/bookletReader';
+import { getRulebook } from '../api/engine';
 import { parseDate } from '../domain/parse';
+import { entryReviewFields } from '../domain/payload';
+import { DISPLAY_CODE } from '../domain/vaccines';
 import { DICTS, fmt, formatDate } from '../i18n';
 import { useStore } from '../store';
 import { VACCINE_CODES, type Dose, type VaccineCode } from '../types';
@@ -16,6 +21,7 @@ interface Row extends Dose {
   dateText: string;
   dateBad: boolean;
   previewOpen: boolean;
+  excluded?: boolean;
 }
 
 const isDateIssue = (issue: string) => /\b(?:date|year)\b/.test(issue);
@@ -38,13 +44,14 @@ export function ScanFlow() {
   const updateScanned = useStore((s) => s.updateScanned);
   const lang = useStore((s) => s.lang);
   const today = useStore((s) => s.values.consultation_date as string);
-  const knownBirthDate = useStore((s) => !!s.values.birth_date);
+  const knownBirthDate = useStore((s) => s.values.birth_date as string | undefined);
   const editId = dialog?.kind === 'edit' ? dialog.scanId : undefined;
   const t = DICTS[lang];
 
   const [stage, setStage] = useState<Stage>('pick');
   const [image, setImage] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
+  const [rulebook, setRulebook] = useState<Rulebook | null>(null);
   const [removedIds, setRemovedIds] = useState<string[]>([]);
   const [readingRows, setReadingRows] = useState<Row[]>([]);
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -56,6 +63,7 @@ export function ScanFlow() {
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const birthEdited = useRef(false);
+  const exclusionActionFocus = useRef<string | null>(null);
   const run = useRef(0);
 
   useEffect(() => {
@@ -74,13 +82,24 @@ export function ScanFlow() {
     setRows(scan?.type === 'scan' ? doses.filter((dose) => scan.doseIds.includes(dose.id)).map((dose) => toRow(dose, dose.id, dose.id)) : []);
     setBirthText(scan?.type === 'scan' ? formatDate(values.birth_date as string | undefined) : '');
     if (!dialog) return;
+    let cancelled = false;
+    void getRulebook().then((result) => {
+      if (!cancelled && result.ok) setRulebook(result.rulebook);
+    });
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDialog(null);
     window.addEventListener('keydown', onKey);
     return () => {
+      cancelled = true;
       run.current++;
       window.removeEventListener('keydown', onKey);
     };
   }, [dialog, editId, setDialog]);
+
+  useLayoutEffect(() => {
+    if (!exclusionActionFocus.current) return;
+    document.getElementById(exclusionActionFocus.current)?.focus();
+    exclusionActionFocus.current = null;
+  }, [rows]);
 
   useEffect(() => () => void (image && URL.revokeObjectURL(image)), [image]);
 
@@ -136,6 +155,9 @@ export function ScanFlow() {
   const birthBad = showBirth && birthInclude && !!birthText.trim() && (!birth || birth.precision !== 'day' || birth.iso > today);
   const birthNeedsReview = birthInclude && (!birthText.trim() || birthBad);
   const birthLabel = editId ? t.params.birth_date.label : t.ui.scanBirthDate;
+  const draftBirthDate = birthBad || !birthInclude ? null : birth?.iso ?? null;
+  const impactBirthDate = editId ? draftBirthDate : knownBirthDate ?? draftBirthDate;
+  const vaccineList = new Intl.ListFormat(lang);
 
   function patch(key: string, change: Partial<Row>) {
     setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...change } : r)));
@@ -157,23 +179,30 @@ export function ScanFlow() {
     });
   }
 
+  function toggleExclusion(row: Row) {
+    exclusionActionFocus.current = 'scan-exclusion-' + row.key;
+    patch(row.key, { excluded: !row.excluded });
+  }
+
   function deleteRow({ key, storedId }: Row) {
     setRows((current) => current.filter((row) => row.key !== key));
     if (storedId) setRemovedIds((current) => [...current, storedId]);
   }
 
-  const canConfirm = (rows.length > 0 || removedIds.length > 0) && !birthBad && !rows.some((row) => row.dateBad);
+  const activeRows = rows.filter((row) => !row.excluded);
+  const removed = [...removedIds, ...rows.flatMap((row) => row.excluded && row.storedId ? [row.storedId] : [])];
+  const canConfirm = (activeRows.length > 0 || removed.length > 0) && !birthBad && !activeRows.some((row) => row.dateBad);
 
   function confirm() {
     if (!canConfirm) return;
     const additions: Dose[] = [];
     const edits: (Dose & { id: string })[] = [];
-    for (const { storedId, vaccine, product, date, date_precision, confidence, reader } of rows) {
+    for (const { storedId, vaccine, product, date, date_precision, confidence, reader } of activeRows) {
       const dose = { vaccine, product: product || null, date, date_precision, confidence, reader };
       if (storedId) edits.push({ ...dose, id: storedId });
       else additions.push(dose);
     }
-    if (editId) updateScanned(editId, edits, additions, removedIds, birth?.iso ?? null);
+    if (editId) updateScanned(editId, edits, additions, removed, birth?.iso ?? null);
     else addScanned(additions, showBirth && birthInclude ? birth?.iso : null);
   }
 
@@ -340,14 +369,35 @@ export function ScanFlow() {
                   )}
                   <ul className="space-y-2">
                     {rows.map((r) => {
+                      const exclusionActionId = 'scan-exclusion-' + r.key;
+                      if (r.excluded) {
+                        return (
+                          <li key={r.key} className="flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-line p-3">
+                            <div className="min-w-0 flex-1 break-words text-[13px]">
+                              <p className="font-semibold">{t.ui.scanNotVaccination}</p>
+                              <p className="text-muted">{[r.product || t.vaccines[r.vaccine].short, r.dateText].filter(Boolean).join(' · ')}</p>
+                            </div>
+                            <Button id={exclusionActionId} size="sm" onClick={() => toggleExclusion(r)}>{t.ui.scanRestoreEntry}</Button>
+                            {r.reader?.preview && <img src={r.reader.preview} alt={t.ui.scanPhoto} className="basis-full max-h-24 max-w-full rounded-lg border border-line object-contain object-left" />}
+                          </li>
+                        );
+                      }
                       const uncertain = r.confidence !== 'high';
                       const dateUncertain = !r.reader?.correctedDate && r.reader?.issues.some(isDateIssue);
                       const productUncertain = !r.reader?.correctedProduct && r.reader?.issues.includes(fuzzyProductIssue);
-                      const dateNeedsReview = r.dateBad || !r.date || (uncertain && (dateUncertain || r.date_precision !== 'day'));
-                      const vaccineNeedsReview = r.vaccine === 'unknown';
+                      const entry = entryReviewFields(r);
+                      if (r.dateBad) {
+                        entry.date = null;
+                        entry.date_precision = null;
+                      }
+                      const impact = entryReviewImpact(entry, TARGETS, today, impactBirthDate, rulebook);
+                      const impactId = 'scan-impact-' + r.key;
+                      const dateNeedsReview = r.dateBad || !r.date || r.date_precision !== 'day' || impact?.reason === 'date' || (uncertain && dateUncertain);
+                      const vaccineNeedsReview = entry.vaccine === 'unknown';
                       const productNeedsReview = !r.product?.trim() || vaccineNeedsReview || (uncertain && productUncertain);
                       const needsReview = uncertain || dateNeedsReview || vaccineNeedsReview || productNeedsReview;
                       const preview = r.reader?.preview;
+
                       return (
                         <li
                           key={r.key}
@@ -360,6 +410,7 @@ export function ScanFlow() {
                             value={r.vaccine}
                             onChange={(e) => patch(r.key, { vaccine: e.target.value as VaccineCode })}
                             aria-label={t.ui.stepVaccine}
+                            aria-describedby={impact ? impactId : undefined}
                             aria-invalid={vaccineNeedsReview}
                             className={cx('relative z-10 h-9 min-w-0 rounded-xl border border-line bg-bg px-2.5 text-[14px] font-semibold', reviewField)}
                           >
@@ -374,6 +425,7 @@ export function ScanFlow() {
                             onChange={(e) => editDate(r, e.target.value)}
                             placeholder={t.ui.datePlaceholder}
                             aria-label={t.ui.stepDate}
+                            aria-describedby={impact ? impactId : undefined}
                             aria-invalid={dateNeedsReview}
                             className={cx(
                               'relative z-10 col-span-full h-9 min-w-0 rounded-xl border border-line bg-bg px-3 text-[14px] tabular-nums focus:border-fg md:col-span-1',
@@ -395,7 +447,7 @@ export function ScanFlow() {
                             )}
                           />
                           <div className="col-start-2 row-start-1 flex items-center justify-end gap-1 md:col-start-auto md:row-start-auto">
-                            {uncertain && r.reader ? (
+                            {uncertain && r.reader && !vaccineNeedsReview ? (
                               <button
                                 type="button"
                                 onClick={() => patch(r.key, { confidence: 'high' })}
@@ -427,6 +479,28 @@ export function ScanFlow() {
                               </IconButton>
                             )}
                           </div>
+                          {impact && (
+                            <div className="col-span-full flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                              <p id={impactId} className="min-w-0 text-[13px] font-medium text-review">
+                                {impact.reason === 'vaccine'
+                                  ? t.ui.scanImpactUnknown
+                                  : fmt(impact.reason === 'date' || dateNeedsReview ? t.ui.scanImpactDate : t.ui.scanImpactConfirm, {
+                                      vaccines: vaccineList.format(impact.targets.map((target) => t.vaccines[DISPLAY_CODE[target]].short)),
+                                    })}
+                              </p>
+                              {impact.reason === 'vaccine' && r.reader && (
+                                <Button
+                                  id={exclusionActionId}
+                                  size="sm"
+                                  variant="ghost"
+                                  className="relative z-10"
+                                  onClick={() => toggleExclusion(r)}
+                                >
+                                  {t.ui.scanNotVaccination}
+                                </Button>
+                              )}
+                            </div>
+                          )}
                           {r.previewOpen && (preview || editId) && (
                             <div className="col-span-full flex flex-wrap items-start justify-between gap-2">
                               {preview && <img src={preview} alt={t.ui.scanPhoto} className="max-h-24 max-w-full rounded-lg border border-line" />}
@@ -472,7 +546,7 @@ export function ScanFlow() {
                     ? <Button onClick={() => setDialog(null)}>{t.ui.card.cancel}</Button>
                     : <Button onClick={() => setStage('pick')}>{t.ui.scanBack}</Button>}
                   <Button variant="solid" onClick={confirm} disabled={!canConfirm} autoFocus>
-                    {editId ? t.ui.scanSave : fmt(t.ui.scanAdd, { n: rows.length })}
+                    {editId ? t.ui.scanSave : fmt(t.ui.scanAdd, { n: activeRows.length })}
                   </Button>
                 </div>
               </>

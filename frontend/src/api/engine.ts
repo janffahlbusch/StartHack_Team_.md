@@ -4,7 +4,7 @@ import type { ConsultationRequest, EngineResponse, RequiredInput } from '../type
 
 let pendingRulebook: Promise<LoadResult> | undefined;
 
-function getRulebook(): Promise<LoadResult> {
+export function getRulebook(): Promise<LoadResult> {
   pendingRulebook ??= loadRulebook().then(async (result) => {
     // Local development without Supabase keys: fall back to the local rulebook build
     // (npm run rules:evidence). Production keeps requiring a verified published rulebook.
