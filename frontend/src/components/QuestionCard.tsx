@@ -11,7 +11,7 @@ import type { Dose, Lang, VaccineCode } from '../types';
 import { CantonMap } from './CantonMap';
 import { ConsultationQr } from './ConsultationQr';
 import { DatePicker } from './DatePicker';
-import { Mark } from './Glyphs';
+import { Spinner } from './Glyphs';
 import { Button, Icon, Kbd, cx, prefersTyping } from './ui';
 
 /* ------------------------------------------------------------------ */
@@ -408,7 +408,7 @@ function CantonSelect({
 /** The canton picked in the last consultation on this device, offered as a hint only. */
 function lastCanton(): string | null {
   try {
-    const code = localStorage.getItem('piks.canton');
+    const code = localStorage.getItem('clara.canton');
     return code && code in CANTON_BY_CODE ? code : null;
   } catch {
     return null;
@@ -678,7 +678,7 @@ export function StatusCard({ kind }: { kind: 'loading' | 'done' | 'error' }) {
   if (kind === 'loading') {
     return (
       <CardShell className="flex items-center justify-center gap-3 !p-6 text-muted">
-        <Mark size={20} busy />
+        <Spinner size={20} busy />
         <span className="shimmer text-[16px] font-medium">{t.ui.card.checking}</span>
       </CardShell>
     );
