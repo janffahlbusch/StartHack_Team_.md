@@ -135,7 +135,7 @@
   .foot { color: var(--text-3); font-size: 12px; margin-top: 14px; border-top: 1px solid var(--rule); padding-top: 10px; }
 
   /* KPI tiles */
-  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
   .kpi { background: var(--surface-2); border-radius: 12px; padding: 18px 18px 16px; }
   .kpi .v { font-size: clamp(30px, 3.6vw, 46px); font-weight: 800; letter-spacing: -.03em; line-height: 1; }
   .kpi .v.ours { color: var(--ours); }
@@ -343,6 +343,7 @@
         <div class="kpis">
           <div class="kpi"><div class="v ours">${f1(pct(full.strict, full.rows))}%</div><div class="l">Rows read exactly</div><div class="d">${full.strict}/${full.rows} rows · 12 booklets incl. 2 real cards</div></div>
           <div class="kpi"><div class="v ours">0</div><div class="l">Silent errors</div><div class="d">No guessed dates, no dropped rows. Anything unclear goes to the pharmacist</div></div>
+          <div class="kpi"><div class="v ours">${full.e2eWrong} / ${full.e2eTargets}</div><div class="l">Wrong recommendations</div><div class="d">From photo through Clara and the rules engine</div></div>
           <div class="kpi"><div class="v ours">0 bytes</div><div class="l">Leave the browser</div><div class="d">No patient data goes to a cloud provider, so no transfer under nDSG</div></div>
           <div class="kpi"><div class="v ours">$0</div><div class="l">Per scan</div><div class="d">No API fees: cloud models cost ~$1–13 per 1,000 booklets</div></div>
         </div>
