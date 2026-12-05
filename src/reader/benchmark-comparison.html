@@ -463,6 +463,24 @@
       ${foot(SCOPE + ". On-device is stricter: any wrong date not marked low-confidence counts as silent.")}`,
   });
 
+  // 3b — Cost
+  const byCost = [...rows].sort((a, b) => a.usdPer1k - b.usdPer1k);
+  const maxCost = Math.ceil(Math.max(...rows.map((r) => r.usdPer1k)) / 5) * 5;
+  const money = (v) => (v === 0 ? "$0" : `$${v < 10 ? v.toFixed(2) : Math.round(v)}`);
+  slides.push({
+    id: "cost",
+    html: `
+      <p class="eyebrow">Cost</p>
+      <h2>Clara costs $0 per scan. Every cloud model bills each booklet.</h2>
+      <div class="body">
+        ${columnChart(byCost, (r) => r.usdPer1k, {
+          max: maxCost, gridStep: 5, height: 300, fmt: money, down: true, note: "Cost per 1,000 booklets · longer bar = more expensive",
+          tip: (r) => `${name(r.model)}: ${money(r.usdPer1k)} per 1,000 booklets${r.tokensPerBooklet ? ` · ~${r.tokensPerBooklet.toLocaleString("en")} tokens per booklet` : " · runs in the browser"}`,
+        })}
+      </div>
+      ${foot(SCOPE + ". Cloud cost = measured tokens × list price per 1M tokens (Nebius /v1/models pricing; OpenAI, Anthropic and Google list prices as of Dec 2026, estimates). Clara's only cost is static web hosting.")}`,
+  });
+
   // 4 — Speed
   const bySpeed = [...rows].sort((a, b) => a.sPerBooklet - b.sPerBooklet);
   const maxS = Math.ceil(Math.max(...rows.map((r) => r.sPerBooklet)) / 5) * 5;
@@ -547,7 +565,7 @@
   });
 
   // Main flow is accuracy; speed, privacy/cost and flagships are backup slides for Q&A.
-  const ORDER = ["headline", "how-it-works", "accuracy", "safety", "backup-flagship", "speed", "privacy-cost"];
+  const ORDER = ["headline", "how-it-works", "accuracy", "safety", "cost", "backup-flagship", "speed", "privacy-cost"];
   const deckSlides = [...slides].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
 
   const deck = document.getElementById("deck");
