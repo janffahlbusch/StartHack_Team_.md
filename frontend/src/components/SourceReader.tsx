@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Source } from '../../../src/engine/types';
 import { citedPage, pdfAsset, webUrl, type ReferenceDocument } from '../domain/referenceDocuments';
-import { DICTS, fmt } from '../i18n';
+import { DICTS, fmt, formatDate } from '../i18n';
 import { REFERENCES } from '../i18n/references';
 import type { Lang } from '../types';
 import { Icon, IconButton, cx } from './ui';
@@ -47,7 +47,7 @@ export function SourceReader({ selection, lang, onClose }: { selection: ReaderSe
   const copy = REFERENCES[lang];
   const doc = selection.documents[documentIndex];
   const passage = doc.passages[passageIndex];
-  const original = webUrl(passage.pdf_url ?? passage.url);
+  const original = webUrl(passage.pdf_url ?? passage.url ?? ('url' in passage.locator ? passage.locator.url : null));
   const page = citedPage(passage);
   const hasPreview = Boolean(pdfAsset(passage));
   const originalLink = original && page && new URL(original).pathname.toLowerCase().endsWith('.pdf')
@@ -72,6 +72,7 @@ export function SourceReader({ selection, lang, onClose }: { selection: ReaderSe
 
   return createPortal(
     <dialog ref={dialog} aria-labelledby="source-reader-title" onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onKeyDown={(event) => event.stopPropagation()}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
       className="fixed inset-0 m-auto h-[100dvh] max-h-none w-full max-w-none overflow-hidden border-line bg-surface p-0 text-fg backdrop:bg-black/65 sm:h-[min(92dvh,62rem)] sm:w-[min(96vw,76rem)] sm:rounded-3xl sm:border">
       <div className="flex h-full min-h-0 flex-col">
@@ -111,10 +112,6 @@ export function SourceReader({ selection, lang, onClose }: { selection: ReaderSe
                 <span className="shrink-0 text-muted">{sourceLocation(passage, lang)}</span>
               </div>
               <blockquote className="text-sm leading-relaxed">{passage.quote}</blockquote>
-              {'snippet_src' in passage.locator && passage.locator.snippet_src && (
-                <img src={`/${passage.locator.snippet_src}`} alt={`${passage.document}, ${sourceLocation(passage, lang)}`}
-                  className="mt-2 w-full rounded-lg border border-line" loading="lazy" />
-              )}
               {passage.underlying_source && (
                 <p className="mt-2 text-xs text-muted">{[passage.underlying_source, passage.underlying_date].filter(Boolean).join(' · ')}</p>
               )}
@@ -154,5 +151,5 @@ function sourceLocation({ locator }: Source, lang: Lang): string {
   const copy = REFERENCES[lang];
   if ('pdf_page' in locator) return fmt(copy.page, { page: locator.pdf_page });
   if ('sheet' in locator) return fmt(copy.table, { sheet: locator.sheet, row: locator.row });
-  return new URL(locator.url).hostname.replace(/^www\./, ''); // web page (e.g. infovac.ch)
+  return formatDate(locator.retrieved);
 }

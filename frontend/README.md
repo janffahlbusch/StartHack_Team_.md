@@ -21,6 +21,23 @@ confirmed dose entries are kept in memory. Only rulebook data is fetched.
 - `src/demo/presets.ts` provides fictional consultations for the live demo.
   The booklet reader still uses an explicitly selected sample.
 
+## Consultation QR integration
+
+`src/api/consultationQr.ts` is the integration point for the QR service. The
+two adapters currently return `null`, which the UI reports as unavailable.
+
+- `importConsultationQr(frame, signal)` receives one PNG frame from the
+  camera and returns a validated `ConsultationRequest`. The frontend evaluates
+  it locally with the existing rulebook and opens the recommendations directly.
+  The request supplies the pharmacy canton and consultation date for the result.
+- `createConsultationQr(request, signal)` receives the completed request and
+  returns a QR image blob. The completion card displays the image above the
+  New Patient button.
+
+The camera requires HTTPS or localhost and browser permission. Closing the
+scanner releases the camera. The prototype keeps frames and consultations in
+memory and the unconnected adapters make no network requests.
+
 ## Source reader
 
 The card footer groups citations by document. The reader opens a cited PDF page
@@ -33,3 +50,11 @@ The configured development, preview, and Vercel routes fetch three public BAG
 PDFs. The browser verifies that those bytes match the cited editions before
 displaying them. The organizer data pack stays local. For new editions, publish
 `pdf_url` and `locator.rects` using the source contract in `FORMATS.md`.
+
+## Vaccine information
+
+When the published rulebook contains vaccine information, the reader uses the
+engine's `info` result and the rulebook's German and French messages. Sources
+open in the same reader as verdict citations. Product names are listed
+alphabetically for reference. With an older rulebook, the information panel
+shows the existing general overview.

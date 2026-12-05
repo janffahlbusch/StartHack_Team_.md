@@ -84,3 +84,50 @@ export const VACCINE_INFORMATION: Record<Target, VaccineInformation> = {
     it: ['Il virus respiratorio sinciziale (RSV) è una causa frequente di infezioni respiratorie.', 'L’RSV può provocare sintomi simili al raffreddore e colpire anche le vie aeree più piccole. Sono disponibili vaccini, tra cui un’opzione durante la gravidanza per proteggere il neonato.'],
   },
 };
+
+const engineCopy = {
+  en: {
+    disease: 'What it protects against', type: 'Vaccine type', how: 'How it works', sides: 'Side effects',
+    common: 'Common', rare: 'Rare', seeDoctor: 'When to seek medical advice', history: 'History',
+    firstYear: 'First vaccine year', swissAuthorisation: 'Earliest Swiss authorisation among listed products',
+    products: 'Listed products', productSource: 'Source for {product}',
+    contentLanguage: 'Vaccine information in {language}', german: 'German', french: 'French',
+  },
+  de: {
+    disease: 'Wovor die Impfung schützt', type: 'Impfstofftyp', how: 'Wie die Impfung wirkt', sides: 'Nebenwirkungen',
+    common: 'Häufig', rare: 'Selten', seeDoctor: 'Wann ärztlicher Rat nötig ist', history: 'Geschichte',
+    firstYear: 'Jahr des ersten Impfstoffs', swissAuthorisation: 'Früheste Schweizer Zulassung der aufgeführten Produkte',
+    products: 'Aufgeführte Produkte', productSource: 'Quelle für {product}',
+    contentLanguage: 'Impfinformationen auf {language}', german: 'Deutsch', french: 'Französisch',
+  },
+  fr: {
+    disease: 'Contre quoi le vaccin protège', type: 'Type de vaccin', how: 'Comment agit le vaccin', sides: 'Effets indésirables',
+    common: 'Fréquents', rare: 'Rares', seeDoctor: 'Quand demander un avis médical', history: 'Historique',
+    firstYear: 'Année du premier vaccin', swissAuthorisation: 'Première autorisation suisse parmi les produits listés',
+    products: 'Produits listés', productSource: 'Source pour {product}',
+    contentLanguage: 'Informations sur le vaccin en {language}', german: 'allemand', french: 'français',
+  },
+  it: {
+    disease: 'Da cosa protegge', type: 'Tipo di vaccino', how: 'Come funziona', sides: 'Effetti indesiderati',
+    common: 'Comuni', rare: 'Rari', seeDoctor: 'Quando consultare un medico', history: 'Storia',
+    firstYear: 'Anno del primo vaccino', swissAuthorisation: 'Prima autorizzazione svizzera tra i prodotti elencati',
+    products: 'Prodotti elencati', productSource: 'Fonte per {product}',
+    contentLanguage: 'Informazioni sul vaccino in {language}', german: 'tedesco', french: 'francese',
+  },
+};
+
+export const VACCINE_INFO_COPY: Record<Lang, typeof engineCopy.en> = engineCopy;
+
+export const PLATFORM_LABELS: Record<import('../../../src/engine/types').VaccinePlatform, Record<Lang, string>> = {
+  inactivated_whole_virus: { en: 'Inactivated whole-virus vaccine', de: 'Inaktivierter Ganzvirusimpfstoff', fr: 'Vaccin à virus entier inactivé', it: 'Vaccino a virus intero inattivato' },
+  inactivated_split_or_subunit: { en: 'Inactivated split or subunit vaccine', de: 'Inaktivierter Spalt- oder Subunit-Impfstoff', fr: 'Vaccin inactivé fragmenté ou sous-unitaire', it: 'Vaccino inattivato frazionato o a subunità' },
+  mrna: { en: 'mRNA vaccine', de: 'mRNA-Impfstoff', fr: 'Vaccin à ARNm', it: 'Vaccino a mRNA' },
+  subunit_adjuvanted: { en: 'Adjuvanted subunit vaccine', de: 'Adjuvantierter Subunit-Impfstoff', fr: 'Vaccin sous-unitaire avec adjuvant', it: 'Vaccino a subunità adiuvato' },
+  toxoid: { en: 'Toxoid vaccine', de: 'Toxoid-Impfstoff', fr: 'Vaccin à anatoxine', it: 'Vaccino a tossoide' },
+  toxoid_combination: { en: 'Combined toxoid vaccine', de: 'Toxoid-Kombinationsimpfstoff', fr: 'Vaccin combiné à anatoxines', it: 'Vaccino combinato a tossoidi' },
+  polysaccharide: { en: 'Polysaccharide vaccine', de: 'Polysaccharid-Impfstoff', fr: 'Vaccin polysaccharidique', it: 'Vaccino polisaccaridico' },
+  conjugate: { en: 'Conjugate vaccine', de: 'Konjugatimpfstoff', fr: 'Vaccin conjugué', it: 'Vaccino coniugato' },
+  protein: { en: 'Protein vaccine', de: 'Proteinimpfstoff', fr: 'Vaccin protéique', it: 'Vaccino proteico' },
+  protein_adjuvanted: { en: 'Adjuvanted protein vaccine', de: 'Adjuvantierter Proteinimpfstoff', fr: 'Vaccin protéique avec adjuvant', it: 'Vaccino proteico adiuvato' },
+  live_attenuated: { en: 'Live attenuated vaccine', de: 'Lebendimpfstoff mit abgeschwächten Erregern', fr: 'Vaccin vivant atténué', it: 'Vaccino vivo attenuato' },
+};

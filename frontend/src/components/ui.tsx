@@ -75,6 +75,11 @@ export const Icon = {
       <path d="M8 3v10M3 8h10" />
     </svg>
   ),
+  qr: (p: SVGProps<SVGSVGElement>) => (
+    <svg {...base(p)}>
+      <path d="M2 2h4v4H2zM10 2h4v4h-4zM2 10h4v4H2zM10 10h1v1m3-1v4h-4" />
+    </svg>
+  ),
   scan: (p: SVGProps<SVGSVGElement>) => (
     <svg {...base(p)}>
       <path d="M2.5 5.5v-2a1 1 0 011-1h2M10.5 2.5h2a1 1 0 011 1v2M13.5 10.5v2a1 1 0 01-1 1h-2M5.5 13.5h-2a1 1 0 01-1-1v-2M2.5 8h11" />

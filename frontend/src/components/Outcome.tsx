@@ -1,9 +1,9 @@
-import { TARGETS, type Reason, type Target, type VaccineResult } from '../../../src/engine/types';
-import { ENGINE_COPY, formatRuleText, isNotIndicated } from '../i18n/engine';
+import { TARGETS, type Target, type VaccineResult } from '../../../src/engine/types';
+import { ENGINE_COPY, isNotIndicated } from '../i18n/engine';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { formatValue } from '../domain/format';
-import { citationIds, referenceDocuments } from '../domain/referenceDocuments';
+import { referenceDocuments } from '../domain/referenceDocuments';
 import { isParamId } from '../domain/params';
 import { yearsBetween } from '../domain/parse';
 import { CANTON_BY_CODE, DISPLAY_CODE, GROUP_OF, isDue } from '../domain/vaccines';
@@ -14,7 +14,8 @@ import type { Lang } from '../types';
 import { VaccineGlyph } from './Glyphs';
 import { DocumentLinks, type ReaderSelection } from './SourceReader';
 import { Icon, cx } from './ui';
-import { VaccineInfoPreview, VaccineInfoReader, VaccinePanel } from './VaccineInformation';
+import { VaccineDetails } from './VaccineDetails';
+import { VaccineInfoReader, VaccinePanel } from './VaccineInformation';
 
 type CardState = 'booster_due' | 'catch_up_needed' | 'up_to_date' | 'information_missing' | 'not_recommended' | 'undetermined' | 'unclear' | 'pending';
 
@@ -37,9 +38,10 @@ function cardState(result: VaccineResult | undefined, questionOpen: boolean): Ca
   return status === 'up_to_date' && isNotIndicated(reason) ? 'not_recommended' : status;
 }
 
-export function Outcome({ onOpenSources, dismissDisabled }: {
+export function Outcome({ onOpenSources, dismissDisabled, recommendationsOnly = false }: {
   onOpenSources: (selection: ReaderSelection) => void;
   dismissDisabled: boolean;
+  recommendationsOnly?: boolean;
 }) {
   const lang = useStore((s) => s.lang);
   const response = useStore((s) => s.response);
@@ -69,7 +71,7 @@ export function Outcome({ onOpenSources, dismissDisabled }: {
   const cards = TARGETS.map((target, index) => {
     const result = byTarget.get(target);
     const field = result?.result === 'follow_up_question' ? result.question.field : null;
-    const questionOpen = field !== null && isParamId(field) && !answered[field];
+    const questionOpen = !recommendationsOnly && field !== null && isParamId(field) && !answered[field];
     return { target, group: GROUP_OF[target], result, state: cardState(result, questionOpen), index };
   }).sort((a, b) => RANK[a.state] - RANK[b.state] || a.index - b.index);
 
@@ -79,11 +81,14 @@ export function Outcome({ onOpenSources, dismissDisabled }: {
   const assessed = cards.filter((c) => c.result?.result === 'answer').length;
   const sameVisit = response?.same_visit;
   const copy = ENGINE_COPY[lang];
-  const waiting = basicsMissing(answered).length > 0;
+  const waiting = !recommendationsOnly && basicsMissing(answered).length > 0;
 
   return (
-    <aside ref={resultsPanel} className="scroll-quiet flex min-h-0 w-full flex-col overflow-y-auto border-line lg:w-[440px] lg:shrink-0 lg:border-l xl:w-[480px]">
-      <Patient />
+    <aside ref={resultsPanel} className={cx(
+      'scroll-quiet flex min-h-0 w-full flex-col overflow-y-auto',
+      recommendationsOnly ? 'max-w-3xl pt-10' : 'border-line lg:w-[440px] lg:shrink-0 lg:border-l xl:w-[480px]',
+    )}>
+      {!recommendationsOnly && <Patient />}
 
       <div className="px-7 pb-8">
         <div className="mb-5 flex items-end justify-between">
@@ -165,20 +170,10 @@ export function Outcome({ onOpenSources, dismissDisabled }: {
             onClose={() => setMobileTarget(undefined)}
           >
             <div className="mx-auto max-w-xl pb-6">
-              <div className="flex items-center gap-3 px-4 py-4">
-                <span className="flex size-11 items-center justify-center rounded-xl bg-raised">
-                  <VaccineGlyph group={mobileCard.group} size={32} />
-                </span>
-                <StatusPill
-                  state={mobileCard.state}
-                  due={!!mobileCard.result && isDue(mobileCard.result)}
-                  busy={engine === 'loading' && (mobileCard.state === 'pending' || mobileCard.state === 'undetermined')}
-                />
-              </div>
-              {mobileCard.result?.result === 'answer' && <VaccineDecisions answer={mobileCard.result} lang={lang} />}
               <VaccineDetails
                 target={mobileCard.target}
                 result={mobileCard.result}
+                status={statusLabel(mobileCard.state, lang)}
                 onOpenSources={onOpenSources}
                 onOpenInfo={() => setInfoTarget(mobileCard.target)}
               />
@@ -188,7 +183,14 @@ export function Outcome({ onOpenSources, dismissDisabled }: {
       </AnimatePresence>
       <AnimatePresence>
         {response && infoTarget && (
-          <VaccineInfoReader key={infoTarget} target={infoTarget} lang={lang} onClose={() => setInfoTarget(undefined)} />
+          <VaccineInfoReader
+            key={infoTarget}
+            target={infoTarget}
+            info={byTarget.get(infoTarget)?.info}
+            lang={lang}
+            onOpenSources={onOpenSources}
+            onClose={() => setInfoTarget(undefined)}
+          />
         )}
       </AnimatePresence>
     </aside>
@@ -354,11 +356,11 @@ function VaccineCard({
           <header className="flex items-center gap-3 px-4 pb-2 pt-3.5">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-raised"><VaccineGlyph group={group} size={26} /></span>
             <h3 id={`vaccine-${target}-title`} className="min-w-0 flex-1 text-[15px] font-semibold leading-snug">{title}</h3>
-            <StatusPill state={state} busy={busy && (state === 'pending' || state === 'undetermined')} due={due} />
+            <StatusPill state={state} busy={busy && (state === 'pending' || state === 'undetermined')} due={due} expanded={open} />
             <Icon.chevron className={cx('-rotate-90 shrink-0 text-muted transition-transform lg:rotate-0', open && 'lg:rotate-180', !result && 'lg:hidden')} />
           </header>
 
-          {answer && <VaccineDecisions answer={answer} lang={lang} />}
+          {answer && <div className={cx(open && 'lg:hidden')}><VaccineDecisions answer={answer} lang={lang} /></div>}
           {result && (
             <button
               type="button"
@@ -380,92 +382,18 @@ function VaccineCard({
         <AnimatePresence initial={false}>
           {open && result && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="hidden lg:block">
-              <VaccineDetails target={target} result={result} onOpenSources={onOpenSources} onOpenInfo={onOpenInfo} />
+              <VaccineDetails
+                target={target}
+                result={result}
+                status={statusLabel(state, lang)}
+                onOpenSources={onOpenSources}
+                onOpenInfo={onOpenInfo}
+              />
             </motion.div>
           )}
         </AnimatePresence>
       </div>
     </motion.article>
-  );
-}
-
-function VaccineDetails({ target, result, onOpenSources, onOpenInfo }: {
-  target: Target;
-  result?: VaccineResult;
-  onOpenSources: (selection: ReaderSelection) => void;
-  onOpenInfo: () => void;
-}) {
-  const lang = useStore((s) => s.lang);
-  const sources = useStore((s) => s.response?.sources);
-  const doses = useStore((s) => s.doses);
-  const today = useStore((s) => s.values.consultation_date as string);
-  const t = DICTS[lang];
-  const copy = ENGINE_COPY[lang];
-  const answer = result?.result === 'answer' ? result : undefined;
-  const unknown = result?.result === 'unknown' ? result : undefined;
-  const nextDose = answer?.recommendation.next_dose;
-  const reason = answer && formatRuleText(answer.recommendation.reason, lang, '');
-  const review = unknown?.needs_review.flatMap((id) => doses.filter((dose) => dose.id === id)) ?? [];
-  const documents = result ? referenceDocuments(citationIds(result), sources) : [];
-
-  return (
-    <>
-      {result && (
-        <div className="space-y-3 border-t border-line px-4 pb-3 pt-3 text-sm leading-relaxed">
-          {answer && (
-            <>
-              {reason && <p>{reason}</p>}
-              {nextDose && (
-                <Detail title={nextDose.earliest ? copy.earliest : t.ui.nextDose}>
-                  {nextDose.date <= today ? t.ui.dueNow : formatDate(nextDose.date)}
-                </Detail>
-              )}
-              {!!answer.doctor_needed.reasons.length && (
-                <RuleNotes items={answer.doctor_needed.reasons} lang={lang} />
-              )}
-              {(answer.pharmacy.min_age != null || answer.pharmacy.conditions_key) && (
-                <Detail title={t.ui.pharmacy.title}>
-                  {answer.pharmacy.min_age != null && <div>{fmt(t.ui.minAge, { n: answer.pharmacy.min_age })}</div>}
-                  {answer.pharmacy.conditions_key && <div>{formatRuleText({ key: answer.pharmacy.conditions_key }, lang, '')}</div>}
-                </Detail>
-              )}
-              <Detail title={t.ui.coverage.title}>
-                {formatRuleText(answer.insurance.reason, lang, fmt(copy.asOf, { date: formatDate(answer.insurance.as_of) }))}
-              </Detail>
-              {!!answer.checks.length && <Detail title={copy.checks}><RuleNotes items={answer.checks} lang={lang} /></Detail>}
-              {!!answer.warnings.length && <Detail title={copy.warnings}><RuleNotes items={answer.warnings} lang={lang} /></Detail>}
-              {!!answer.recommendation.calculation.length && (
-                <details>
-                  <summary className="cursor-pointer font-medium">{copy.calculation}</summary>
-                  <ol className="ml-4 mt-2 list-decimal space-y-1">
-                    {answer.recommendation.calculation.map((step, i) => <li key={i}>{formatRuleText(step, lang, copy.step)}</li>)}
-                  </ol>
-                </details>
-              )}
-            </>
-          )}
-          {unknown && (
-            <>
-              <p>{formatRuleText(unknown.where_to_check, lang, review.length ? copy.review : unknown.where_to_check.source ? copy.checkSource : copy.unresolved)}</p>
-              {!!review.length && (
-                <ul className="list-inside list-disc">
-                  {review.map((dose) => (
-                    <li key={dose.id}>{t.vaccines[dose.vaccine].short} · {dose.date ? formatDate(dose.date, dose.date_precision) : t.ui.dateUnknown}</li>
-                  ))}
-                </ul>
-              )}
-            </>
-          )}
-          {result.result === 'follow_up_question' && (
-            <p>{isParamId(result.question.field) ? t.params[result.question.field].q : copy.unresolved}</p>
-          )}
-        </div>
-      )}
-      <div className={cx('px-4 pb-4', !result && 'pt-3')}>
-        <VaccineInfoPreview target={target} lang={lang} onOpen={onOpenInfo} />
-      </div>
-      <DocumentLinks documents={documents} lang={lang} onOpen={onOpenSources} />
-    </>
   );
 }
 
@@ -507,19 +435,12 @@ function Detail({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function RuleNotes({ items, lang }: { items: Reason[]; lang: Lang }) {
-  const notes = [...new Set(items.map((item) =>
-    formatRuleText(item, lang, item.source ? ENGINE_COPY[lang].checkSource : ''),
-  ).filter(Boolean))];
-  return notes.length ? <ul className="space-y-1">{notes.map((note) => <li key={note}>{note}</li>)}</ul> : null;
-}
-
 function statusLabel(state: CardState, lang: Lang): string {
   if (state === 'booster_due' || state === 'catch_up_needed' || state === 'information_missing') return ENGINE_COPY[lang][state];
   return DICTS[lang].ui.rec[state];
 }
 
-function StatusPill({ state, busy, due }: { state: CardState; busy: boolean; due: boolean }) {
+function StatusPill({ state, busy, due, expanded }: { state: CardState; busy: boolean; due: boolean; expanded: boolean }) {
   const lang = useStore((s) => s.lang);
   return (
     <AnimatePresence mode="wait" initial={false}>
@@ -536,6 +457,7 @@ function StatusPill({ state, busy, due }: { state: CardState; busy: boolean; due
           (state === 'undetermined' || state === 'unclear') && 'border border-dashed border-muted text-muted',
           (state === 'not_recommended' || state === 'pending') && 'text-faint',
           busy && 'shimmer',
+          expanded && 'lg:hidden',
         )}
       >
         {state === 'up_to_date' && <Icon.check width={12} height={12} />}

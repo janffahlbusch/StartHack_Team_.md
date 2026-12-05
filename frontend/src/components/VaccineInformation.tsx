@@ -1,12 +1,16 @@
-import type { Target } from '../../../src/engine/types';
+import type { Source, Target, VaccinePlatform } from '../../../src/engine/types';
 import { motion, useReducedMotion } from 'motion/react';
-import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { referenceDocuments } from '../domain/referenceDocuments';
+import { vaccineInfoView, type VaccineInfoPayload } from '../domain/vaccineInfo';
 import { DISPLAY_CODE, GROUP_OF } from '../domain/vaccines';
-import { DICTS } from '../i18n';
-import { INFORMATION_COPY, VACCINE_INFORMATION } from '../i18n/vaccineInformation';
+import { DICTS, fmt, formatDate } from '../i18n';
+import { INFORMATION_COPY, PLATFORM_LABELS, VACCINE_INFORMATION, VACCINE_INFO_COPY } from '../i18n/vaccineInformation';
+import { useStore } from '../store';
 import type { Lang } from '../types';
 import { VaccineGlyph } from './Glyphs';
+import { DocumentLinks, type ReaderSelection } from './SourceReader';
 import { Icon, IconButton, cx } from './ui';
 
 export function VaccinePanel({ title, lang, reader = false, onClose, children }: {
@@ -72,7 +76,15 @@ export function VaccinePanel({ title, lang, reader = false, onClose, children }:
   );
 }
 
-export function VaccineInfoPreview({ target, lang, onOpen }: { target: Target; lang: Lang; onOpen: () => void }) {
+export function VaccineInfoPreview({ target, info, lang, onOpen }: {
+  target: Target;
+  info?: VaccineInfoPayload | null;
+  lang: Lang;
+  onOpen: () => void;
+}) {
+  const messages = useStore((s) => s.response?.infoMessages);
+  const details = useMemo(() => info && vaccineInfoView(info, messages, lang), [info, messages, lang]);
+  const overview = details?.disease.text;
   return (
     <button
       type="button"
@@ -82,14 +94,25 @@ export function VaccineInfoPreview({ target, lang, onOpen }: { target: Target; l
     >
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold">{INFORMATION_COPY[lang].title}</span>
-        <span className="mt-1 line-clamp-2 text-sm leading-snug text-muted">{VACCINE_INFORMATION[target][lang][0]}</span>
+        {(overview || !info) && (
+          <span lang={details?.contentLanguage ?? lang} className="mt-1 line-clamp-2 text-sm leading-snug text-muted">{overview ?? VACCINE_INFORMATION[target][lang][0]}</span>
+        )}
       </span>
       <Icon.chevron className="-rotate-90 shrink-0 text-muted" />
     </button>
   );
 }
 
-export function VaccineInfoReader({ target, lang, onClose }: { target: Target; lang: Lang; onClose: () => void }) {
+export function VaccineInfoReader({ target, info, lang, onOpenSources, onClose }: {
+  target: Target;
+  info?: VaccineInfoPayload | null;
+  lang: Lang;
+  onOpenSources: (selection: ReaderSelection) => void;
+  onClose: () => void;
+}) {
+  const messages = useStore((s) => s.response?.infoMessages);
+  const sources = useStore((s) => s.response?.sources);
+  const details = useMemo(() => info && vaccineInfoView(info, messages, lang), [info, messages, lang]);
   const information = VACCINE_INFORMATION[target];
   const [overview, protection] = information[lang];
   const copy = INFORMATION_COPY[lang];
@@ -102,32 +125,163 @@ export function VaccineInfoReader({ target, lang, onClose }: { target: Target; l
           <VaccineGlyph group={GROUP_OF[target]} size={38} />
         </span>
         <h3 className="text-3xl font-semibold leading-tight tracking-tight">{t.vaccines[DISPLAY_CODE[target]].name}</h3>
-        <p className="mt-4 text-base leading-relaxed text-muted">{overview}</p>
-        <section className="mt-7 border-t border-line pt-6">
-          <h4 className="text-lg font-semibold">{copy.protection}</h4>
-          <p className="mt-2 text-base leading-relaxed text-muted">{protection}</p>
-        </section>
-        <section className="mt-7 border-t border-line pt-6">
-          <h4 className="text-lg font-semibold">{t.ui.sources}</h4>
-          <ul className="mt-2 divide-y divide-line">
-            {information.sources.map((path) => (
-              <li key={path}>
-                <a
-                  href={`https://www.bag.admin.ch${path}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-3 rounded-lg py-3 text-sm font-medium hover:text-muted"
-                >
-                  <Icon.link className="shrink-0" />
-                  {copy.publisher} · {sourceTopic(path, target, lang)}
-                  <span className="text-xs uppercase text-muted">{path.slice(1, 3)}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
+        {details ? <EngineInformation details={details} sources={sources} lang={lang} onOpenSources={onOpenSources} /> : (
+          <>
+            <p className="mt-4 text-base leading-relaxed text-muted">{overview}</p>
+            <section className="mt-7 border-t border-line pt-6">
+              <h4 className="text-lg font-semibold">{copy.protection}</h4>
+              <p className="mt-2 text-base leading-relaxed text-muted">{protection}</p>
+            </section>
+            <section className="mt-7 border-t border-line pt-6">
+              <h4 className="text-lg font-semibold">{t.ui.sources}</h4>
+              <ul className="mt-2 divide-y divide-line">
+                {information.sources.map((path) => (
+                  <li key={path}>
+                    <a
+                      href={`https://www.bag.admin.ch${path}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center gap-3 rounded-lg py-3 text-sm font-medium hover:text-muted"
+                    >
+                      <Icon.link className="shrink-0" />
+                      {copy.publisher} · {sourceTopic(path, target, lang)}
+                      <span className="text-xs uppercase text-muted">{path.slice(1, 3)}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </>
+        )}
       </article>
     </VaccinePanel>
+  );
+}
+
+function EngineInformation({ details, sources, lang, onOpenSources }: {
+  details: ReturnType<typeof vaccineInfoView>;
+  sources?: Record<string, Source>;
+  lang: Lang;
+  onOpenSources: (selection: ReaderSelection) => void;
+}) {
+  const copy = VACCINE_INFO_COPY[lang];
+  const { disease, how, sideEffects, history, products, productsNote, productsRemark, contentLanguage } = details;
+  const platforms = [...new Set(details.platforms)].flatMap((code) => {
+    const label = PLATFORM_LABELS[code as VaccinePlatform]?.[lang];
+    return label ? [label] : [];
+  });
+  const sectionSources = (ids: string[]) => (
+    <DocumentLinks compact documents={referenceDocuments(ids, sources)} lang={lang} onOpen={onOpenSources} />
+  );
+  const swissAuthorisation = history.swissAuthorisation;
+  const historySources = swissAuthorisation ? [...history.sources, swissAuthorisation.source] : history.sources;
+  const textClass = 'mt-2 whitespace-pre-line text-base leading-relaxed text-muted';
+
+  return (
+    <div className="mt-4 space-y-6">
+      {contentLanguage !== lang && (
+        <p className="text-sm font-medium text-muted">{fmt(copy.contentLanguage, { language: contentLanguage === 'fr' ? copy.french : copy.german })}</p>
+      )}
+      {disease.text && (
+        <InfoSection title={copy.disease}>
+          <p lang={contentLanguage} className={textClass}>{disease.text}</p>
+          {sectionSources(disease.sources)}
+        </InfoSection>
+      )}
+      {!!platforms.length && (
+        <InfoSection title={copy.type}>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {platforms.map((platform) => <li key={platform} className="rounded-full border border-line px-3 py-1 text-sm">{platform}</li>)}
+          </ul>
+        </InfoSection>
+      )}
+      {how.text && (
+        <InfoSection title={copy.how}>
+          <p lang={contentLanguage} className={textClass}>{how.text}</p>
+          {sectionSources(how.sources)}
+        </InfoSection>
+      )}
+      {!!(sideEffects.common.length || sideEffects.rare.length || sideEffects.note || sideEffects.seeDoctor) && (
+        <InfoSection title={copy.sides}>
+          <div className="mt-2 space-y-3 text-sm leading-relaxed">
+            <SideEffectList title={copy.common} items={sideEffects.common} lang={contentLanguage} />
+            <SideEffectList title={copy.rare} items={sideEffects.rare} lang={contentLanguage} />
+            {sideEffects.note && <p lang={contentLanguage} className="text-muted">{sideEffects.note}</p>}
+            {sideEffects.seeDoctor && (
+              <div className="rounded-xl border border-line bg-raised p-3">
+                <h5 className="font-semibold">{copy.seeDoctor}</h5>
+                <p lang={contentLanguage} className="mt-1 text-muted">{sideEffects.seeDoctor}</p>
+              </div>
+            )}
+          </div>
+          {sectionSources(sideEffects.sources)}
+        </InfoSection>
+      )}
+      {(history.text || history.firstYear != null || swissAuthorisation) && (
+        <InfoSection title={copy.history}>
+          {history.text && <p lang={contentLanguage} className={textClass}>{history.text}</p>}
+          {(history.firstYear != null || swissAuthorisation) && (
+            <dl className="mt-3 space-y-1 text-sm">
+              {history.firstYear != null && <div><dt className="inline text-muted">{copy.firstYear} · </dt><dd className="inline">{history.firstYear}</dd></div>}
+              {swissAuthorisation && <div><dt className="inline text-muted">{copy.swissAuthorisation} · </dt><dd className="inline">{formatDate(swissAuthorisation.date)}</dd></div>}
+            </dl>
+          )}
+          {sectionSources(historySources)}
+        </InfoSection>
+      )}
+      {(products.length > 0 || productsRemark?.text) && (
+        <InfoSection title={copy.products}>
+          {productsNote && <p lang={contentLanguage} className="mt-2 text-sm leading-relaxed text-muted">{productsNote}</p>}
+          {productsRemark?.text && (
+            <>
+              <p lang={contentLanguage} className={textClass}>{productsRemark.text}</p>
+              {sectionSources(productsRemark.sources)}
+            </>
+          )}
+          <ul className="mt-2 divide-y divide-line">
+            {products.map((product, index) => {
+              const documents = 'source' in product ? referenceDocuments([product.source], sources) : [];
+              return (
+                <li key={`${product.name}-${index}`} className="flex items-center justify-between gap-3 py-2.5">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">{product.name}</p>
+                    {'holder' in product && <p className="mt-0.5 text-xs text-muted">{product.holder}</p>}
+                  </div>
+                  {!!documents.length && (
+                    <IconButton
+                      aria-haspopup="dialog"
+                      aria-label={fmt(copy.productSource, { product: product.name })}
+                      onClick={() => onOpenSources({ documents, index: 0 })}
+                    ><Icon.document /></IconButton>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </InfoSection>
+      )}
+    </div>
+  );
+}
+
+function InfoSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="border-t border-line pt-5">
+      <h4 className="text-lg font-semibold">{title}</h4>
+      {children}
+    </section>
+  );
+}
+
+function SideEffectList({ title, items, lang }: { title: string; items: string[]; lang: Lang }) {
+  if (!items.length) return null;
+  return (
+    <div>
+      <h5 className="font-semibold">{title}</h5>
+      <ul lang={lang} className="mt-1 list-disc space-y-1 pl-5 text-muted">
+        {[...new Set(items)].map((item) => <li key={item}>{item}</li>)}
+      </ul>
+    </div>
   );
 }
 
