@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { readBooklet } from '../api/bookletReader';
 import { parseDate } from '../domain/parse';
+import { readerIssueLabels } from '../domain/readerIssues';
 import { DICTS, fmt, formatDate } from '../i18n';
 import { useStore } from '../store';
 import { VACCINE_CODES, type Dose, type VaccineCode } from '../types';
@@ -9,6 +10,12 @@ import { BookletArt } from './Glyphs';
 import { Button, Icon, IconButton, cx } from './ui';
 
 type Stage = 'pick' | 'reading' | 'review';
+/** Page 1 free text as read. Shown for review only; never parsed or passed on. */
+interface PageNotes {
+  allergies: string | null;
+  remarks: string | null;
+}
+const NO_NOTES: PageNotes = { allergies: null, remarks: null };
 interface Row extends Dose {
   key: number;
   include: boolean;
@@ -41,6 +48,7 @@ export function ScanFlow() {
   const [usedSample, setUsedSample] = useState(false);
   const [birthText, setBirthText] = useState('');
   const [birthInclude, setBirthInclude] = useState(true);
+  const [notes, setNotes] = useState<PageNotes>(NO_NOTES);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const run = useRef(0);
@@ -52,6 +60,7 @@ export function ScanFlow() {
     setImage(null);
     setProgress(null);
     setBirthText('');
+    setNotes(NO_NOTES);
     setError(null);
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
     window.addEventListener('keydown', onKey);
@@ -68,6 +77,7 @@ export function ScanFlow() {
     setImage(source === 'sample' ? null : URL.createObjectURL(source[0]));
     setUsedSample(source === 'sample');
     setRows([]);
+    setNotes(NO_NOTES);
     setError(null);
     setStage('reading');
     try {
@@ -82,6 +92,7 @@ export function ScanFlow() {
       setRows(read.doses.map(toRow));
       setBirthText(read.birthDate ? formatDate(read.birthDate) : '');
       setBirthInclude(true);
+      setNotes({ allergies: read.allergiesRaw, remarks: read.remarksRaw });
       setStage('review');
     } catch (e) {
       if (id !== run.current) return;
@@ -234,6 +245,26 @@ export function ScanFlow() {
               <>
                 <div className="scroll-quiet min-h-0 flex-1 overflow-y-auto px-7 py-5">
                   <p className="mb-4 text-[13px] text-muted">{t.ui.scanReviewHint}</p>
+                  {(notes.allergies || notes.remarks) && (
+                    <section role="note" aria-label={t.ui.scanNotesTitle} className="hatch mb-4 rounded-2xl border border-fg p-3">
+                      <h3 className="text-[14px] font-semibold">{t.ui.scanNotesTitle}</h3>
+                      <p className="mt-0.5 text-[12px] text-muted">{t.ui.scanNotesHint}</p>
+                      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[14px]">
+                        {notes.allergies && (
+                          <>
+                            <dt className="text-muted">{t.ui.scanAllergies}</dt>
+                            <dd className="whitespace-pre-wrap break-words font-mono">{notes.allergies}</dd>
+                          </>
+                        )}
+                        {notes.remarks && (
+                          <>
+                            <dt className="text-muted">{t.ui.scanRemarks}</dt>
+                            <dd className="whitespace-pre-wrap break-words font-mono">{notes.remarks}</dd>
+                          </>
+                        )}
+                      </dl>
+                    </section>
+                  )}
                   {!usedSample && !knownBirthDate && (
                     <div
                       className={cx(
@@ -342,8 +373,8 @@ export function ScanFlow() {
                           {r.reader && (r.reader.preview || r.reader.issues.length > 0) && (
                             <div className="col-span-full col-start-2 space-y-1.5">
                               {r.reader.preview && <img src={r.reader.preview} alt="" className="max-h-24 max-w-full rounded-lg border border-line" />}
-                              {r.reader.issues.map((issue) => (
-                                <div key={issue} className="text-[12px] text-muted">{issue}</div>
+                              {readerIssueLabels(r.reader, t).map((issue, i) => (
+                                <div key={i} className="text-[12px] text-muted">{issue}</div>
                               ))}
                             </div>
                           )}

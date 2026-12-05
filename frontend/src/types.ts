@@ -1,5 +1,5 @@
 import type { VisitResult } from '../../src/engine';
-import type { CounterInput, Entry, Source, Target } from '../../src/engine/types';
+import type { CounterInput, Entry, ReaderIssue, Source, Target } from '../../src/engine/types';
 
 /* ------------------------------------------------------------------ */
 /* Request: frontend -> rule engine                                    */
@@ -43,6 +43,8 @@ export interface Dose {
   /** Booklet reader evidence, kept in memory only. */
   reader?: {
     issues: string[];
+    /** Same findings as stable codes, for localized display. Absent on older data. */
+    issue_codes?: ReaderIssue[];
     has_stamp: boolean;
     self_reported: boolean;
     source: Entry['source'];

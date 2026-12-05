@@ -1,3 +1,5 @@
+import type { ReaderIssueCode } from '../../../src/engine/types';
+
 /** English copy. This file defines the shape every other language must follow. */
 export const en = {
   langName: 'English',
@@ -175,6 +177,32 @@ export const en = {
     scanBirthDate: 'Date of birth (page 1)',
     scanMarkChecked: 'Mark as checked',
     scanChecked: 'Checked',
+    scanNotesTitle: 'Notes on page 1, not confirmed',
+    scanNotesHint: 'Shown exactly as read from the photo. Not checked and not used by the rules: compare with the booklet and ask the patient.',
+    scanAllergies: 'Allergies',
+    scanRemarks: 'Remarks',
+    scanReaderNote: 'Reader note, as read: “{reason}”',
+    scanIssues: {
+      date_missing: 'No date',
+      date_unreadable: 'Date unreadable or invalid',
+      date_year_only: 'Only the year is given',
+      date_before_birth: 'Date is before the birth year',
+      date_year_unreadable: 'Year unreadable or out of range',
+      date_day_missing: 'Day unreadable or missing',
+      date_out_of_range: 'Date is not plausible',
+      date_slash: 'Date written with slashes',
+      date_slash_short_year: 'Date written with slashes, read as D/M/YY',
+      date_short: 'Short date, read as D.M.YY',
+      product_missing: 'No product text',
+      product_truncated: 'Product label blurred or cut off',
+      product_unrecognized: 'Vaccine product not recognised',
+      product_fuzzy: 'Product matched approximately: please verify',
+      self_reported: 'Self-reported or copied entry',
+      stamp_signature_only: 'No official stamp, signature only',
+      stamp_missing: 'No stamp or signature',
+      handwritten_no_lot: 'Handwritten, no sticker or lot number',
+      marked_unclear: 'Marked unclear by the reader',
+    } satisfies Record<ReaderIssueCode, string>,
     include: 'Include',
     dateUnknown: 'date unknown',
     confidence: { high: 'High', medium: 'Medium', low: 'Low' },
