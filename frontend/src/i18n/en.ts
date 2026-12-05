@@ -17,33 +17,114 @@ export const en = {
   },
 
   params: {
-    'conditions.healthy_for_pharmacy': { label: "Pharmacy health criteria", q: "Does the patient meet the canton’s general health criteria for pharmacy vaccination?" },
-    'conditions.tbe_series_verified': { label: "TBE primary series", q: "Did you verify the TBE primary series against the documented product schedule?" },
-    'conditions.risk_conditions': { label: "Risk and contact history", q: "Which of these applies to the patient?" },
-    consultation_date: { label: "Consultation date", q: "On which date does the consultation take place?" },
-    canton: { label: "Canton", q: "In which canton is the pharmacy?" },
-    birth_date: { label: "Date of birth", q: "When was the patient born?" },
-    visit_reason: { label: "Reason for visit", q: "What brings the patient in today?" },
-    history_known: { label: "Vaccination record", q: "Is a vaccination record available?" },
-    entries: { label: "Vaccine dose", q: "Add a documented vaccine dose." },
-    risk_screen: { label: "Risk factors", q: "Does any of this apply to the patient?" },
-    risk_groups: { label: "Risk groups", q: "Is the patient in a risk group for one of these vaccinations?" },
-    rsv_risk: { label: "RSV risk group", q: "Is the patient in a risk group for RSV?" },
-    rsv_risk_level: { label: "RSV risk", q: "Is the RSV risk high or very high?" },
-    'conditions.pregnant': { label: "Pregnancy", q: "Is the patient pregnant?" },
-    'conditions.immunodeficient': { label: "Immunodeficiency", q: "Does the patient have an immunodeficiency?" },
-    'conditions.autoimmune': { label: "Autoimmune disease", q: "Does the patient have an autoimmune disease?" },
-    'conditions.contraindication_or_allergy_noted': { label: "Contraindication or allergy", q: "Is a contraindication or allergy to a vaccine known?" },
-    'conditions.post_exposure': { label: "Post-exposure", q: "Is a post-exposure vaccination needed, for example after an injury?" },
-    'conditions.tbe_exposure': { label: "Tick exposure (TBE)", q: "Does the patient spend time in tick habitat (forest, meadows, gardens) in a TBE risk area?" },
-    'conditions.work_or_travel': { label: "Work or travel", q: "Is the vaccination needed for work or travel?" },
-    'conditions.covid_infection_date': { label: "Last COVID-19 infection", q: "When was the last confirmed COVID-19 infection?" },
-    'conditions.indications.influenza_risk': { label: "Risk group: influenza", q: "Is the patient in a risk group for influenza?" },
-    'conditions.indications.covid_risk': { label: "Risk group: COVID-19", q: "Is the patient in a risk group for COVID-19?" },
-    'conditions.indications.pneumo_risk': { label: "Risk group: pneumococcal disease", q: "Is the patient in a risk group for pneumococcal disease?" },
-    'conditions.indications.rsv_high_risk': { label: "Risk group: RSV (high risk)", q: "Is the patient in a risk group for RSV (high risk)?" },
-    'conditions.indications.rsv_very_high_risk': { label: "Risk group: RSV (very high risk)", q: "Is the patient in a risk group for RSV (very high risk)?" },
-    'conditions.indications.men_risk': { label: "Risk group: meningococcal disease", q: "Is the patient in a risk group for meningococcal disease?" },
+    'conditions.healthy_for_pharmacy': { label: "Pharmacy health criteria", q: {
+      pharmacist: "Does the patient meet the canton’s general health criteria for pharmacy vaccination?",
+      patient: "Are you healthy enough to be vaccinated at a pharmacy?",
+    } },
+    'conditions.tbe_series_verified': { label: "TBE primary series", q: {
+      pharmacist: "Did you verify the TBE primary series against the documented product schedule?",
+      patient: "Is your TBE basic vaccination complete in your vaccination booklet?",
+    } },
+    'conditions.risk_conditions': { label: "Risk and contact history", q: {
+      pharmacist: "Which of these applies to the patient?",
+      patient: "Which of these applies to you?",
+    } },
+    consultation_date: { label: "Consultation date", q: {
+      pharmacist: "On which date does the consultation take place?",
+      patient: "What day is it today?",
+    } },
+    canton: { label: "Canton", q: {
+      pharmacist: "In which canton is the pharmacy?",
+      patient: "In which canton is your pharmacy?",
+    } },
+    birth_date: { label: "Date of birth", q: {
+      pharmacist: "When was the patient born?",
+      patient: "When is your birthday?",
+    } },
+    visit_reason: { label: "Reason for visit", q: {
+      pharmacist: "What brings the patient in today?",
+      patient: "Why are you here today?",
+    } },
+    history_known: { label: "Vaccination record", q: {
+      pharmacist: "Is a vaccination record available?",
+      patient: "Do you have your vaccination booklet?",
+    } },
+    entries: { label: "Vaccine dose", q: {
+      pharmacist: "Add a documented vaccine dose.",
+      patient: "Add one vaccination from your booklet.",
+    } },
+    risk_screen: { label: "Risk factors", q: {
+      pharmacist: "Does any of this apply to the patient?",
+      patient: "Does any of this apply to you?",
+    } },
+    risk_groups: { label: "Risk groups", q: {
+      pharmacist: "Is the patient in a risk group for one of these vaccinations?",
+      patient: "Do you have a higher risk for one of these diseases?",
+    } },
+    rsv_risk: { label: "RSV risk group", q: {
+      pharmacist: "Is the patient in a risk group for RSV?",
+      patient: "Do you have a higher risk for RSV?",
+    } },
+    rsv_risk_level: { label: "RSV risk", q: {
+      pharmacist: "Is the RSV risk high or very high?",
+      patient: "Is your risk high or very high?",
+    } },
+    'conditions.pregnant': { label: "Pregnancy", q: {
+      pharmacist: "Is the patient pregnant?",
+      patient: "Are you pregnant?",
+    } },
+    'conditions.immunodeficient': { label: "Immunodeficiency", q: {
+      pharmacist: "Does the patient have an immunodeficiency?",
+      patient: "Do you have a weak immune system?",
+    } },
+    'conditions.autoimmune': { label: "Autoimmune disease", q: {
+      pharmacist: "Does the patient have an autoimmune disease?",
+      patient: "Do you have an autoimmune disease?",
+    } },
+    'conditions.contraindication_or_allergy_noted': { label: "Contraindication or allergy", q: {
+      pharmacist: "Is a contraindication or allergy to a vaccine known?",
+      patient: "Are you allergic to a vaccine, or did a doctor tell you that you must not get one?",
+    } },
+    'conditions.post_exposure': { label: "Post-exposure", q: {
+      pharmacist: "Is a post-exposure vaccination needed, for example after an injury?",
+      patient: "Do you need a vaccination because of an injury?",
+    } },
+    'conditions.tbe_exposure': { label: "Tick exposure (TBE)", q: {
+      pharmacist: "Does the patient spend time in tick habitat (forest, meadows, gardens) in a TBE risk area?",
+      patient: "Do you spend time in forests or meadows where ticks live?",
+    } },
+    'conditions.work_or_travel': { label: "Work or travel", q: {
+      pharmacist: "Is the vaccination needed for work or travel?",
+      patient: "Do you need the vaccination for work or for a trip?",
+    } },
+    'conditions.covid_infection_date': { label: "Last COVID-19 infection", q: {
+      pharmacist: "When was the last confirmed COVID-19 infection?",
+      patient: "When did you last have COVID-19?",
+    } },
+    'conditions.indications.influenza_risk': { label: "Risk group: influenza", q: {
+      pharmacist: "Is the patient in a risk group for influenza?",
+      patient: "Do you have a higher risk for the flu?",
+    } },
+    'conditions.indications.covid_risk': { label: "Risk group: COVID-19", q: {
+      pharmacist: "Is the patient in a risk group for COVID-19?",
+      patient: "Do you have a higher risk for COVID-19?",
+    } },
+    'conditions.indications.pneumo_risk': { label: "Risk group: pneumococcal disease", q: {
+      pharmacist: "Is the patient in a risk group for pneumococcal disease?",
+      patient: "Do you have a higher risk for pneumococcal disease?",
+    } },
+    'conditions.indications.rsv_high_risk': { label: "Risk group: RSV (high risk)", q: {
+      pharmacist: "Is the patient in a risk group for RSV (high risk)?",
+      patient: "Do you have a high risk for RSV?",
+    } },
+    'conditions.indications.rsv_very_high_risk': { label: "Risk group: RSV (very high risk)", q: {
+      pharmacist: "Is the patient in a risk group for RSV (very high risk)?",
+      patient: "Do you have a very high risk for RSV?",
+    } },
+    'conditions.indications.men_risk': { label: "Risk group: meningococcal disease", q: {
+      pharmacist: "Is the patient in a risk group for meningococcal disease?",
+      patient: "Do you have a higher risk for meningococcal disease?",
+    } },
   },
 
   options: {
@@ -91,10 +172,21 @@ export const en = {
 
   ui: {
     home: 'Home',
+    audience: {
+      label: 'Who is using the app?',
+      pharmacist: 'Pharmacy',
+      patient: 'Patient',
+    },
     qr: {
       importData: 'Import Data',
-      importHint: 'Scan a consultation QR code.',
-      newPatientHint: 'Start a vaccination check.',
+      importHint: {
+        pharmacist: 'Scan a consultation QR code.',
+        patient: 'Scan the QR code from your pharmacy.',
+      },
+      newPatientHint: {
+        pharmacist: 'Start a vaccination check.',
+        patient: 'Answer a few questions about your vaccinations.',
+      },
       scannerTitle: 'Scan consultation QR code',
       scannerHint: 'Hold the QR code inside the frame. It is read automatically.',
       openingCamera: 'Starting the camera…',
@@ -110,7 +202,10 @@ export const en = {
       engineVersionChanged: 'The QR code was created with engine version {from}; current is {to}. Results were recalculated.',
       rulesVersionUnverified: 'The current rules could not be checked against version {from} of the QR code.',
     },
-    newPatient: 'New Patient',
+    newPatient: {
+      pharmacist: 'New patient',
+      patient: 'New check',
+    },
     exportPdf: 'Export PDF',
     demoPatients: 'Demo patients',
     theme: 'Switch theme',
@@ -138,7 +233,10 @@ export const en = {
     errFuture: 'The date is in the future',
 
     patient: 'Patient',
-    noPatient: 'No patient yet',
+    noPatient: {
+      pharmacist: 'No patient yet',
+      patient: 'Nothing entered yet',
+    },
     born: 'born {date}',
     dosesOnRecord: 'Doses on record: {n}',
     vaccines: 'Vaccines',
@@ -214,7 +312,10 @@ export const en = {
     scanNotVaccination: 'Not a vaccination',
     scanRestoreEntry: 'Undo',
     scanNotesTitle: 'Notes on page 1, not confirmed',
-    scanNotesHint: 'Shown exactly as read from the photo. Not checked and not used by the rules: compare with the booklet and ask the patient.',
+    scanNotesHint: {
+      pharmacist: 'Shown exactly as read from the photo. Not checked and not used by the rules: compare with the booklet and ask the patient.',
+      patient: 'Shown exactly as read from the photo. Not checked and not used by the rules: compare with your booklet and ask the pharmacy.',
+    },
     scanAllergies: 'Allergies',
     scanRemarks: 'Remarks',
     scanReaderNote: 'Reader note, as read: “{reason}”',
@@ -266,15 +367,33 @@ export const en = {
       change: 'Change answer',
       cancel: 'Cancel',
       selected: '{n} selected',
-      recordTitle: 'Add the vaccinations from the record',
-      recordBody: 'Scan the booklet, or enter the doses by hand.',
+      recordTitle: {
+        pharmacist: 'Add the vaccinations from the record',
+        patient: 'Add the vaccinations from your booklet',
+      },
+      recordBody: {
+        pharmacist: 'Scan the booklet, or enter the doses by hand.',
+        patient: 'Scan your vaccination booklet, or type in the doses by hand.',
+      },
       recordManual: 'Enter by hand',
-      recordSkip: 'Continue without',
-      doseTitle: 'Which vaccination is in the record?',
+      recordSkip: {
+        pharmacist: 'Continue without',
+        patient: 'Continue without the booklet',
+      },
+      doseTitle: {
+        pharmacist: 'Which vaccination is in the record?',
+        patient: 'Which vaccination is in your booklet?',
+      },
       doseDate: 'When was it given?',
       doseDateHint: 'Exact date, month or only the year',
-      doseProduct: 'Product, as written in the booklet (optional)',
-      doseProductPlaceholder: 'Name or abbreviation from the booklet',
+      doseProduct: {
+        pharmacist: 'Product, as written in the booklet (optional)',
+        patient: 'Product, as written in your booklet (optional)',
+      },
+      doseProductPlaceholder: {
+        pharmacist: 'Name or abbreviation from the booklet',
+        patient: 'Name or abbreviation from your booklet',
+      },
       addDose: 'Add dose',
       dosesAdded: 'Doses added: {n}',
       doneTitle: 'All questions answered',

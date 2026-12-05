@@ -7,7 +7,7 @@ import { referenceDocuments } from '../domain/referenceDocuments';
 import { isParamId } from '../domain/params';
 import { yearsBetween } from '../domain/parse';
 import { CANTON_BY_CODE, DISPLAY_CODE, GROUP_OF, isDue } from '../domain/vaccines';
-import { DICTS, fmt, formatDate } from '../i18n';
+import { DICTS, fmt, forAudience, formatDate } from '../i18n';
 import { VACCINE_DETAIL_COPY } from '../i18n/vaccineDetails';
 import { basicsMissing, screenValue, useStore } from '../store';
 import type { Lang } from '../types';
@@ -274,6 +274,7 @@ function Count({ value }: { value: number | null }) {
 
 function Patient() {
   const lang = useStore((s) => s.lang);
+  const audience = useStore((s) => s.audience);
   const values = useStore((s) => s.values);
   const answered = useStore((s) => s.answered);
   const requestFocus = useStore((s) => s.requestFocus);
@@ -311,7 +312,7 @@ function Patient() {
   return (
     <div className="px-7 pt-6">
       <div className="text-[13px] text-muted">
-        {age === null ? t.ui.noPatient : `${age} ${t.ui.years}`}
+        {age === null ? forAudience(t.ui.noPatient, audience) : `${age} ${t.ui.years}`}
         {dob && ` · ${fmt(t.ui.born, { date: formatDate(dob) })}`}
       </div>
       <div className="mt-2.5 flex flex-wrap gap-1.5">
