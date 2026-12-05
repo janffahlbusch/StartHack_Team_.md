@@ -33,6 +33,7 @@ Everyone first: do the setup below, read [FORMATS.md](FORMATS.md) and the three 
 4. Copy `.env.example` to `.env.local` and set the Supabase URL and public read-only key for the published rulebook. Optionally set the consultation date (default `2026-12-05`).
 5. `npm run dev` and open the printed link.
 6. `npm test` runs the engine and frontend tests.
+7. Local test without Supabase: `npm run rules:evidence` builds the local rulebook; in `npm run dev` the app and the dev pages fall back to it (dev only, production keeps requiring Supabase). Verdicts with citation chips: `npm run dev:pages` → `/playground.html`; all sources at `/evidence.html`.
 
 ## Layout
 
@@ -40,15 +41,15 @@ Everyone first: do the setup below, read [FORMATS.md](FORMATS.md) and the three 
 |---|---|---|
 | `rules/cantonal.json` | generated | Cantonal table as JSON. Rebuild with `py -I scripts/xlsx_to_json.py`, never edit by hand |
 | `rules/sources.json` | generated | Exact quotes from the official PDFs. Add quotes in `scripts/build_sources.py`, then `py -I scripts/build_sources.py` |
-| `public/evidence/` | generated | Citation images: exact quote positions and WebP renders (snippet + cited page). Rebuild with `npm run rules:evidence`, never edit by hand |
-| `src/evidence/` | Jan | Citation UI: chip → zoomed snippet popover → full-page reader with the quote highlighted. Test page: `npm run dev` → `/evidence.html` |
+| `public/evidence/` | generated | Citation images: exact quote positions and WebP renders (snippet + cited page). Rebuild with `npm run rules:evidence`, never edit by hand. Renders come only from the official BAG/pharmaSuisse documents (public); booklet images never enter this folder |
+| `src/evidence/` | Jan | Citation UI: chip → zoomed snippet popover → full-page reader with the quote highlighted. Test page: `npm run dev:pages` → `/evidence.html` |
 | `rules/vaccines/` | Jan | One JSON file per vaccine line: every age limit, interval and dose count with its source id |
 | `rules/vaccine_info/` | Jan | Vaccine info per target: what it protects against, how it works, side effects, history. Message keys with DE + FR texts, each block with source ids |
 | `rules/vaccine_products.json`, `rules/vaccine_info_sources.json` | generated | Products per target from the Swissmedic list (by ATC code, alphabetical, no rating) and exact Infovac quotes. `python3 -I scripts/build_vaccine_info.py --fetch` (downloads into the git-ignored `sources_extra/`), never edit by hand |
 | `rules/canton_conditions.json` | Jan | Hand-written reading of each canton's general conditions (exclusions, "healthy only") |
 | `build/rulebook.json` | generated, not committed | Everything above in one versioned file. `npm run rules:build`; `npm run rules:sql` writes the SQL to paste into the Supabase SQL editor, where the app loads it from |
 | `src/engine/` | Jan | Rules engine: `CounterInput` → verdicts. Pure TypeScript, no AI, no network. See [docs/ENGINE.md](docs/ENGINE.md) |
-| `supabase/migrations/` | Jan | Table `rulebooks` (rule data only, public read). The vaccine info and its DE/FR texts are part of the same rulebook document, so no extra table |
+| `supabase/migrations/` | Jan | Table `rulebooks` (rule data only, public read). The vaccine info and its DE/FR texts are part of the same rulebook document, so no extra table. Table `question_reasons` holds the "Why this question?" text: one row per question field (`birth_date`, `conditions.tbe_exposure`, …) and language, public read; edit the rows to change the copy without a deploy |
 | `src/reader/` | Maxi | Booklet photo → unconfirmed entries |
 | `src/` (UI), `src/i18n/` | Nils | Counter screen, confirmation screen, DE/FR texts (`use-intl`) |
 | `tests/` | Maxi | Expected outputs for B1–B5, counter cases, DE = FR parity |

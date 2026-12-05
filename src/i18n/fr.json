@@ -13,5 +13,8 @@
     "booster_due": "Rappel dû",
     "catch_up_needed": "Rattrapage nécessaire",
     "information_missing": "Informations manquantes"
+  },
+  "ins": {
+    "under_16": "Prise en charge OKP des vaccinations en pharmacie seulement dès 16 ans."
   }
 }

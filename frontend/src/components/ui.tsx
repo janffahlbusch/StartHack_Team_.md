@@ -112,6 +112,12 @@ export const Icon = {
       <path d="M4 6l4 4 4-4" />
     </svg>
   ),
+  warning: (p: SVGProps<SVGSVGElement>) => (
+    <svg {...base(p)}>
+      <circle cx="8" cy="8" r="6" />
+      <path d="M8 4.75v3.5m0 2.75h.01" />
+    </svg>
+  ),
   pencil: (p: SVGProps<SVGSVGElement>) => (
     <svg {...base(p)}>
       <path d="M10.5 3l2.5 2.5L5.5 13H3v-2.5L10.5 3z" />

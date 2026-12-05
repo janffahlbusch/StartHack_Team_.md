@@ -26,7 +26,8 @@ describe("rulebook built from rules/", () => {
   });
 
   it("has a version that only depends on the content", () => {
-    expect(RULEBOOK.version).toMatch(/^2026-12-02\+[0-9a-f]{10}$/);
+    expect(RULEBOOK.version).toMatch(/^\d{4}-\d{2}-\d{2}\+[0-9a-f]{10}$/);
+    expect(RULEBOOK.version.startsWith(`${RULEBOOK.frozen}+`)).toBe(true);
   });
 });
 

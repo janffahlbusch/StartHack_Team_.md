@@ -382,7 +382,7 @@ export function RecordCard() {
   const stage = useStore((s) => s.recordStage);
   const doseCount = useStore((s) => s.doses.length);
   const setRecordStage = useStore((s) => s.setRecordStage);
-  const setScanOpen = useStore((s) => s.setScanOpen);
+  const setScanDialog = useStore((s) => s.setScanDialog);
   const t = DICTS[lang];
 
   return (
@@ -407,7 +407,7 @@ export function RecordCard() {
             <button
               type="button"
               autoFocus
-              onClick={() => setScanOpen(true)}
+              onClick={() => setScanDialog({ kind: 'new' })}
               className="flex h-16 items-center gap-4 rounded-2xl bg-fg px-5 text-left text-[17px] font-semibold text-bg transition-opacity hover:opacity-90"
             >
               <Icon.scan width={20} height={20} />

@@ -113,6 +113,8 @@ QUOTES = [
     ("IMPFPLAN_T4_TETANUS_COUNT", "D01", "Tab. 4 Fn. 4", 21, "Falls eine unterschiedliche Anzahl", "berücksichtigt."),
     ("IMPFPLAN_T4_INFANTS", "D01", "Tab. 4 Fn. *", 21, "als dTpa (-IPV) bei regelmässigem Kontakt", "eingehalten werden."),
     ("IMPFPLAN_T4_NO_MISSED", "D01", "Tab. 4 Fn. **", 21, "Die Nachholimpfung von in der Vergangenheit", "nicht erforderlich."),
+    # Basic-immunisation dose count depends on the age at first dose (Table 4 rows: <1 y → 5, 1–6 y → 4, >6 y → 3).
+    ("IMPFPLAN_T4_AGE_DOSES", "D01", "Tab. 4 Fn. 2", 21, "Die Basisimpfung gegen Poliomyelitis bedarf", "je nach Alter bei der Impfung."),
     ("IMPFPLAN_3.1G_PERT_INFANTS", "D01", "3.1g", 26, "Impfung von regelmässigen Kontaktpersonen", "haben [20]."),
     ("IMPFPLAN_3.1G_PERT_10Y", "D01", "3.1g", 26, "Diese Personen sollen so bald als möglich", "durchgemacht haben."),
     ("KLV_4.1_DT_16_24", "D02", "4.1", 4, "Alter 16", "(nach letzter Dosis)"),

@@ -199,16 +199,17 @@ export interface SameVisit {
   sources: string[];
 }
 
-/** One rectangle on the cited page in PDF points, measured from the bottom left. */
-export type PdfRect = [left: number, bottom: number, right: number, top: number];
-
 export type Rect = [number, number, number, number];
 
-/** PDF position, filled by scripts/build_evidence.py. `*_rel` values are 0-1 of the page
- * dimensions, so a highlight overlay stays aligned at any render scale. */
+/** One rectangle on the cited page in PDF points, measured from the bottom left (native PDF space). */
+export type PdfRect = [left: number, bottom: number, right: number, top: number];
+
+/** PDF position, filled by scripts/build_evidence.py. Three coordinate flavors of the same
+ * quote lines: `rects` (native PDF space, for pdf.js overlays), `*_pt` (PDF points, top-left),
+ * and `*_rel` (0-1 of the page, so image highlights stay aligned at any render scale). */
 export interface PdfLocator {
   pdf_page: number;
-  rects?: PdfRect[]; // legacy bottom-left PDF coordinates
+  rects?: PdfRect[]; // quote lines, bottom-left origin (frontend PdfPreview)
   page_size_pt?: [number, number];
   bbox_pt?: Rect; // union of rects_pt, PDF points, top-left origin
   rects_pt?: Rect[]; // one rect per text line of the quote
@@ -230,6 +231,7 @@ export interface WebLocator {
   url: string;
   retrieved: string; // ISO date
 }
+
 
 export interface Source {
   id: string;

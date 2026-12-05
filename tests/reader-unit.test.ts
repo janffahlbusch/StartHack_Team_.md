@@ -1,0 +1,648 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import type { VaccineKey } from "../src/engine/types";
+import { readBooklet } from "../src/reader";
+import { parseOcrBoxesToPage } from "../src/reader/backends/layout-parser";
+import { isSafeStage2DateCandidate, isSafeStage2ProductCandidate } from "../src/reader/backends/paddle";
+import { classifyVaccine } from "../src/reader/catalog";
+import { parseSwissDate } from "../src/reader/dates";
+import { normalizeExtractions } from "../src/reader/normalize";
+import { analyzeStampInkPixels, computeInkFramedBox, cropRowPreviewDataUrl } from "../src/reader/preprocess";
+import type { GoldenBooklet } from "./booklet-eval";
+
+const VALID_VACCINES = new Set<VaccineKey>([
+  "influenza",
+  "covid_19",
+  "tbe",
+  "herpes_zoster",
+  "herpes_zoster_live",
+  "tetanus",
+  "dt",
+  "dt_ipv",
+  "dtpa",
+  "dtpa_ipv",
+  "pneumo_pcv13",
+  "pneumo_pcv15",
+  "pneumo_pcv20",
+  "pneumo_pcv21",
+  "pneumo_ppv23",
+  "men_acwy",
+  "men_b",
+  "rsv",
+  "other",
+  "unknown",
+]);
+
+describe("Golden booklet ground-truth files (B1-B5)", () => {
+  const ids = ["B1", "B2", "B3", "B4", "B5"];
+
+  for (const id of ids) {
+    it(`${id}.json adheres to FORMATS.md v0.3 and excludes personal names/addresses`, () => {
+      const filePath = path.join(process.cwd(), "tests", "booklets", `${id}.json`);
+      const data = JSON.parse(fs.readFileSync(filePath, "utf8")) as GoldenBooklet;
+
+      expect(data.booklet).toBe(id);
+      expect(Object.keys(data.page1).sort()).toEqual(["allergies_raw", "birth_date", "remarks_raw"]);
+      expect(data.page1.birth_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+
+      const rawJson = JSON.stringify(data);
+      expect(rawJson).not.toMatch(/\b(Laura|Pierre-Alain|Margrit|Daniel|Léa|Hardstrasse|Scheibenstrasse|Furkastrasse|Montelly|Wehntaler|Seefeldstrasse)\b/i);
+
+      const entryIds = new Set<string>();
+      for (const entry of data.entries) {
+        expect(entry.confirmed_by_pharmacist).toBe(true);
+        expect(VALID_VACCINES.has(entry.vaccine)).toBe(true);
+        expect(entryIds.has(entry.entry_id)).toBe(false);
+        entryIds.add(entry.entry_id);
+
+        if (entry.date_precision === "day") expect(entry.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        if (entry.date_precision === "month") expect(entry.date).toMatch(/^\d{4}-\d{2}$/);
+        if (entry.date_precision === "year") expect(entry.date).toMatch(/^\d{4}$/);
+      }
+
+      for (const reviewId of data.needs_review) {
+        expect(entryIds.has(reviewId)).toBe(true);
+      }
+    });
+  }
+});
+
+describe("classifyVaccine (product text only, never heading)", () => {
+  it("classifies Swiss brand names and abbreviations accurately", () => {
+    expect(classifyVaccine("FSME-Immun 0,5 ml").vaccine).toBe("tbe");
+    expect(classifyVaccine("FSME Immun").vaccine).toBe("tbe");
+    expect(classifyVaccine("Encepur N FSME").vaccine).toBe("tbe");
+    expect(classifyVaccine("Boostrix dTpa").vaccine).toBe("dtpa");
+    expect(classifyVaccine("Boostrix Polio dTpa-IPV").vaccine).toBe("dtpa_ipv");
+    expect(classifyVaccine("Infanrix hexa DTPa-IPV-Hib-HBV").vaccine).toBe("dtpa_ipv");
+    expect(classifyVaccine("DiTePer + Polio").vaccine).toBe("dtpa_ipv");
+    expect(classifyVaccine("BiTePer + Potio").vaccine).toBe("dtpa_ipv");
+    expect(classifyVaccine("BTPa-ePV").vaccine).toBe("dtpa_ipv");
+    expect(classifyVaccine("dTPa-dPV").vaccine).toBe("dtpa_ipv");
+    expect(classifyVaccine("DiTe Polio").vaccine).toBe("dt_ipv");
+    expect(classifyVaccine("Revaxis dT-IPV").vaccine).toBe("dt_ipv");
+    expect(classifyVaccine("Td-pur Diphtérie-Tétanos").vaccine).toBe("dt");
+    expect(classifyVaccine("Td").vaccine).toBe("dt");
+    expect(classifyVaccine("rappel Tétanos (recopié)").vaccine).toBe("tetanus");
+    expect(classifyVaccine("Tetanus lt. Pat").vaccine).toBe("tetanus");
+    expect(classifyVaccine("Spikevax LP.8.1 lot 3008471").vaccine).toBe("covid_19");
+    expect(classifyVaccine("Comirnaty LP.8.1 COVID").vaccine).toBe("covid_19");
+    expect(classifyVaccine("Comimaty Ch. FE2083").vaccine).toBe("covid_19");
+    expect(classifyVaccine("comirmaty Ch. FF0680").vaccine).toBe("covid_19");
+    expect(classifyVaccine("biTePen + Potio").vaccine).toBe("dtpa_ipv");
+    expect(classifyVaccine("Efluelda Grippe Hochdosis").vaccine).toBe("influenza");
+    expect(classifyVaccine("Vaxigrip Tetra Grippe 2024/25").vaccine).toBe("influenza");
+    expect(classifyVaccine("Shingrix Zona (Herpès zoster)").vaccine).toBe("herpes_zoster");
+    expect(classifyVaccine("Zostavax").vaccine).toBe("herpes_zoster_live");
+    expect(classifyVaccine("Pneumovax 23 Pneumokokken PPV23").vaccine).toBe("pneumo_ppv23");
+    expect(classifyVaccine("Menveo Méningocoques ACWY").vaccine).toBe("men_acwy");
+    expect(classifyVaccine("Bexsero Méningocoques B").vaccine).toBe("men_b");
+    expect(classifyVaccine("Twinrix 720/20 Hepatitis A+B").vaccine).toBe("other");
+  });
+
+  it("cautiously fuzzy-matches OCR typos on long brands and explicit DTP-polio labels", () => {
+    const b4r2 = classifyVaccine("D Je Per Polo");
+    expect(b4r2.vaccine).toBe("dtpa_ipv");
+    expect(b4r2.matched).toBe(true);
+    expect(b4r2.fuzzy).toBe(true);
+    expect(b4r2.unclearReason).toBeNull();
+
+    const b4r3 = classifyVaccine("Dite Per Polo");
+    expect(b4r3.vaccine).toBe("dtpa_ipv");
+    expect(b4r3.fuzzy).toBe(true);
+
+    const b4r4 = classifyVaccine("D e Pollo");
+    expect(b4r4.vaccine).toBe("dt_ipv");
+    expect(b4r4.fuzzy).toBe(true);
+
+    const shingrix = classifyVaccine("Shingrx");
+    expect(shingrix.vaccine).toBe("herpes_zoster");
+    expect(shingrix.fuzzy).toBe(true);
+
+    const spikevax = classifyVaccine("Spikvax");
+    expect(spikevax.vaccine).toBe("covid_19");
+    expect(spikevax.fuzzy).toBe(true);
+  });
+
+  it("flags blurred/truncated or unknown products without guessing and enforces fuzzy exclusions", () => {
+    const truncated = classifyVaccine("Dukor.. 2x");
+    expect(truncated.vaccine).toBe("unknown");
+    expect(truncated.matched).toBe(false);
+    expect(truncated.unclearReason).toBeTruthy();
+
+    expect(classifyVaccine("Dukor 2x").vaccine).toBe("unknown");
+    expect(classifyVaccine("Boostrx Polo").vaccine).toBe("unknown");
+    expect(classifyVaccine("Prevenar").vaccine).toBe("unknown");
+    expect(classifyVaccine("T").vaccine).toBe("unknown");
+    expect(classifyVaccine("nee").vaccine).toBe("unknown");
+    expect(classifyVaccine(null).vaccine).toBe("unknown");
+
+    const dt = classifyVaccine("dT");
+    expect(dt.vaccine).toBe("dt");
+    expect(dt.fuzzy).toBeFalsy();
+
+    const dtpa = classifyVaccine("dTpa");
+    expect(dtpa.vaccine).toBe("dtpa");
+    expect(dtpa.fuzzy).toBeFalsy();
+
+    const boostrixPolio = classifyVaccine("Boostrix Polio");
+    expect(boostrixPolio.vaccine).toBe("dtpa_ipv");
+    expect(boostrixPolio.fuzzy).toBeFalsy();
+
+    const boostrix = classifyVaccine("Boostrix");
+    expect(boostrix.vaccine).toBe("dtpa");
+    expect(boostrix.fuzzy).toBeFalsy();
+  });
+});
+
+describe("parseSwissDate (never guesses missing parts)", () => {
+  it("parses exact, short, slash, month-only, and year-only Swiss dates", () => {
+    const d1 = parseSwissDate("3.4.15");
+    expect(d1.date).toBe("2015-04-03");
+    expect(d1.date_precision).toBe("day");
+    expect(d1.confidenceCap).toBe("medium");
+    expect(d1.issues).toContain("short date format, read as D.M.YY");
+
+    const d2 = parseSwissDate("19/1/16");
+    expect(d2.date).toBe("2016-01-19");
+    expect(d2.date_precision).toBe("day");
+    expect(d2.confidenceCap).toBe("medium");
+
+    const d3 = parseSwissDate("1977");
+    expect(d3.date).toBe("1977");
+    expect(d3.date_precision).toBe("year");
+    expect(d3.confidenceCap).toBe("medium");
+
+    const d4 = parseSwissDate("?.06.2013");
+    expect(d4.date).toBe("2013-06");
+    expect(d4.date_precision).toBe("month");
+    expect(d4.confidenceCap).toBe("low");
+
+    const d5 = parseSwissDate("15.10.2026");
+    expect(d5.date).toBe("2026-10-15");
+    expect(d5.date_precision).toBe("day");
+    expect(d5.confidenceCap).toBe("high");
+    expect(d5.issues).toEqual([]);
+  });
+
+  it("returns null date for unreadable or invalid dates", () => {
+    const bad = parseSwissDate("31.02.2020");
+    expect(bad.date).toBeNull();
+    expect(bad.date_precision).toBeNull();
+    expect(bad.confidenceCap).toBe("low");
+
+    const future = parseSwissDate("20.12.2026");
+    expect(future.date).toBeNull();
+
+    // Never guess dropped digits separated by internal gaps
+    expect(parseSwissDate("04.03. 0 2").date).toBeNull();
+    expect(parseSwissDate("30.1 .07").date).toBeNull();
+  });
+});
+
+describe("parseOcrBoxesToPage (line-level & date safety)", () => {
+  it("filters multi-word headers, does not truncate 2010.25 to year 2010, and isolates col-3 stamps", () => {
+    const page = parseOcrBoxesToPage(
+      [
+        { text: "Datum", x0: 60, y0: 250, x1: 120, y1: 270 },
+        { text: "Impfstoff / Handelsname / Ch.-B.", x0: 220, y0: 245, x1: 440, y1: 270 },
+        { text: "Stempel und Unterschrift", x0: 520, y0: 245, x1: 690, y1: 268 },
+        { text: "2010.25", x0: 75, y0: 475, x1: 175, y1: 505 },
+        { text: "Comirnaty LP.8.1", x0: 235, y0: 468, x1: 420, y1: 498 },
+        { text: "Apotheke am Viktoriaplatz", x0: 530, y0: 455, x1: 785, y1: 495 },
+      ],
+      1000,
+      1400,
+      "right",
+    );
+
+    expect(page.rows).toHaveLength(1);
+    expect(page.rows[0].date_raw).toBe("2010.25");
+    expect(page.rows[0].product_raw).toBe("Comirnaty LP.8.1");
+    expect(page.rows[0].has_stamp).toBe(true);
+    expect(page.rows[0].row_box).toEqual({ x0: 75, y0: 455, x1: 785, y1: 505 });
+    expect(page.rows[0].date_box).toEqual({ x0: 75, y0: 475, x1: 175, y1: 505 });
+  });
+
+  it("synthesizes a fallback col-1 date_box when detector misses the date cell and extracts page1 birth_date_box", () => {
+    const tablePage = parseOcrBoxesToPage(
+      [
+        { text: "Datum", x0: 60, y0: 250, x1: 120, y1: 270 },
+        { text: "Impfstoff", x0: 220, y0: 250, x1: 350, y1: 270 },
+        { text: "Boostrix", x0: 235, y0: 470, x1: 360, y1: 500 },
+      ],
+      1000,
+      1400,
+      "right",
+    );
+    expect(tablePage.rows).toHaveLength(1);
+    expect(tablePage.rows[0].date_raw).toBeNull();
+    expect(tablePage.rows[0].date_box).toEqual({ x0: 40, y0: 470, x1: 205, y1: 500 });
+
+    const page1 = parseOcrBoxesToPage(
+      [
+        { text: "Persönliche Angaben", x0: 160, y0: 200, x1: 400, y1: 230 },
+        { text: "Geburtsdatum", x0: 165, y0: 485, x1: 280, y1: 510 },
+        { text: "23.011981", x0: 380, y0: 485, x1: 506, y1: 520 },
+      ],
+      1000,
+      1400,
+      "left",
+    );
+    expect(page1.is_page1).toBe(true);
+    expect(page1.page1?.birth_date_box).toEqual({ x0: 380, y0: 485, x1: 506, y1: 520 });
+  });
+
+  it("extracts Italian (TI) booklet Page 1 fields, table headers, stamps, lotto, richiamo, and self-reported entries", () => {
+    const page1It = parseOcrBoxesToPage(
+      [
+        { text: "Certificato di vaccinazione", x0: 150, y0: 90, x1: 520, y1: 120 },
+        { text: "Dati personali", x0: 150, y0: 200, x1: 360, y1: 230 },
+        { text: "Data di nascita", x0: 150, y0: 485, x1: 290, y1: 510 },
+        { text: "14.03.1992", x0: 380, y0: 485, x1: 510, y1: 515 },
+        { text: "Allergie", x0: 150, y0: 660, x1: 260, y1: 685 },
+        { text: "Penicillina", x0: 170, y0: 710, x1: 310, y1: 735 },
+        { text: "Osservazioni", x0: 150, y0: 840, x1: 310, y1: 865 },
+        { text: "Test TI", x0: 170, y0: 890, x1: 260, y1: 915 },
+        { text: "per via orale", x0: 270, y0: 890, x1: 420, y1: 915 },
+      ],
+      1000,
+      1400,
+      "left",
+    );
+
+    expect(page1It.is_page1).toBe(true);
+    expect(page1It.page1?.birth_date_raw).toBe("14.03.1992");
+    expect(page1It.page1?.allergies_raw).toBe("Penicillina");
+    expect(page1It.page1?.remarks_raw).toBe("Test TI per via orale");
+
+    const tableIt = parseOcrBoxesToPage(
+      [
+        { text: "Data", x0: 55, y0: 250, x1: 110, y1: 270 },
+        { text: "Vaccino / Nome commerciale / Lotto", x0: 215, y0: 245, x1: 480, y1: 270 },
+        { text: "Timbro e firma", x0: 530, y0: 245, x1: 710, y1: 268 },
+        { text: "12.05.2024", x0: 65, y0: 470, x1: 170, y1: 498 },
+        { text: "Boostrix", x0: 230, y0: 465, x1: 340, y1: 492 },
+        { text: "Lotto: A21B001", x0: 230, y0: 496, x1: 370, y1: 518 },
+        { text: "Richiamo", x0: 70, y0: 500, x1: 155, y1: 520 },
+        { text: "Farmacia Centrale Lugano", x0: 545, y0: 465, x1: 780, y1: 505 },
+        { text: "1998", x0: 70, y0: 590, x1: 125, y1: 615 },
+        { text: "Tetanus secondo il paziente", x0: 230, y0: 588, x1: 470, y1: 616 },
+      ],
+      1000,
+      1400,
+      "right",
+    );
+
+    expect(tableIt.is_page1).toBe(false);
+    expect(tableIt.rows).toHaveLength(2);
+    expect(tableIt.rows[0].has_stamp).toBe(true);
+    expect(tableIt.rows[0].stamp_box).toBeTruthy();
+    expect(tableIt.rows[0].lot).toBe("A21B001");
+
+    const normalized = normalizeExtractions([
+      {
+        page: {
+          fileName: "B9_TI_p1-2.jpg",
+          pageNumber: 1,
+          side: "left",
+          width: 1000,
+          height: 1400,
+          jpegBuffer: new Uint8Array(),
+          base64: "",
+        },
+        raw: page1It,
+      },
+      {
+        page: {
+          fileName: "B9_TI_p1-2.jpg",
+          pageNumber: 2,
+          side: "right",
+          width: 1000,
+          height: 1400,
+          jpegBuffer: new Uint8Array(),
+          base64: "",
+        },
+        raw: tableIt,
+      },
+    ]);
+
+    expect(normalized.page1).toEqual({
+      birth_date: "1992-03-14",
+      allergies_raw: "Penicillina",
+      remarks_raw: "Test TI per via orale",
+    });
+    expect(normalized.entries[0].vaccine).toBe("dtpa");
+    expect(normalized.entries[0].dose_label).toBe("Richiamo");
+    expect(normalized.entries[0].lot).toBe("A21B001");
+    expect(normalized.entries[0].has_stamp).toBe(true);
+    expect(normalized.entries[1].self_reported).toBe(true);
+    expect(normalized.entries[1].confidence).toBe("low");
+  });
+});
+
+describe("analyzeStampInkPixels (stamp-column ink fallback)", () => {
+  const W = 120;
+  const H = 80;
+
+  function makeWarmPaperBuffer(): Uint8Array {
+    const buf = new Uint8Array(W * H * 3);
+    for (let i = 0; i < W * H; i++) {
+      buf[i * 3] = 240;
+      buf[i * 3 + 1] = 234;
+      buf[i * 3 + 2] = 216;
+    }
+    return buf;
+  }
+
+  it("rejects blank warm paper, dark lighting shadows, and compact neutral pen signatures", () => {
+    const box = { x0: 0, y0: 0, x1: W, y1: H };
+
+    // Blank warm paper
+    const blank = makeWarmPaperBuffer();
+    expect(analyzeStampInkPixels(blank, W, H, 3, box).hasStampInk).toBe(false);
+
+    // Horizontal dark shadow gradient across paper (grey luminance drop, zero chroma shift)
+    const shadow = makeWarmPaperBuffer();
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const drop = Math.round((x / W) * 90);
+        const idx = (y * W + x) * 3;
+        shadow[idx] -= drop;
+        shadow[idx + 1] -= drop;
+        shadow[idx + 2] -= drop;
+      }
+    }
+    expect(analyzeStampInkPixels(shadow, W, H, 3, box).hasStampInk).toBe(false);
+
+    // Compact neutral-dark pen signature in center
+    const sig = makeWarmPaperBuffer();
+    for (let y = 32; y < 48; y++) {
+      for (let x = 42; x < 78; x++) {
+        if ((x + y) % 5 === 0) {
+          const idx = (y * W + x) * 3;
+          sig[idx] = 50;
+          sig[idx + 1] = 50;
+          sig[idx + 2] = 52;
+        }
+      }
+    }
+    expect(analyzeStampInkPixels(sig, W, H, 3, box).hasStampInk).toBe(false);
+  });
+
+  it("detects wide colored rubber stamps across the stamp box", () => {
+    const box = { x0: 0, y0: 0, x1: W, y1: H };
+    const stamp = makeWarmPaperBuffer();
+
+    // Rectangular 3px stamp border + three dashed colored ink text bands (~20% coverage, keeps 75th pct paper clean)
+    for (let y = 8; y < 72; y++) {
+      for (let x = 8; x < 112; x++) {
+        const isBorder = x < 11 || x >= 109 || y < 11 || y >= 69;
+        const isTextBand =
+          ((y >= 20 && y < 26) || (y >= 36 && y < 42) || (y >= 52 && y < 58)) &&
+          x >= 18 &&
+          x < 102 &&
+          x % 6 >= 2;
+        if (isBorder || isTextBand) {
+          const idx = (y * W + x) * 3;
+          stamp[idx] = 105;
+          stamp[idx + 1] = 85;
+          stamp[idx + 2] = 165;
+        }
+      }
+    }
+
+    const res = analyzeStampInkPixels(stamp, W, H, 3, box);
+    expect(res.hasStampInk).toBe(true);
+    expect(res.chromaRatio).toBeGreaterThanOrEqual(0.08);
+    expect(res.spanX).toBeGreaterThanOrEqual(0.5);
+    expect(res.spanY).toBeGreaterThanOrEqual(0.45);
+  });
+
+  it("tightens ink bounding boxes around foreground glyphs without leaving the search box", () => {
+    const W = 180;
+    const H = 90;
+    const img = new Uint8Array(W * H * 3);
+    for (let i = 0; i < img.length; i += 3) {
+      img[i] = 246;
+      img[i + 1] = 240;
+      img[i + 2] = 225;
+    }
+
+    const searchBox = { x: 20, y: 15, width: 140, height: 60 };
+    for (let y = 33; y < 55; y++) {
+      for (let x = 40; x < 140; x++) {
+        if ((x - 40) % 10 < 4) {
+          const idx = (y * W + x) * 3;
+          img[idx] = 45;
+          img[idx + 1] = 45;
+          img[idx + 2] = 55;
+        }
+      }
+    }
+
+    const framed = computeInkFramedBox(img, W, H, 3, searchBox);
+    expect(framed.height).toBeLessThan(42);
+    expect(framed.y).toBeLessThanOrEqual(33);
+    expect(framed.y + framed.height).toBeGreaterThanOrEqual(55);
+    expect(framed.x).toBeGreaterThanOrEqual(searchBox.x);
+    expect(framed.x + framed.width).toBeLessThanOrEqual(searchBox.x + searchBox.width);
+
+    // Clamps strictly to searchBox even when dark pixels touch all edges
+    const edgeBox = { x: 10, y: 10, width: 100, height: 40 };
+    for (let y = 10; y < 50; y++) {
+      for (let x = 10; x < 110; x++) {
+        const idx = (y * W + x) * 3;
+        img[idx] = 35;
+        img[idx + 1] = 35;
+        img[idx + 2] = 35;
+      }
+    }
+    const clamped = computeInkFramedBox(img, W, H, 3, edgeBox);
+    expect(clamped.x).toBeGreaterThanOrEqual(edgeBox.x);
+    expect(clamped.y).toBeGreaterThanOrEqual(edgeBox.y);
+    expect(clamped.x + clamped.width).toBeLessThanOrEqual(edgeBox.x + edgeBox.width);
+    expect(clamped.y + clamped.height).toBeLessThanOrEqual(edgeBox.y + edgeBox.height);
+
+    // Blank patch returns searchBox unchanged
+    const blank = new Uint8Array(W * H * 3).fill(244);
+    expect(computeInkFramedBox(blank, W, H, 3, searchBox)).toEqual(searchBox);
+  });
+});
+
+describe("Stage 2 candidate safety guards & row crop previews", () => {
+  it("never overrides ? placeholders, 4-digit year prefixes with 2-digit truncation, conflicting years, or .. products", () => {
+    // Preserve ? day uncertainty at month precision even if Stage 2 prints a digit
+    const qRes = isSafeStage2DateCandidate("?.0g 2o13", "7.06.2013", 0.96);
+    expect(qRes.accepted).toBe(true);
+    expect(qRes.dateRaw).toBe("?.06.2013");
+
+    // Reject 2-digit truncation over 4-digit year prefix
+    expect(isSafeStage2DateCandidate("03.11.202", "03.11.20", 0.96).accepted).toBe(false);
+    expect(isSafeStage2DateCandidate("03.11.202", "03.11.2025", 0.98)).toEqual({
+      accepted: true,
+      dateRaw: "03.11.2025",
+    });
+
+    // Reject conflicting 2-digit year and low confidence
+    expect(isSafeStage2DateCandidate("86.81", "8.6.87", 0.90).accepted).toBe(false);
+    expect(isSafeStage2DateCandidate("20.8.a2", "20.8.92", 0.83).accepted).toBe(false);
+
+    // Reject overriding truncated product labels
+    expect(isSafeStage2ProductCandidate("Dukor.. 2x", "Dukoral 2x", 0.95)).toBe(false);
+    expect(isSafeStage2ProductCandidate("nee", "Encepur", 0.99)).toBe(true);
+    // Fuzzy Stage-1 matches are only replaced by exact non-fuzzy Stage-2 matches
+    expect(isSafeStage2ProductCandidate("D Je Per Polo", "Dite Per Polo", 0.95)).toBe(false);
+    expect(isSafeStage2ProductCandidate("D Je Per Polo", "DiTe Per Polio", 0.95)).toBe(true);
+  });
+
+  it("crops in-memory JPEG data URL row previews around row_box", async () => {
+    const sharpMod = await import("sharp");
+    const sharp = sharpMod.default;
+    const sampleJpeg = await sharp({
+      create: { width: 200, height: 120, channels: 3, background: { r: 245, g: 240, b: 220 } },
+    })
+      .jpeg()
+      .toBuffer();
+
+    const dataUrl = await cropRowPreviewDataUrl(
+      {
+        fileName: "B1_Meier_p3-4.jpg",
+        pageNumber: 4,
+        side: "right",
+        width: 200,
+        height: 120,
+        jpegBuffer: new Uint8Array(sampleJpeg),
+        base64: sampleJpeg.toString("base64"),
+      },
+      { x0: 20, y0: 30, x1: 160, y1: 70 },
+    );
+
+    expect(dataUrl.startsWith("data:image/jpeg;base64,")).toBe(true);
+  });
+});
+
+describe("normalizeExtractions & privacy guardrails", () => {
+  it("always sets confirmed_by_pharmacist=false, flags self-reported/no-stamp, and uses product over heading", () => {
+    const { page1, entries } = normalizeExtractions([
+      {
+        page: {
+          fileName: "B3_Zbinden_p1-2.jpg",
+          pageNumber: 1,
+          side: "left",
+          width: 900,
+          height: 1200,
+          jpegBuffer: new Uint8Array(),
+          base64: "",
+        },
+        raw: {
+          is_page1: true,
+          page1: { birth_date_raw: "11.06.1948", allergies_raw: "Penicillin?", remarks_raw: null },
+          page_heading_raw: null,
+          rows: [],
+        },
+      },
+      {
+        page: {
+          fileName: "B2_Rochat_p3-4.jpg",
+          pageNumber: 3,
+          side: "left",
+          width: 900,
+          height: 1200,
+          jpegBuffer: new Uint8Array(),
+          base64: "",
+        },
+        raw: {
+          is_page1: false,
+          page_heading_raw: "Grippe saisonnière (influenza)",
+          rows: [
+            {
+              row: 3,
+              date_raw: "03.11.2025",
+              product_raw: "Spikevax LP.8.1 lot 3008471",
+              has_stamp: true,
+            },
+          ],
+        },
+      },
+      {
+        page: {
+          fileName: "B3_Zbinden_p1-2.jpg",
+          pageNumber: 2,
+          side: "right",
+          width: 900,
+          height: 1200,
+          jpegBuffer: new Uint8Array(),
+          base64: "",
+        },
+        raw: {
+          is_page1: false,
+          page_heading_raw: "Diphtherie · Tetanus",
+          rows: [
+            {
+              row: 1,
+              date_raw: "1968",
+              product_raw: "Tetanus lt. Pat",
+              has_stamp: false,
+              has_signature: false,
+            },
+          ],
+        },
+      },
+    ]);
+
+    expect(page1).toEqual({ birth_date: "1948-06-11", allergies_raw: "Penicillin?", remarks_raw: null });
+    expect(entries).toHaveLength(2);
+    expect(entries[0].vaccine).toBe("covid_19"); // Spikevax overrides Flu heading!
+    expect(entries[0].lot).toBe("3008471");
+    expect(entries[0].confirmed_by_pharmacist).toBe(false);
+
+    expect(entries[1].vaccine).toBe("tetanus");
+    expect(entries[1].date).toBe("1968");
+    expect(entries[1].date_precision).toBe("year");
+    expect(entries[1].self_reported).toBe(true);
+    expect(entries[1].has_stamp).toBe(false);
+    expect(entries[1].confidence).toBe("low");
+    expect(entries[1].confirmed_by_pharmacist).toBe(false);
+  });
+
+  it("caps confidence at medium and adds a verification issue when a product matches fuzzily", () => {
+    const { entries } = normalizeExtractions([
+      {
+        page: {
+          fileName: "B4_Widmer_p1-2.jpg",
+          pageNumber: 2,
+          side: "right",
+          width: 900,
+          height: 1200,
+          jpegBuffer: new Uint8Array(),
+          base64: "",
+        },
+        raw: {
+          is_page1: false,
+          page_heading_raw: null,
+          rows: [
+            {
+              row: 2,
+              date_raw: "15.05.1981",
+              product_raw: "D Je Per Polo",
+              has_stamp: true,
+              has_signature: true,
+            },
+          ],
+        },
+      },
+    ]);
+
+    expect(entries).toHaveLength(1);
+    expect(entries[0].vaccine).toBe("dtpa_ipv");
+    expect(entries[0].confidence).toBe("medium");
+    expect(entries[0].issues).toContain("fuzzy-matched product from OCR — please verify");
+    expect(entries[0].confirmed_by_pharmacist).toBe(false);
+  });
+
+  it("returns empty result on empty image list", async () => {
+    expect(await readBooklet([])).toEqual({ page1: null, entries: [] });
+  });
+});

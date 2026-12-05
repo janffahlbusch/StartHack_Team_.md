@@ -1,5 +1,5 @@
 import type { Rulebook, VisitResult } from '../../src/engine';
-import type { CounterInput, Source, Target } from '../../src/engine/types';
+import type { CounterInput, Entry, Source, Target } from '../../src/engine/types';
 
 /* ------------------------------------------------------------------ */
 /* Request: frontend -> rule engine                                    */
@@ -13,7 +13,10 @@ export const VACCINE_CODES = [
   'covid19',
   'tbe',
   'herpes_zoster',
+  'herpes_zoster_live',
+  'tetanus',
   'dt',
+  'dt_ipv',
   'dtpa',
   'dtpa_ipv',
   'pneumococcal', // product not identified
@@ -26,6 +29,7 @@ export const VACCINE_CODES = [
   'meningococcal_acwy',
   'meningococcal_b',
   'rsv',
+  'other',
 ] as const;
 export type VaccineCode = (typeof VACCINE_CODES)[number];
 
@@ -36,6 +40,16 @@ export interface Dose {
   date: string | null;
   date_precision: 'day' | 'month' | 'year' | 'unknown';
   confidence: 'high' | 'medium' | 'low';
+  /** Booklet reader evidence, kept in memory only. */
+  reader?: {
+    issues: string[];
+    has_stamp: boolean;
+    self_reported: boolean;
+    source: Entry['source'];
+    preview?: string; // zoomed crop of the booklet line (data URL)
+    correctedDate?: boolean;
+    correctedProduct?: boolean;
+  };
 }
 
 /** Indication flags the backend takes in `conditions.indications`. */
