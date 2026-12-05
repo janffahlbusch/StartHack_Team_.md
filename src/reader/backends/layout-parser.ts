@@ -8,6 +8,15 @@ export interface OcrBox {
   y0: number;
   x1: number;
   y1: number;
+  confidence?: number;
+}
+
+export interface OrphanLowConfBand {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  boxes: OcrBox[];
 }
 
 function unionBoxes(boxes: ReadonlyArray<Pick<OcrBox, "x0" | "y0" | "x1" | "y1">>): PixelBox | null {
@@ -1173,5 +1182,269 @@ export function parseOcrBoxesToPage(
     is_page1: false,
     page_heading_raw: pageHeadingRaw,
     rows,
+  };
+}
+
+function medianNumber(values: number[]): number | null {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)];
+}
+
+/**
+ * Finds horizontal row bands formed by low-confidence Stage-1 detections (below minimumConfidence)
+ * that sit cleanly between already-parsed rows inside the table area. Prevents creased or faded
+ * rows from vanishing silently without a recovery pass or pharmacist review flag.
+ */
+export function findOrphanLowConfRowBands(
+  lowConfBoxes: ReadonlyArray<OcrBox>,
+  existingRows: ReadonlyArray<RawRow>,
+  width: number,
+  height: number,
+  tableCrop?: PixelBox | null,
+): OrphanLowConfBand[] {
+  if (lowConfBoxes.length === 0 || existingRows.length < 2 || width <= 0 || height <= 0) {
+    return [];
+  }
+
+  const rowRanges: Array<{ y0: number; y1: number }> = [];
+  for (const row of existingRows) {
+    const box =
+      row.row_box ??
+      unionBoxes([row.date_box, row.product_box].filter((b): b is PixelBox => Boolean(b)));
+    if (box) {
+      rowRanges.push({ y0: box.y0, y1: box.y1 });
+    }
+  }
+  if (rowRanges.length < 2) {
+    return [];
+  }
+
+  const tableTopY = Math.min(...rowRanges.map((r) => r.y0));
+  const tableBottomY = Math.max(...rowRanges.map((r) => r.y1));
+
+  const orphans = lowConfBoxes.filter((b) => {
+    const trimmed = b.text.trim();
+    if (!trimmed || PUNCT_ONLY_RE.test(trimmed)) return false;
+    if (isHeaderText(trimmed)) return false;
+    const ny0 = b.y0 / height;
+    const nx0 = b.x0 / width;
+    const nx1 = b.x1 / width;
+    if (isFooterBox({ text: trimmed, ny0, nx0, nx1 })) return false;
+
+    const cx = (b.x0 + b.x1) / 2;
+    const cy = (b.y0 + b.y1) / 2;
+    if (tableCrop && (cx < tableCrop.x0 || cx > tableCrop.x1 || cy < tableCrop.y0 || cy > tableCrop.y1)) {
+      return false;
+    }
+    if (cy <= tableTopY || cy >= tableBottomY) {
+      return false;
+    }
+    if (rowRanges.some((r) => cy >= r.y0 - 4 && cy <= r.y1 + 4)) {
+      return false;
+    }
+    return true;
+  });
+
+  if (orphans.length === 0) {
+    return [];
+  }
+
+  const sorted = [...orphans].sort((a, b) => (a.y0 + a.y1) / 2 - (b.y0 + b.y1) / 2 || a.x0 - b.x0);
+  const yTol = Math.max(14, height * 0.018);
+  const rawBands: OcrBox[][] = [];
+  for (const box of sorted) {
+    const cy = (box.y0 + box.y1) / 2;
+    const last = rawBands[rawBands.length - 1];
+    if (last) {
+      const lastCy = last.reduce((s, x) => s + (x.y0 + x.y1) / 2, 0) / last.length;
+      if (Math.abs(cy - lastCy) <= yTol) {
+        last.push(box);
+        continue;
+      }
+    }
+    rawBands.push([box]);
+  }
+
+  const bands: OrphanLowConfBand[] = [];
+  for (const group of rawBands) {
+    const box = unionBoxes(group);
+    if (!box) continue;
+    // Require real text content in the date/product half of the page (>= 4 alnum chars)
+    // so stamp-column smudges (even paired with a 1-char speck) never trigger a false-positive row.
+    const leftHalfAlnum = group
+      .filter((b) => b.x0 / width < 0.55)
+      .reduce((sum, b) => sum + b.text.replace(/[^a-z0-9]/gi, "").length, 0);
+    if (leftHalfAlnum < 4) continue;
+
+    const alnumCount = group.reduce((sum, b) => sum + b.text.replace(/[^a-z0-9]/gi, "").length, 0);
+    const spanW = box.x1 - box.x0;
+    const looksLikeRow =
+      alnumCount >= 5 &&
+      ((group.length >= 2 && spanW >= width * 0.12) ||
+        (group.length === 1 && spanW >= width * 0.08 && box.x0 / width < 0.55));
+    if (!looksLikeRow) continue;
+
+    // Reject if the combined band substantially overlaps an existing row vertically.
+    const bandH = Math.max(1, box.y1 - box.y0);
+    const overlapsExisting = rowRanges.some((r) => {
+      const overlap = Math.min(box.y1, r.y1) - Math.max(box.y0, r.y0);
+      return overlap > bandH * 0.4;
+    });
+    if (overlapsExisting) continue;
+
+    bands.push({ ...box, boxes: group });
+  }
+
+  return bands;
+}
+
+/**
+ * Builds a RawRow for a detected low-confidence orphan band, incorporating any boxes recovered
+ * from a zoomed Stage-1 band re-run (or emitting a flagged unreadable-row safety-net placeholder).
+ */
+export function buildRecoveredBandRow(
+  band: OrphanLowConfBand,
+  recoveredBoxes: ReadonlyArray<OcrBox>,
+  existingRows: ReadonlyArray<RawRow>,
+  width: number,
+  height: number,
+  isOfficialCard: boolean,
+): RawRow {
+  const dateX0 = medianNumber(existingRows.map((r) => r.date_box?.x0).filter((v): v is number => v != null));
+  const dateX1 = medianNumber(existingRows.map((r) => r.date_box?.x1).filter((v): v is number => v != null));
+  const prodX0 = medianNumber(existingRows.map((r) => r.product_box?.x0).filter((v): v is number => v != null));
+  const prodX1 = medianNumber(existingRows.map((r) => r.product_box?.x1).filter((v): v is number => v != null));
+  const stampX0 = medianNumber(existingRows.map((r) => r.stamp_box?.x0).filter((v): v is number => v != null));
+  const stampX1 = medianNumber(existingRows.map((r) => r.stamp_box?.x1).filter((v): v is number => v != null));
+
+  const bandYTol = Math.max(10, Math.round(height * 0.008));
+  const inBand = recoveredBoxes.filter((b) => {
+    const trimmed = b.text.trim();
+    if (!trimmed || PUNCT_ONLY_RE.test(trimmed)) return false;
+    const cy = (b.y0 + b.y1) / 2;
+    return cy >= band.y0 - bandYTol && cy <= band.y1 + bandYTol;
+  });
+
+  const w = Math.max(1, width);
+  const h = Math.max(1, height);
+  const toNorm = (b: OcrBox): NormBox => ({
+    ...b,
+    text: b.text.replace(/\s+/g, " ").trim(),
+    nx0: b.x0 / w,
+    ny0: b.y0 / h,
+    nx1: b.x1 / w,
+    ny1: b.y1 / h,
+    ncx: (b.x0 + b.x1) / (2 * w),
+    ncy: (b.y0 + b.y1) / (2 * h),
+  });
+
+  const prodBoxes: NormBox[] = [];
+  const dateBoxes: NormBox[] = [];
+  const stampBoxes: NormBox[] = [];
+
+  for (const rawBox of inBand) {
+    const nb = toNorm(rawBox);
+    const cx = (rawBox.x0 + rawBox.x1) / 2;
+    if (stampX0 != null && (cx >= stampX0 - width * 0.02 || rawBox.x0 >= stampX0 - width * 0.015)) {
+      stampBoxes.push(nb);
+      continue;
+    }
+    if (dateX0 != null && dateX1 != null && prodX0 != null && prodX1 != null) {
+      // Skip Official Card X-tick grid between date and stamp columns
+      if (isOfficialCard && stampX0 != null && dateX1 < stampX0 && rawBox.x0 >= dateX1 + width * 0.015 && cx < stampX0 - width * 0.02) {
+        continue;
+      }
+      const dateCenter = (dateX0 + dateX1) / 2;
+      const prodCenter = (prodX0 + prodX1) / 2;
+      if (Math.abs(cx - dateCenter) <= Math.abs(cx - prodCenter)) {
+        dateBoxes.push(nb);
+      } else {
+        prodBoxes.push(nb);
+      }
+    } else if (DATE_TOKEN_RE.test(nb.text)) {
+      dateBoxes.push(nb);
+    } else {
+      prodBoxes.push(nb);
+    }
+  }
+
+  const { productRaw: candidateProductRaw, lot } = cleanProductLines(prodBoxes);
+  const rawDateJoined = dateBoxes.length > 0 ? joinLines(dateBoxes) : null;
+  const candidateDateRaw = rawDateJoined
+    ? (isOfficialCard ? cleanOfficialDateText(rawDateJoined) : extractCleanDateText(dateBoxes))
+    : null;
+
+  // Never trust a low-confidence zoomed-band Stage-1 read unverified: require >= 0.75 confidence
+  // to accept text directly; otherwise leave null while preserving the tight cell box so Stage 2
+  // must verify it through strict thresholds (or keep the row flagged low-confidence).
+  const RECOVERED_DIRECT_MIN_CONF = 0.75;
+  const prodConfOk =
+    prodBoxes.length > 0 &&
+    prodBoxes.every((b) => (b.confidence ?? 1) >= RECOVERED_DIRECT_MIN_CONF);
+  const prodCls = classifyVaccine(candidateProductRaw);
+  const productRaw =
+    prodConfOk && prodCls.vaccine !== "unknown" && !prodCls.fuzzy ? candidateProductRaw : null;
+
+  const dateConfOk =
+    dateBoxes.length > 0 &&
+    dateBoxes.every((b) => (b.confidence ?? 1) >= RECOVERED_DIRECT_MIN_CONF);
+  const dateRaw = dateConfOk ? candidateDateRaw : null;
+
+  const stampText = joinLines(stampBoxes);
+  const totalStampWords = stampBoxes.reduce((sum, b) => sum + b.text.split(/\s+/).filter(Boolean).length, 0);
+  const hasStamp =
+    stampBoxes.length >= (isOfficialCard ? 2 : 3) ||
+    totalStampWords >= 3 ||
+    (stampText.length > 0 && STAMP_KEYWORDS_RE.test(stampText));
+  const hasSignature = !hasStamp && stampText.length > 0;
+
+  const fallbackDateBox: PixelBox | null =
+    dateX0 != null && dateX1 != null && dateX1 > dateX0 + 4
+      ? { x0: Math.round(dateX0), y0: band.y0, x1: Math.round(dateX1), y1: band.y1 }
+      : null;
+  const fallbackProdBox: PixelBox | null =
+    prodX0 != null && prodX1 != null && prodX1 > prodX0 + 4
+      ? { x0: Math.round(prodX0), y0: band.y0, x1: Math.round(prodX1), y1: band.y1 }
+      : null;
+
+  const dateBox = unionBoxes(dateBoxes) ?? fallbackDateBox;
+  const productBox = unionBoxes(prodBoxes) ?? fallbackProdBox;
+  const productLineBoxes = prodBoxes
+    .filter((b) => !/^\d{8,14}$/.test(b.text) && !/^exp[:.\s]/i.test(b.text) && !/^lot(?:to)?[:.\s]/i.test(b.text))
+    .map((b) => ({ x0: Math.round(b.x0), y0: Math.round(b.y0), x1: Math.round(b.x1), y1: Math.round(b.y1) }));
+  if (productLineBoxes.length === 0 && productBox) {
+    productLineBoxes.push(productBox);
+  }
+
+  const stampBox: PixelBox | null =
+    stampX0 != null && stampX1 != null && stampX1 > stampX0 + 8
+      ? {
+          x0: Math.round(stampX0),
+          y0: Math.max(0, band.y0 - Math.round(height * 0.008)),
+          x1: Math.round(stampX1),
+          y1: Math.min(height, band.y1 + Math.round(height * 0.008)),
+        }
+      : null;
+
+  const rowBox = unionBoxes(
+    [band, ...inBand, dateBox, productBox, stampBox].filter((b): b is PixelBox => Boolean(b)),
+  );
+
+  const recoveredAnyText = Boolean(productRaw || dateRaw);
+  return {
+    row: existingRows.length + 1,
+    date_raw: dateRaw,
+    product_raw: productRaw,
+    lot,
+    has_stamp: hasStamp,
+    has_signature: hasSignature,
+    is_unclear: !recoveredAnyText,
+    unclear_reason: !recoveredAnyText ? "row present but unreadable" : null,
+    date_box: dateBox,
+    product_box: productBox,
+    product_line_boxes: productLineBoxes,
+    row_box: rowBox,
+    stamp_box: stampBox,
   };
 }

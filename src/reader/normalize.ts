@@ -231,7 +231,7 @@ export function normalizeExtractions(
     }
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
-      if (!cleanText(row.date_raw) && !cleanText(row.product_raw)) {
+      if (!cleanText(row.date_raw) && !cleanText(row.product_raw) && !row.is_unclear) {
         continue;
       }
       entries.push(normalizeRow(item.page, item.raw.page_heading_raw, row, i, birthYear));
