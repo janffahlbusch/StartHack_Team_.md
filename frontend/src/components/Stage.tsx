@@ -319,13 +319,7 @@ function Edge({
 
   return (
     <div className={cx('relative grid min-h-[52px] w-full grid-cols-[1fr_auto_1fr]', open && overlay && 'z-20')}>
-      <div className="flex items-center justify-end gap-1 pr-4">
-        {info.affects.slice(0, 4).map((g) => (
-          <span key={g} title={t.groups[g]} className={cx('transition-opacity', open ? 'opacity-90' : 'opacity-35')}>
-            <VaccineGlyph group={g} size={20} />
-          </span>
-        ))}
-      </div>
+      <div aria-hidden />
 
       <div className="flex flex-col items-center">
         <Line dashed={dashed} className="min-h-3 flex-1" />
