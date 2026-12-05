@@ -38,7 +38,7 @@ export default function App() {
       const { lang, showImportedResults } = useStore.getState();
       openConsultationQr(text, lang, new AbortController().signal)
         .then((opened) => {
-          if (opened) showImportedResults(opened.request, opened.response, opened.warnings);
+          if (opened) showImportedResults(opened.request, opened.response, opened.warnings, opened.history);
           setLink('idle');
         })
         .catch((error: unknown) => {

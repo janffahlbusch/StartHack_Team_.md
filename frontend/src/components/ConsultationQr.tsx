@@ -8,12 +8,13 @@ import { Icon, cx } from './ui';
 /** `large` fills the transfer sheet; the default size sits in the questionnaire's done card. */
 export function ConsultationQr({ large = false }: { large?: boolean }) {
   const request = useStore((s) => s.response && s.engine === 'idle' ? s.request : null);
+  const response = useStore((s) => s.engine === 'idle' ? s.response : null);
   const lang = useStore((s) => s.lang);
-  const [image, setImage] = useState<{ request: ConsultationRequest; url: string | null }>();
+  const [image, setImage] = useState<{ request: ConsultationRequest; url: string | null; reason?: 'unfinished' | 'failed' }>();
   const t = DICTS[lang].ui.qr;
 
   useEffect(() => {
-    if (!request) return;
+    if (!request || !response) return;
     const completedRequest = request;
     const controller = new AbortController();
     const { signal } = controller;
@@ -24,9 +25,11 @@ export function ConsultationQr({ large = false }: { large?: boolean }) {
         const blob = await createConsultationQr(completedRequest, signal);
         if (signal.aborted) return;
         if (blob) url = URL.createObjectURL(blob);
-        setImage({ request: completedRequest, url });
-      } catch {
-        if (!signal.aborted) setImage({ request: completedRequest, url: null });
+        setImage({ request: completedRequest, url, reason: url ? undefined : 'failed' });
+      } catch (error) {
+        const unfinished = error instanceof Error && error.message === 'run_not_finished';
+        if (!unfinished) console.warn('Consultation QR could not be created', error);
+        if (!signal.aborted) setImage({ request: completedRequest, url: null, reason: unfinished ? 'unfinished' : 'failed' });
       }
     }
 
@@ -35,7 +38,7 @@ export function ConsultationQr({ large = false }: { large?: boolean }) {
       controller.abort();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [request]);
+  }, [request, response]);
 
   if (!request) return null;
   const current = image?.request === request ? image : undefined;
@@ -48,7 +51,9 @@ export function ConsultationQr({ large = false }: { large?: boolean }) {
           <span className={cx('grid place-items-center rounded-xl border border-dashed border-line bg-bg text-muted', large ? 'aspect-square w-full max-w-80' : 'h-28 w-28')}>
             <Icon.qr width={35} height={35} />
           </span>
-          <p role="status" className="text-[13px] text-muted">{current ? t.exportUnavailable : t.exportLoading}</p>
+          <p role="status" className="text-[13px] text-muted">
+            {!current ? t.exportLoading : current.reason === 'unfinished' ? t.exportUnfinished : t.exportUnavailable}
+          </p>
         </>
       )}
     </div>

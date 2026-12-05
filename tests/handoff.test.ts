@@ -66,6 +66,36 @@ describe("handoff QR", () => {
     await expect(createHandoff(input, HISTORY, evaluateVisit(input, RULEBOOK))).rejects.toThrow("run_not_finished");
   });
 
+  it("builds and round-trips a handoff when a follow-up question was answered unknown", async () => {
+    const input = finished({ birth_date: "1959-08-02" });
+    input.conditions.risk_conditions = null;
+    const visit = evaluateVisit(input, RULEBOOK);
+    expect(visit.results.some((r) => r.result === "follow_up_question" && r.question.field === "conditions.risk_conditions")).toBe(true);
+
+    // Without recording the "unknown" answer in history, the question is still open.
+    await expect(createHandoff(input, HISTORY, visit)).rejects.toThrow("run_not_finished");
+
+    // Once the user explicitly answered "unknown" (value: null), the handoff succeeds and round-trips.
+    const history: HistoryStep[] = [...HISTORY, { param: "conditions.risk_conditions", value: null, asked: "engine" }];
+    const done = await evaluateVisitWithHandoff(input, RULEBOOK, { history, baseUrl: "https://example.test/" });
+    expect(done.handoff?.qr_svg).toMatch(/^<svg/);
+
+    const imported = await importHandoff(done.handoff!.qr_text, { rules_version: RULEBOOK.version });
+    if (!imported.ok) throw new Error(imported.error);
+    expect(imported.input.conditions.risk_conditions).toBeNull();
+    expect(imported.history).toEqual(history);
+    expect(diffOutputs(imported.previous.output.results, evaluateVisit(imported.input, RULEBOOK).results)).toEqual([]);
+  });
+
+  it("still refuses to build a handoff if another follow-up question remains unanswered", async () => {
+    const input = finished({ birth_date: "1959-08-02" });
+    input.conditions.risk_conditions = null;
+    input.conditions.tbe_exposure = null;
+    const visit = evaluateVisit(input, RULEBOOK);
+    const history: HistoryStep[] = [...HISTORY, { param: "conditions.risk_conditions", value: null, asked: "engine" }];
+    await expect(createHandoff(input, history, visit)).rejects.toThrow("run_not_finished");
+  });
+
   it("round-trips input, history and output, and the next run gets the same result", async () => {
     const input = finished();
     const visit = evaluateVisit(input, RULEBOOK);

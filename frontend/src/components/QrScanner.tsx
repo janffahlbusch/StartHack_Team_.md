@@ -111,7 +111,7 @@ export function QrScanner({ onClose }: { onClose: () => void }) {
       const opened = await openConsultationQr(text, lang, signal);
       if (!opened) return;
       navigator.vibrate?.(40);
-      showImportedResults(opened.request, opened.response, opened.warnings);
+      showImportedResults(opened.request, opened.response, opened.warnings, opened.history);
     } catch {
       if (!signal.aborted) {
         rejected.current = text;

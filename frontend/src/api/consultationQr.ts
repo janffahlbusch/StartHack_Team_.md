@@ -4,7 +4,7 @@ import { displayValue, useStore } from '../store';
 import type { ConsultationRequest, EngineResponse, Lang } from '../types';
 import { currentRulebook, evaluate } from './engine';
 
-export type ImportedConsultation = ConsultationRequest & { warnings: HandoffWarning[] };
+export type ImportedConsultation = ConsultationRequest & { history: HistoryStep[]; warnings: HandoffWarning[] };
 
 /**
  * Resolve the text of a scanned QR to a validated consultation. Throws when it is not a handoff QR
@@ -14,7 +14,7 @@ export async function importConsultationQr(text: string, signal: AbortSignal): P
   const imported = await importHandoff(text, await currentRulebook());
   if (signal.aborted) return null;
   if (!imported.ok) throw new Error(`Handoff rejected: ${imported.error}`);
-  return { input: imported.input, warnings: imported.warnings };
+  return { input: imported.input, history: imported.history, warnings: imported.warnings };
 }
 
 /**
@@ -25,14 +25,14 @@ export async function openConsultationQr(
   text: string,
   lang: Lang,
   signal: AbortSignal,
-): Promise<{ request: ConsultationRequest; response: EngineResponse; warnings: HandoffWarning[] } | null> {
+): Promise<{ request: ConsultationRequest; response: EngineResponse; history: HistoryStep[]; warnings: HandoffWarning[] } | null> {
   const imported = await importConsultationQr(text, signal);
   if (!imported) return null;
   const request = { input: { ...imported.input, language: lang === 'it' ? 'en' as const : lang } };
   const response = await evaluate(request);
   if (signal.aborted) return null;
   if (response.validation_errors?.length) throw new Error('Invalid consultation');
-  return { request, response, warnings: imported.warnings };
+  return { request, response, history: imported.history, warnings: imported.warnings };
 }
 
 /**
@@ -68,7 +68,8 @@ export async function createConsultationQr(request: ConsultationRequest, signal:
 
 /** The answered questions in the order they appear in the conversation. Doses travel in `input.entries`. */
 function questionHistory(): HistoryStep[] {
-  const { stream, values, answered } = useStore.getState();
+  const { screen, importedHistory, stream, values, answered } = useStore.getState();
+  if (screen === 'results') return importedHistory;
   return stream.flatMap((item) =>
     item.type === 'entry' && !item.refId && answered[item.param]
       ? [{ param: item.param, value: displayValue(item.param, values) ?? null, asked: item.asked ?? null }]
