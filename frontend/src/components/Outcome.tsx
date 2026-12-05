@@ -14,6 +14,7 @@ import type { Lang } from '../types';
 import { VaccineGlyph } from './Glyphs';
 import { DocumentLinks, type ReaderSelection } from './SourceReader';
 import { Icon, cx } from './ui';
+import { VaccineInfoPreview, VaccineInfoReader, VaccinePanel } from './VaccineInformation';
 
 type CardState = 'booster_due' | 'catch_up_needed' | 'up_to_date' | 'information_missing' | 'not_recommended' | 'undetermined' | 'unclear' | 'pending';
 
@@ -46,11 +47,13 @@ export function Outcome({ onOpenSources, dismissDisabled }: {
   const answered = useStore((s) => s.answered);
   const highlight = useStore((s) => s.highlight);
   const [expanded, setExpanded] = useState<Target[]>([]);
+  const [mobileTarget, setMobileTarget] = useState<Target>();
+  const [infoTarget, setInfoTarget] = useState<Target>();
   const resultsPanel = useRef<HTMLElement>(null);
   const t = DICTS[lang];
 
   useEffect(() => {
-    if (dismissDisabled || !expanded.length) return;
+    if (dismissDisabled || mobileTarget || infoTarget || !expanded.length) return;
     const dismiss = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       if (event.target instanceof HTMLElement && resultsPanel.current?.contains(event.target)) {
@@ -60,7 +63,7 @@ export function Outcome({ onOpenSources, dismissDisabled }: {
     };
     window.addEventListener('keydown', dismiss);
     return () => window.removeEventListener('keydown', dismiss);
-  }, [dismissDisabled, expanded.length]);
+  }, [dismissDisabled, expanded.length, infoTarget, mobileTarget]);
 
   const byTarget = new Map(response?.results.map((result) => [result.vaccine, result]));
   const cards = TARGETS.map((target, index) => {
@@ -70,6 +73,7 @@ export function Outcome({ onOpenSources, dismissDisabled }: {
     return { target, group: GROUP_OF[target], result, state: cardState(result, questionOpen), index };
   }).sort((a, b) => RANK[a.state] - RANK[b.state] || a.index - b.index);
 
+  const mobileCard = cards.find((card) => card.target === mobileTarget);
   const due = response?.results.filter(isDue).length ?? 0;
   const order = cards.map((c) => c.target).join();
   const assessed = cards.filter((c) => c.result?.result === 'answer').length;
@@ -136,6 +140,8 @@ export function Outcome({ onOpenSources, dismissDisabled }: {
               <VaccineCard
                 target={c.target}
                 onOpenSources={onOpenSources}
+                onOpenMobile={() => setMobileTarget(c.target)}
+                onOpenInfo={() => setInfoTarget(c.target)}
                 open={expanded.includes(c.target)}
                 onToggle={() => setExpanded((current) =>
                   current.includes(c.target) ? current.filter((target) => target !== c.target) : [...current, c.target],
@@ -150,6 +156,41 @@ export function Outcome({ onOpenSources, dismissDisabled }: {
           ))}
         </div>
       </div>
+      <AnimatePresence>
+        {response && mobileCard && (
+          <VaccinePanel
+            key={mobileCard.target}
+            title={t.vaccines[DISPLAY_CODE[mobileCard.target]].name}
+            lang={lang}
+            onClose={() => setMobileTarget(undefined)}
+          >
+            <div className="mx-auto max-w-xl pb-6">
+              <div className="flex items-center gap-3 px-4 py-4">
+                <span className="flex size-11 items-center justify-center rounded-xl bg-raised">
+                  <VaccineGlyph group={mobileCard.group} size={32} />
+                </span>
+                <StatusPill
+                  state={mobileCard.state}
+                  due={!!mobileCard.result && isDue(mobileCard.result)}
+                  busy={engine === 'loading' && (mobileCard.state === 'pending' || mobileCard.state === 'undetermined')}
+                />
+              </div>
+              {mobileCard.result?.result === 'answer' && <VaccineDecisions answer={mobileCard.result} lang={lang} />}
+              <VaccineDetails
+                target={mobileCard.target}
+                result={mobileCard.result}
+                onOpenSources={onOpenSources}
+                onOpenInfo={() => setInfoTarget(mobileCard.target)}
+              />
+            </div>
+          </VaccinePanel>
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {response && infoTarget && (
+          <VaccineInfoReader key={infoTarget} target={infoTarget} lang={lang} onClose={() => setInfoTarget(undefined)} />
+        )}
+      </AnimatePresence>
     </aside>
   );
 }
@@ -250,6 +291,8 @@ function Patient() {
 function VaccineCard({
   target,
   onOpenSources,
+  onOpenMobile,
+  onOpenInfo,
   open,
   onToggle,
   result,
@@ -260,6 +303,8 @@ function VaccineCard({
 }: {
   target: Target;
   onOpenSources: (selection: ReaderSelection) => void;
+  onOpenMobile: () => void;
+  onOpenInfo: () => void;
   open: boolean;
   onToggle: () => void;
   result?: VaccineResult;
@@ -284,21 +329,11 @@ function VaccineCard({
     if (scrollTo) cardRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [scrollTo]);
   const lang = useStore((s) => s.lang);
-  const sources = useStore((s) => s.response?.sources);
-  const doses = useStore((s) => s.doses);
-  const today = useStore((s) => s.values.consultation_date as string);
   const t = DICTS[lang];
-  const copy = ENGINE_COPY[lang];
-  const labels = REFERENCES[lang];
   const due = result ? isDue(result) : false;
   const group = GROUP_OF[target];
   const title = t.vaccines[DISPLAY_CODE[target]].name;
   const answer = result?.result === 'answer' ? result : undefined;
-  const unknown = result?.result === 'unknown' ? result : undefined;
-  const nextDose = answer?.recommendation.next_dose;
-  const reason = answer && formatRuleText(answer.recommendation.reason, lang, '');
-  const review = unknown?.needs_review.flatMap((id) => doses.filter((dose) => dose.id === id)) ?? [];
-  const documents = result ? referenceDocuments(citationIds(result), sources) : [];
 
   return (
     <motion.article
@@ -320,91 +355,137 @@ function VaccineCard({
             <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-raised"><VaccineGlyph group={group} size={26} /></span>
             <h3 id={`vaccine-${target}-title`} className="min-w-0 flex-1 text-[15px] font-semibold leading-snug">{title}</h3>
             <StatusPill state={state} busy={busy && (state === 'pending' || state === 'undetermined')} due={due} />
-            {result && <Icon.chevron className={cx('shrink-0 text-muted transition-transform', open && 'rotate-180')} />}
+            <Icon.chevron className={cx('-rotate-90 shrink-0 text-muted transition-transform lg:rotate-0', open && 'lg:rotate-180', !result && 'lg:hidden')} />
           </header>
 
-          {answer && (
-            <dl className="grid grid-cols-2 gap-x-3 gap-y-2 px-4 pb-3 pt-0.5">
-              {answer.doctor_needed.value && (
-                <div className="col-span-2 flex items-center gap-2 rounded-xl bg-amber-500/10 px-3 py-2">
-                  <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded-full border border-amber-500/50 text-xs font-bold">!</span>
-                  <dt className="sr-only">{labels.doctor}</dt>
-                  <dd className="text-[15px] font-semibold leading-snug">{copy.doctor}</dd>
-                </div>
-              )}
-              <Decision label={t.ui.pharmacy.title} value={labels.pharmacy[answer.pharmacy.permission]} />
-              <Decision label={t.ui.coverage.title} value={labels.coverage[answer.insurance.covered]} />
-            </dl>
-          )}
+          {answer && <VaccineDecisions answer={answer} lang={lang} />}
           {result && (
             <button
               type="button"
               aria-labelledby={`vaccine-${target}-title`}
               aria-expanded={open}
               onClick={onToggle}
-              className="absolute inset-0 size-full rounded-2xl focus-visible:-outline-offset-2"
+              className="absolute inset-0 hidden size-full rounded-2xl focus-visible:-outline-offset-2 lg:block"
             />
           )}
+          <button
+            type="button"
+            aria-labelledby={`vaccine-${target}-title`}
+            aria-haspopup="dialog"
+            onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); onOpenMobile(); }}
+            className="absolute inset-0 size-full rounded-2xl focus-visible:-outline-offset-2 lg:hidden"
+          />
         </div>
 
         <AnimatePresence initial={false}>
           {open && result && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
-              <div className="space-y-3 border-t border-line px-4 pb-3 pt-3 text-sm leading-relaxed">
-                {answer && (
-                  <>
-                    {reason && <p>{reason}</p>}
-                    {nextDose && (
-                      <Detail title={nextDose.earliest ? copy.earliest : t.ui.nextDose}>
-                        {nextDose.date <= today ? t.ui.dueNow : formatDate(nextDose.date)}
-                      </Detail>
-                    )}
-                    {!!answer.doctor_needed.reasons.length && (
-                      <RuleNotes items={answer.doctor_needed.reasons} lang={lang} />
-                    )}
-                    {(answer.pharmacy.min_age != null || answer.pharmacy.conditions_key) && (
-                      <Detail title={t.ui.pharmacy.title}>
-                        {answer.pharmacy.min_age != null && <div>{fmt(t.ui.minAge, { n: answer.pharmacy.min_age })}</div>}
-                        {answer.pharmacy.conditions_key && <div>{formatRuleText({ key: answer.pharmacy.conditions_key }, lang, '')}</div>}
-                      </Detail>
-                    )}
-                    <Detail title={t.ui.coverage.title}>
-                      {formatRuleText(answer.insurance.reason, lang, fmt(copy.asOf, { date: formatDate(answer.insurance.as_of) }))}
-                    </Detail>
-                    {!!answer.checks.length && <Detail title={copy.checks}><RuleNotes items={answer.checks} lang={lang} /></Detail>}
-                    {!!answer.warnings.length && <Detail title={copy.warnings}><RuleNotes items={answer.warnings} lang={lang} /></Detail>}
-                    {!!answer.recommendation.calculation.length && (
-                      <details>
-                        <summary className="cursor-pointer font-medium">{copy.calculation}</summary>
-                        <ol className="ml-4 mt-2 list-decimal space-y-1">
-                          {answer.recommendation.calculation.map((step, i) => <li key={i}>{formatRuleText(step, lang, copy.step)}</li>)}
-                        </ol>
-                      </details>
-                    )}
-                  </>
-                )}
-                {unknown && (
-                  <>
-                    <p>{formatRuleText(unknown.where_to_check, lang, review.length ? copy.review : unknown.where_to_check.source ? copy.checkSource : copy.unresolved)}</p>
-                    {!!review.length && (
-                      <ul className="list-inside list-disc">
-                        {review.map((dose) => (
-                          <li key={dose.id}>{t.vaccines[dose.vaccine].short} · {dose.date ? formatDate(dose.date, dose.date_precision) : t.ui.dateUnknown}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </>
-                )}
-                {result.result === 'follow_up_question' && (
-                  <p>{isParamId(result.question.field) ? t.params[result.question.field].q : copy.unresolved}</p>
-                )}
-              </div>
-              <DocumentLinks documents={documents} lang={lang} onOpen={onOpenSources} />
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="hidden lg:block">
+              <VaccineDetails target={target} result={result} onOpenSources={onOpenSources} onOpenInfo={onOpenInfo} />
             </motion.div>
           )}
         </AnimatePresence>
       </div>
     </motion.article>
+  );
+}
+
+function VaccineDetails({ target, result, onOpenSources, onOpenInfo }: {
+  target: Target;
+  result?: VaccineResult;
+  onOpenSources: (selection: ReaderSelection) => void;
+  onOpenInfo: () => void;
+}) {
+  const lang = useStore((s) => s.lang);
+  const sources = useStore((s) => s.response?.sources);
+  const doses = useStore((s) => s.doses);
+  const today = useStore((s) => s.values.consultation_date as string);
+  const t = DICTS[lang];
+  const copy = ENGINE_COPY[lang];
+  const answer = result?.result === 'answer' ? result : undefined;
+  const unknown = result?.result === 'unknown' ? result : undefined;
+  const nextDose = answer?.recommendation.next_dose;
+  const reason = answer && formatRuleText(answer.recommendation.reason, lang, '');
+  const review = unknown?.needs_review.flatMap((id) => doses.filter((dose) => dose.id === id)) ?? [];
+  const documents = result ? referenceDocuments(citationIds(result), sources) : [];
+
+  return (
+    <>
+      {result && (
+        <div className="space-y-3 border-t border-line px-4 pb-3 pt-3 text-sm leading-relaxed">
+          {answer && (
+            <>
+              {reason && <p>{reason}</p>}
+              {nextDose && (
+                <Detail title={nextDose.earliest ? copy.earliest : t.ui.nextDose}>
+                  {nextDose.date <= today ? t.ui.dueNow : formatDate(nextDose.date)}
+                </Detail>
+              )}
+              {!!answer.doctor_needed.reasons.length && (
+                <RuleNotes items={answer.doctor_needed.reasons} lang={lang} />
+              )}
+              {(answer.pharmacy.min_age != null || answer.pharmacy.conditions_key) && (
+                <Detail title={t.ui.pharmacy.title}>
+                  {answer.pharmacy.min_age != null && <div>{fmt(t.ui.minAge, { n: answer.pharmacy.min_age })}</div>}
+                  {answer.pharmacy.conditions_key && <div>{formatRuleText({ key: answer.pharmacy.conditions_key }, lang, '')}</div>}
+                </Detail>
+              )}
+              <Detail title={t.ui.coverage.title}>
+                {formatRuleText(answer.insurance.reason, lang, fmt(copy.asOf, { date: formatDate(answer.insurance.as_of) }))}
+              </Detail>
+              {!!answer.checks.length && <Detail title={copy.checks}><RuleNotes items={answer.checks} lang={lang} /></Detail>}
+              {!!answer.warnings.length && <Detail title={copy.warnings}><RuleNotes items={answer.warnings} lang={lang} /></Detail>}
+              {!!answer.recommendation.calculation.length && (
+                <details>
+                  <summary className="cursor-pointer font-medium">{copy.calculation}</summary>
+                  <ol className="ml-4 mt-2 list-decimal space-y-1">
+                    {answer.recommendation.calculation.map((step, i) => <li key={i}>{formatRuleText(step, lang, copy.step)}</li>)}
+                  </ol>
+                </details>
+              )}
+            </>
+          )}
+          {unknown && (
+            <>
+              <p>{formatRuleText(unknown.where_to_check, lang, review.length ? copy.review : unknown.where_to_check.source ? copy.checkSource : copy.unresolved)}</p>
+              {!!review.length && (
+                <ul className="list-inside list-disc">
+                  {review.map((dose) => (
+                    <li key={dose.id}>{t.vaccines[dose.vaccine].short} · {dose.date ? formatDate(dose.date, dose.date_precision) : t.ui.dateUnknown}</li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+          {result.result === 'follow_up_question' && (
+            <p>{isParamId(result.question.field) ? t.params[result.question.field].q : copy.unresolved}</p>
+          )}
+        </div>
+      )}
+      <div className={cx('px-4 pb-4', !result && 'pt-3')}>
+        <VaccineInfoPreview target={target} lang={lang} onOpen={onOpenInfo} />
+      </div>
+      <DocumentLinks documents={documents} lang={lang} onOpen={onOpenSources} />
+    </>
+  );
+}
+
+function VaccineDecisions({ answer, lang }: { answer: Extract<VaccineResult, { result: 'answer' }>; lang: Lang }) {
+  const t = DICTS[lang];
+  const copy = ENGINE_COPY[lang];
+  const labels = REFERENCES[lang];
+
+  return (
+    <dl className="grid grid-cols-2 gap-x-3 gap-y-2 px-4 pb-3 pt-0.5">
+      {answer.doctor_needed.value && (
+        <div className="col-span-2 flex items-center gap-2 rounded-xl bg-amber-500/10 px-3 py-2">
+          <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded-full border border-amber-500/50 text-xs font-bold">!</span>
+          <dt className="sr-only">{labels.doctor}</dt>
+          <dd className="text-[15px] font-semibold leading-snug">{copy.doctor}</dd>
+        </div>
+      )}
+      <Decision label={t.ui.pharmacy.title} value={labels.pharmacy[answer.pharmacy.permission]} />
+      <Decision label={t.ui.coverage.title} value={labels.coverage[answer.insurance.covered]} />
+    </dl>
   );
 }
 
