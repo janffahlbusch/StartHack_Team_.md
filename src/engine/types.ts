@@ -1,10 +1,11 @@
-// Shared contract from FORMATS.md (v0.3). Change FORMATS.md and this file together.
+// Shared contract from FORMATS.md (v0.5). Change FORMATS.md and this file together.
 
 export type VaccineKey =
   | "influenza"
   | "covid_19"
   | "tbe"
   | "herpes_zoster"
+  | "herpes_zoster_live" // old live vaccine; the reader sets it from the product name
   | "tetanus"
   | "dt"
   | "dt_ipv"
@@ -32,7 +33,37 @@ export type RiskCondition =
   | "cancer_or_transplant"
   | "nursing_home"
   | "infant_contact"
+  | "risk_person_contact" // regular contact with persons from a flu risk group (Impfplan 3.1e)
   | "health_worker";
+
+// What the pharmacist asks about: one line per recommendation in the case brief.
+// "dt" is the diphtheria-tetanus booster, "pertussis" the pertussis component (dTpa).
+export type Target =
+  | "influenza"
+  | "covid_19"
+  | "tbe"
+  | "herpes_zoster"
+  | "dt"
+  | "pertussis"
+  | "pneumococcal"
+  | "men_acwy"
+  | "men_b"
+  | "rsv";
+
+export const TARGETS: Target[] = [
+  "influenza", "covid_19", "tbe", "herpes_zoster", "dt", "pertussis", "pneumococcal", "men_acwy", "men_b", "rsv",
+];
+
+// Vaccine-specific indications. The lists differ per vaccine (e.g. BMI ≥ 40 for flu, ≥ 35 for COVID),
+// so the pharmacist ticks each one against the source list shown on screen. Never derived by the tool.
+export interface Indications {
+  influenza_risk?: boolean | null; // Impfplan 3.1e list (incl. pregnancy, chronic disease)
+  covid_risk?: boolean | null; // Impfplan 3.1k list (incl. trisomy 21)
+  pneumo_risk?: boolean | null; // Impfplan 3.1h list
+  rsv_high_risk?: boolean | null; // RSV bulletin, 65-74 "hohes Risiko"
+  rsv_very_high_risk?: boolean | null; // RSV bulletin, 18-64 "sehr hohes Risiko"
+  men_risk?: boolean | null; // Impfplan 3.1f: medical risk or exposure
+}
 
 export type Confidence = "high" | "medium" | "low";
 
@@ -63,26 +94,40 @@ export interface BookletPage1 {
 
 export interface CounterInput {
   pharmacy_canton: string; // where the pharmacy is, not the patient's address
-  language: "de" | "fr";
-  age: number | null;
+  language: "en" | "de" | "fr"; // display only; en is the current UI, legacy inputs remain accepted
+  today?: string; // ISO date, default TODAY from settings
+  birth_date?: string | null; // preferred: exact age and age at each dose
+  age: number | null; // fallback when the birth date is unknown
   conditions: {
     pregnant: boolean | null;
     immunodeficient: boolean | null;
+    healthy_for_pharmacy?: boolean | null; // assessed against the canton's general health conditions
+    autoimmune?: boolean | null; // only asked where the canton excludes it (AR, SG, ZH)
     risk_conditions: RiskCondition[] | null; // checklist ticked by the pharmacist
+    indications?: Indications;
     contraindication_or_allergy_noted: boolean | null;
     post_exposure: boolean | null;
+    tbe_series_verified?: boolean | null; // pharmacist verified the documented series against the product schedule
+    tbe_exposure?: boolean | null; // lives in or visits a TBE risk area (all of CH except TI)
+    work_or_travel?: boolean | null; // vaccination for work or travel: not paid by OKP
+    covid_infection_date?: string | "none" | null; // last confirmed SARS-CoV-2 infection
   };
-  history_known: boolean | null;
+  history_known: boolean | null; // false = no booklet or other record at all
   entries: Entry[];
-  question: { vaccines: VaccineKey[] };
+  question: { vaccines: Target[] };
 }
 
 export type Status = "up_to_date" | "booster_due" | "catch_up_needed" | "information_missing";
 
-export type Permission = "allowed" | "follow_up_only" | "not_in_cantonal_list" | "not_confirmed";
+export type Permission =
+  | "allowed"
+  | "follow_up_only" // first dose by a doctor, follow-up doses in the pharmacy
+  | "not_in_cantonal_list"
+  | "below_min_age"
+  | "not_confirmed";
 
 export interface Text {
-  key: string; // dictionary key, same in de.json and fr.json
+  key: string; // language-neutral message key
   params?: Record<string, string | number | string[]>;
 }
 
@@ -90,12 +135,19 @@ export interface CalculationStep extends Text {
   source: string | null; // id in rules/sources.json
 }
 
+export type Coverage = "yes" | "no" | "medical_order_needed" | "unknown";
+
+export interface Reason extends Text {
+  source: string | null;
+}
+
 export interface Verdict {
-  vaccine: VaccineKey;
+  vaccine: Target;
   result: "answer";
   recommendation: {
     status: Status;
     reason: Text;
+    next_dose: { date: string; earliest?: boolean } | null;
     calculation: CalculationStep[];
     sources: string[];
   };
@@ -104,34 +156,41 @@ export interface Verdict {
     permission: Permission;
     min_age: number | null;
     conditions_key: string | null;
+    confidence: "confirmed" | "single_source" | "outdated_source";
     sources: string[];
   };
   insurance: {
     as_of: string;
-    covered: "yes" | "no" | "medical_order_needed" | "unknown";
+    covered: Coverage;
+    reason: Text;
     sources: string[];
   };
-  doctor_needed: { value: boolean; reasons: Text[] };
+  doctor_needed: { value: boolean; reasons: Reason[] };
+  checks: Reason[]; // to check before vaccinating (e.g. active shingles healed)
+  warnings: Reason[]; // open items, low-confidence sources, imprecise dates
   needs_review: string[]; // entry ids
   rules_version: string;
 }
 
 export interface FollowUpQuestion {
-  vaccine: VaccineKey;
+  vaccine: Target;
   result: "follow_up_question";
-  question: Text & { field: string };
+  question: Text & { field: string; source?: string | null };
+  rules_version: string;
 }
 
 export interface Unknown {
-  vaccine: VaccineKey;
+  vaccine: Target;
   result: "unknown";
-  where_to_check: Text & { url?: string };
+  where_to_check: Text & { url?: string | null; source?: string | null };
+  needs_review: string[];
+  rules_version: string;
 }
 
 export type VaccineResult = Verdict | FollowUpQuestion | Unknown;
 
 export interface SameVisit {
-  vaccines: VaccineKey[];
+  vaccines: Target[];
   same_visit: "allowed" | "interval_needed" | "unknown";
   reason: Text;
   sources: string[];
@@ -139,14 +198,19 @@ export interface SameVisit {
 
 export interface Source {
   id: string;
+  doc_id: string; // D01-D05, T01 (04_Sources_metadata.xlsx)
   document: string;
   publisher: string;
   version: string;
   date: string;
   file: string;
+  section: string;
   locator: { pdf_page: number } | { file: string; sheet: string; row: number };
-  quote: string;
+  quote: string; // exact copy, never paraphrased
   url: string | null;
+  underlying_source?: string; // cantonal rows: the cantonal text behind the table row
+  underlying_date?: string;
+  status?: string;
 }
 
 export interface PatientExplainer {
