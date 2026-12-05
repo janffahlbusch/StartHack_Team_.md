@@ -347,6 +347,12 @@ export const useStore = create<State>((set, get) => {
 
     addScanned(scanned, birthDate) {
       const s = get();
+      if (scanned.length === 0) {
+        set({ scanDialog: null });
+        if (birthDate && !s.values.birth_date) applyCommit('birth_date', birthDate);
+        void run();
+        return;
+      }
       if (scanned.some((dose) => dose.vaccine === 'tbe')) forgetFact('conditions.tbe_series_verified');
       const added: StoredDose[] = scanned.map((d) => ({ ...d, id: uid('d'), origin: 'scan' }));
       set({

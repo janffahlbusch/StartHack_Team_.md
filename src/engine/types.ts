@@ -67,6 +67,33 @@ export interface Indications {
 
 export type Confidence = "high" | "medium" | "low";
 
+// Stable codes for reader findings; `issues` keeps the English text for older consumers.
+export type ReaderIssueCode =
+  | "date_missing"
+  | "date_unreadable"
+  | "date_year_only"
+  | "date_before_birth"
+  | "date_year_unreadable"
+  | "date_day_missing"
+  | "date_out_of_range"
+  | "date_slash"
+  | "date_slash_short_year"
+  | "date_short"
+  | "product_missing"
+  | "product_truncated"
+  | "product_unrecognized"
+  | "product_fuzzy"
+  | "self_reported"
+  | "stamp_signature_only"
+  | "stamp_missing"
+  | "handwritten_no_lot"
+  | "marked_unclear";
+
+export interface ReaderIssue {
+  code: ReaderIssueCode;
+  params?: { reason?: string }; // reason: reader's raw note, shown verbatim
+}
+
 export interface Entry {
   entry_id: string;
   vaccine: VaccineKey;
@@ -82,6 +109,7 @@ export interface Entry {
   source: { kind: "booklet"; file: string; page: number; row: number } | { kind: "manual" };
   confidence: Confidence;
   issues: string[];
+  issue_codes?: ReaderIssue[]; // same order as `issues`; set by the booklet reader
   confirmed_by_pharmacist: boolean;
 }
 

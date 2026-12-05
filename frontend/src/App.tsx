@@ -1,3 +1,4 @@
+import { preloadBookletReader } from './api/bookletReader';
 import { isDue } from './domain/vaccines';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
@@ -26,6 +27,10 @@ export default function App() {
   const dismissDisabled = !!reader || otherOverlayOpen;
   const [tab, setTab] = useState<'chat' | 'result'>('chat');
   const t = DICTS[lang];
+
+  useEffect(() => {
+    preloadBookletReader();
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;

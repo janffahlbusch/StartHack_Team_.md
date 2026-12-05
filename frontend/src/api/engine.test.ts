@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { entryReviewImpact, loadRulebook, type Rulebook } from '../../../src/engine';
 import { buildPayload, entryReviewFields, type StoredDose } from '../domain/payload';
+import { entry, person, RULEBOOK } from '../../../tests/engine/fixtures';
+import { TARGETS } from '../../../src/engine/types';
 
 vi.mock('../../../src/engine', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../../src/engine')>()),
@@ -67,6 +69,24 @@ beforeEach(() => {
 });
 
 describe('frontend rule engine integration', () => {
+  it('assesses a joint visit for named due doses without treating every vaccine as part of the visit', async () => {
+    vi.mocked(loadRulebook).mockResolvedValue({ ok: true, rulebook: RULEBOOK, published_at: null, sha256: 'test-sha' });
+    const { evaluate } = await import('./engine');
+    const input = person({
+      age: 70,
+      question: { vaccines: [...TARGETS] },
+      conditions: { tbe_exposure: false, indications: { rsv_high_risk: false, men_risk: false } },
+      entries: [entry('covid_19', '2026-11-01'), entry('dtpa', '2024-01-01'), entry('pneumo_pcv20', '2024-01-01')],
+    });
+
+    const zh = await evaluate({ input });
+    expect(zh.results).toHaveLength(TARGETS.length);
+    expect(zh.same_visit).toMatchObject({ vaccines: ['influenza', 'herpes_zoster'], same_visit: 'allowed' });
+
+    const vd = await evaluate({ input: { ...input, pharmacy_canton: 'VD', language: 'fr' } });
+    expect(vd.same_visit).toMatchObject({ vaccines: ['influenza', 'herpes_zoster'], same_visit: 'unknown' });
+  });
+
   it('presents a real follow-up before computing the same booster in two cantons', async () => {
     const { evaluate } = await import('./engine');
     const payload = request();

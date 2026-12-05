@@ -1,5 +1,5 @@
 import { TARGETS, type Target, type VaccineResult } from '../../../src/engine/types';
-import { ENGINE_COPY, isNotIndicated } from '../i18n/engine';
+import { ENGINE_COPY, formatRuleText, isNotIndicated } from '../i18n/engine';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { formatValue } from '../domain/format';
@@ -142,9 +142,14 @@ export function Outcome({ onOpenSources, dismissDisabled, recommendationsOnly = 
         )}
 
         <div className="mt-2">
-        {sameVisit && sameVisit.same_visit === 'allowed' && (
+        {sameVisit && (
           <div className="mb-3 rounded-2xl border border-line p-4 text-[13px]">
-            <Detail title={copy.sameVisit}>{copy.sameVisitAllowed}</Detail>
+            <Detail title={copy.sameVisit}>
+              <p className="mb-1 font-semibold">
+                {new Intl.ListFormat(lang).format(sameVisit.vaccines.map((target) => t.vaccines[DISPLAY_CODE[target]].short))}
+              </p>
+              <p>{formatRuleText(sameVisit.reason, lang, copy.sameVisitUnknown)}</p>
+            </Detail>
             <DocumentLinks documents={referenceDocuments(sameVisit.sources, response.sources)} lang={lang} onOpen={onOpenSources} />
           </div>
         )}

@@ -9,7 +9,6 @@ import { DICTS, fmt, formatDate } from '../i18n';
 import { displayValue, useStore } from '../store';
 import type { Dose, Lang, VaccineCode } from '../types';
 import { CantonMap } from './CantonMap';
-import { ConsultationQr } from './ConsultationQr';
 import { DatePicker } from './DatePicker';
 import { Spinner } from './Glyphs';
 import { Button, Icon, Kbd, cx, prefersTyping } from './ui';
@@ -647,7 +646,7 @@ function DoseForm() {
                 value={product}
                 onChange={(e) => setProduct(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && save()}
-                placeholder="Boostrix"
+                placeholder={t.ui.card.doseProductPlaceholder}
                 className="h-14 w-full rounded-2xl border border-line bg-bg px-5 text-[18px] font-medium placeholder:text-faint focus:border-fg"
               />
               <div className="mt-5 flex justify-end">
@@ -702,15 +701,10 @@ export function StatusCard({ kind }: { kind: 'loading' | 'done' | 'error' }) {
       </div>
       <h2 className="mt-5 text-[30px] font-semibold tracking-[-0.03em]">{t.ui.card.doneTitle}</h2>
       <p className="mt-2 text-[17px] text-muted">{fmt(t.ui.card.doneBody, { n: due })}</p>
-      <ConsultationQr />
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         <Button onClick={reset} className="h-12 !px-3.5">
           <Icon.refresh width={14} height={14} />
           {t.ui.newPatient}
-        </Button>
-        <Button disabled className="h-12 !px-3.5">
-          <Icon.document width={14} height={14} />
-          {t.ui.exportPdf}
         </Button>
       </div>
     </CardShell>

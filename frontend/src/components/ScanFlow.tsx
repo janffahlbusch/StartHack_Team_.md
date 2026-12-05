@@ -14,8 +14,15 @@ import { BookletCamera } from './BookletCamera';
 import { DateField } from './DatePicker';
 import { BookletArt } from './Glyphs';
 import { Button, Icon, IconButton, cx } from './ui';
+import type { Dict } from '../i18n';
 
 type Stage = 'pick' | 'reading' | 'review';
+/** Page 1 free text as read. Shown for review only; never parsed or passed on. */
+interface PageNotes {
+  allergies: string | null;
+  remarks: string | null;
+}
+const NO_NOTES: PageNotes = { allergies: null, remarks: null };
 interface Row extends Dose {
   key: string;
   storedId?: string;
@@ -28,6 +35,19 @@ interface Row extends Dose {
 const isDateIssue = (issue: string) => /\b(?:date|year)\b/.test(issue);
 const fuzzyProductIssue = 'fuzzy-matched product from OCR — please verify';
 const reviewField = 'aria-invalid:border-review aria-invalid:text-review aria-invalid:placeholder:text-review aria-invalid:focus:border-review aria-invalid:focus:ring-1 aria-invalid:focus:ring-review';
+const SCAN_TIMEOUT_MS = 55_000;
+
+function issueLabel(issue: string): keyof Dict['ui']['scanIssue'] {
+  if (issue === 'date precedes recorded birth year') return 'dateBeforeBirth';
+  if (isDateIssue(issue)) return 'date';
+  if (issue === fuzzyProductIssue) return 'approximateProduct';
+  if (issue.includes('product text') || issue === 'unrecognized vaccine product') return 'product';
+  if (issue === 'self-reported/copied entry') return 'selfReported';
+  if (issue === 'no official stamp (signature only)') return 'signatureOnly';
+  if (issue === 'no stamp or signature') return 'noStamp';
+  if (issue === 'handwritten entry without sticker or lot') return 'handwritten';
+  return 'other';
+}
 
 const toRow = (d: Dose, key: string, storedId?: string): Row => ({
   ...d,
@@ -57,14 +77,16 @@ export function ScanFlow() {
   const [readingRows, setReadingRows] = useState<Row[]>([]);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [progress, setProgress] = useState<string | null>(null);
+  const [progress, setProgress] = useState<{ page: number; total: number } | null>(null);
   const [birthText, setBirthText] = useState('');
   const [birthInclude, setBirthInclude] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<'scanNoEntries' | 'scanFailed' | 'scanTimedOut' | null>(null);
+  const [notes, setNotes] = useState<PageNotes>(NO_NOTES);
   const fileRef = useRef<HTMLInputElement>(null);
   const birthEdited = useRef(false);
   const exclusionActionFocus = useRef<string | null>(null);
   const run = useRef(0);
+  const readTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
     setImage(null);
@@ -72,6 +94,7 @@ export function ScanFlow() {
     setReadingRows([]);
     setRemovedIds([]);
     setProgress(null);
+    setNotes(NO_NOTES);
     setError(null);
     setBirthInclude(true);
     birthEdited.current = false;
@@ -90,6 +113,7 @@ export function ScanFlow() {
     return () => {
       cancelled = true;
       run.current++;
+      clearTimeout(readTimer.current);
       window.removeEventListener('keydown', onKey);
     };
   }, [dialog, editId, setDialog]);
@@ -107,19 +131,34 @@ export function ScanFlow() {
     setCameraOpen(false);
     setImage(URL.createObjectURL(source[0]));
     setReadingRows([]);
+    if (!append) setNotes(NO_NOTES);
     setError(null);
     setStage('reading');
+    const timer = setTimeout(() => {
+      if (id !== run.current) return;
+      run.current++;
+      setError('scanTimedOut');
+      setStage(append ? 'review' : 'pick');
+      setImage(null);
+      setReadingRows([]);
+      setProgress(null);
+    }, SCAN_TIMEOUT_MS);
+    readTimer.current = timer;
     try {
       const read = await readBooklet(
         source,
         (dose, i) => {
           if (id === run.current) setReadingRows((r) => [...r, toRow(dose, `${id}-${i}`)]);
         },
-        (stage) => id === run.current && setProgress(stage),
+        (stage) => {
+          if (id !== run.current) return;
+          const match = /^paddle:page-(\d+)\/(\d+)$/.exec(stage);
+          if (match) setProgress({ page: Number(match[1]), total: Number(match[2]) });
+        },
       );
       if (id !== run.current) return;
       if (!read.doses.length && !read.birthDate) {
-        setError(t.ui.scanNoEntries);
+        setError('scanNoEntries');
         setStage(append ? 'review' : 'pick');
         return;
       }
@@ -129,15 +168,17 @@ export function ScanFlow() {
         birthEdited.current = false;
         setBirthText(formatDate(read.birthDate));
         setBirthInclude(true);
+        setNotes({ allergies: read.allergiesRaw, remarks: read.remarksRaw });
       } else if (!birthEdited.current && read.birthDate) {
         setBirthText((current) => current.trim() ? current : formatDate(read.birthDate));
       }
       setStage('review');
-    } catch (e) {
+    } catch {
       if (id !== run.current) return;
-      setError(e instanceof Error ? e.message : String(e));
+      setError('scanFailed');
       setStage(append ? 'review' : 'pick');
     } finally {
+      clearTimeout(timer);
       if (id === run.current) {
         setImage(null);
         setReadingRows([]);
@@ -153,7 +194,7 @@ export function ScanFlow() {
   const birthBad = showBirth && birthInclude && !!birthText.trim() && (!birth || birth.precision !== 'day' || birth.iso > today);
   const birthNeedsReview = birthInclude && (!birthText.trim() || birthBad);
   const birthLabel = editId ? t.params.birth_date.label : t.ui.scanBirthDate;
-  const draftBirthDate = birthBad || !birthInclude ? null : birth?.iso ?? null;
+  const draftBirthDate = showBirth && !birthBad && birthInclude ? birth?.iso ?? null : null;
   const impactBirthDate = editId ? draftBirthDate : knownBirthDate ?? draftBirthDate;
   const vaccineList = new Intl.ListFormat(lang);
 
@@ -189,7 +230,7 @@ export function ScanFlow() {
 
   const activeRows = rows.filter((row) => !row.excluded);
   const removed = [...removedIds, ...rows.flatMap((row) => row.excluded && row.storedId ? [row.storedId] : [])];
-  const canConfirm = (activeRows.length > 0 || removed.length > 0) && !birthBad && !activeRows.some((row) => row.dateBad);
+  const canConfirm = (activeRows.length > 0 || removed.length > 0 || !!draftBirthDate) && !birthBad && !activeRows.some((row) => row.dateBad);
 
   function confirm() {
     if (!canConfirm) return;
@@ -200,8 +241,8 @@ export function ScanFlow() {
       if (storedId) edits.push({ ...dose, id: storedId });
       else additions.push(dose);
     }
-    if (editId) updateScanned(editId, edits, additions, removed, birth?.iso ?? null);
-    else addScanned(additions, showBirth && birthInclude ? birth?.iso : null);
+    if (editId) updateScanned(editId, edits, additions, removed, draftBirthDate);
+    else addScanned(additions, draftBirthDate);
   }
 
   return (
@@ -274,7 +315,8 @@ export function ScanFlow() {
                 >
                   <BookletArt className="drift h-44 w-auto text-fg" />
                   <p className="text-[17px] font-medium">{t.ui.scanDrop}</p>
-                  {error && <p role="alert" className="text-[13px] text-muted">{error}</p>}
+                  <p className="-mt-3 text-sm text-muted">{t.ui.fictionalOnly}</p>
+                  {error && <p role="alert" className="text-[13px] text-muted">{t.ui[error]}</p>}
                   <div className="flex flex-wrap justify-center gap-2">
                     <Button variant="solid" onClick={() => setCameraOpen(true)} autoFocus>
                       <Icon.scan />
@@ -300,7 +342,9 @@ export function ScanFlow() {
                 </div>
                 <div className="min-w-0">
                   <div className="shimmer text-[15px] font-medium">{t.ui.scanReading}</div>
-                  <div className="mt-1 text-[13px] tabular-nums text-muted">{progress ?? fmt(t.ui.scanFound, { n: readingRows.length })}</div>
+                  <div className="mt-1 text-[13px] tabular-nums text-muted">
+                    {readingRows.length || !progress ? fmt(t.ui.scanFound, { n: readingRows.length }) : fmt(t.ui.scanPage, progress)}
+                  </div>
                   <ul className="mt-5 space-y-1.5">
                     {readingRows.map((r) => (
                       <motion.li
@@ -325,7 +369,27 @@ export function ScanFlow() {
                   <p className="mb-4 text-[13px] text-muted">
                     {rows.length ? t.ui.scanReviewHint : fmt(t.ui.dosesOnRecord, { n: 0 })}
                   </p>
-                  {error && <p role="alert" className="mb-4 text-[13px] text-review">{error}</p>}
+                  {error && <p role="alert" className="mb-4 text-[13px] text-review">{t.ui[error]}</p>}
+                  {(notes.allergies || notes.remarks) && (
+                    <section role="note" aria-label={t.ui.scanNotesTitle} className="hatch mb-4 rounded-2xl border border-fg p-3">
+                      <h3 className="text-[14px] font-semibold">{t.ui.scanNotesTitle}</h3>
+                      <p className="mt-0.5 text-[12px] text-muted">{t.ui.scanNotesHint}</p>
+                      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[14px]">
+                        {notes.allergies && (
+                          <>
+                            <dt className="text-muted">{t.ui.scanAllergies}</dt>
+                            <dd className="whitespace-pre-wrap break-words font-mono">{notes.allergies}</dd>
+                          </>
+                        )}
+                        {notes.remarks && (
+                          <>
+                            <dt className="text-muted">{t.ui.scanRemarks}</dt>
+                            <dd className="whitespace-pre-wrap break-words font-mono">{notes.remarks}</dd>
+                          </>
+                        )}
+                      </dl>
+                    </section>
+                  )}
                   {showBirth && (
                     <div
                       className={cx(
@@ -398,6 +462,7 @@ export function ScanFlow() {
                       const productNeedsReview = !r.product?.trim() || vaccineNeedsReview || (uncertain && productUncertain);
                       const needsReview = uncertain || dateNeedsReview || vaccineNeedsReview || productNeedsReview;
                       const preview = r.reader?.preview;
+                      const issues = [...new Set(r.reader?.issues.map(issueLabel))];
                       const canToggle = !!(preview || editId);
                       const detailsOpen = r.previewOpen || !canToggle;
                       const describedBy = impact && detailsOpen ? impactId : undefined;
@@ -524,19 +589,19 @@ export function ScanFlow() {
                               )}
                             </div>
                           )}
-                          {detailsOpen && !!r.reader?.issues.length && (
+                          {detailsOpen && !!issues.length && (
                             <div className="col-span-full space-y-1.5">
-                              {r.reader.issues.map((issue) => (
+                              {issues.map((issue) => (
                                 <div
                                   key={issue}
                                   className={cx(
                                     'text-[12px]',
-                                    uncertain && (isDateIssue(issue) ? dateNeedsReview : issue !== fuzzyProductIssue || productNeedsReview)
+                                    uncertain && ((issue === 'date' || issue === 'dateBeforeBirth') ? dateNeedsReview : issue !== 'approximateProduct' || productNeedsReview)
                                       ? 'text-review'
                                       : 'text-muted',
                                   )}
                                 >
-                                  {issue}
+                                  {t.ui.scanIssue[issue]}
                                 </div>
                               ))}
                             </div>
@@ -554,7 +619,7 @@ export function ScanFlow() {
                     ? <Button onClick={() => setDialog(null)}>{t.ui.card.cancel}</Button>
                     : <Button onClick={() => setStage('pick')}>{t.ui.scanBack}</Button>}
                   <Button variant="solid" onClick={confirm} disabled={!canConfirm} autoFocus>
-                    {editId ? t.ui.scanSave : fmt(t.ui.scanAdd, { n: activeRows.length })}
+                    {editId ? t.ui.scanSave : activeRows.length ? fmt(t.ui.scanAdd, { n: activeRows.length }) : t.ui.scanUseBirthDate}
                   </Button>
                 </div>
               </>

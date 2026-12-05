@@ -60,8 +60,13 @@ export interface OverallEvalSummary {
 
 const NON_CORE_VACCINES = new Set<VaccineKey>(["other", "unknown"]);
 
+function bookletDirectory(rootDir: string): string {
+  const pack = process.env.GSK_DATA_PACK || path.join(rootDir, "GSK_Data_Pack");
+  return path.join(pack, "03_Vaccination_booklets");
+}
+
 export function hasDataPackBooklets(rootDir: string = process.cwd()): boolean {
-  const dir = path.join(rootDir, "GSK_Data_Pack", "03_Vaccination_booklets");
+  const dir = bookletDirectory(rootDir);
   if (!fs.existsSync(dir)) {
     return false;
   }
@@ -74,7 +79,7 @@ export function loadGoldenBooklet(bookletId: string, rootDir: string = process.c
 }
 
 export function loadBookletFiles(bookletId: string, rootDir: string = process.cwd()): File[] {
-  const dir = path.join(rootDir, "GSK_Data_Pack", "03_Vaccination_booklets");
+  const dir = bookletDirectory(rootDir);
   const names = fs
     .readdirSync(dir)
     .filter((f) => f.toUpperCase().startsWith(`${bookletId.toUpperCase()}_`) && f.toLowerCase().endsWith(".jpg"))

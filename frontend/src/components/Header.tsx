@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { PRESETS } from '../demo/presets';
 import { DICTS, formatDate } from '../i18n';
 import { useStore } from '../store';
-import { LANGS } from '../types';
+import { LANGS, type Lang } from '../types';
 import { Button, Icon, IconButton, cx } from './ui';
 
 export const BRAND = 'Clara';
@@ -62,6 +62,24 @@ export function Header() {
           </button>
         ))}
       </div>
+      {screen !== 'home' && (
+        <label className="relative flex h-9 shrink-0 items-center gap-1 rounded-full border border-line px-3 text-[12px] font-semibold uppercase transition-colors hover:border-fg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fg md:hidden">
+          <span aria-hidden="true">{lang}</span>
+          <Icon.chevron width={10} height={10} className="text-muted" aria-hidden="true" />
+          <select
+            value={lang}
+            onChange={(e) => setLang(e.target.value as Lang)}
+            aria-label={t.ui.language}
+            className="absolute inset-0 cursor-pointer appearance-none opacity-0"
+          >
+            {LANGS.map((l) => (
+              <option key={l} value={l} lang={l}>
+                {DICTS[l].langName}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       {screen === 'questionnaire' && (
         <>

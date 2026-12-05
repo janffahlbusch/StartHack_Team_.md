@@ -24,12 +24,16 @@ const referenceProxy = Object.fromEntries(deployment.rewrites.map(({ source, des
   return [`^${source}$`, { target: origin, changeOrigin: true, rewrite: () => pathname }];
 }));
 
+// Cross-origin isolation lets the booklet reader run ONNX on several CPU threads (about twice as
+// fast as one). Same headers as production, taken from vercel.json.
+const isolationHeaders = Object.fromEntries(deployment.headers[0].headers.map(({ key, value }) => [key, value]));
+
 export default defineConfig({
   plugins: [react(), tailwindcss(), devRulebook],
   envDir: fileURLToPath(new URL('../', import.meta.url)),
   // Shared static assets live at the repo root: citation evidence images (/evidence/**).
   publicDir: fileURLToPath(new URL('../public', import.meta.url)),
   build: { outDir: '../dist', emptyOutDir: true },
-  server: { port: 5173, proxy: referenceProxy },
-  preview: { proxy: referenceProxy },
+  server: { port: 5173, proxy: referenceProxy, headers: isolationHeaders },
+  preview: { proxy: referenceProxy, headers: isolationHeaders },
 });

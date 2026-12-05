@@ -1,3 +1,5 @@
+import type { ReaderIssueCode } from '../../../src/engine/types';
+
 /** English copy. This file defines the shape every other language must follow. */
 export const en = {
   langName: 'English',
@@ -219,9 +221,53 @@ export const en = {
     scanImpactConfirm: 'Status unresolved for {vaccines}. Compare the entry with the booklet and confirm it.',
     scanNotVaccination: 'Not a vaccination',
     scanRestoreEntry: 'Undo',
+    scanNotesTitle: 'Notes on page 1, not confirmed',
+    scanNotesHint: 'Shown exactly as read from the photo. Not checked and not used by the rules: compare with the booklet and ask the patient.',
+    scanAllergies: 'Allergies',
+    scanRemarks: 'Remarks',
+    scanReaderNote: 'Reader note, as read: “{reason}”',
+    scanIssues: {
+      date_missing: 'No date',
+      date_unreadable: 'Date unreadable or invalid',
+      date_year_only: 'Only the year is given',
+      date_before_birth: 'Date is before the birth year',
+      date_year_unreadable: 'Year unreadable or out of range',
+      date_day_missing: 'Day unreadable or missing',
+      date_out_of_range: 'Date is not plausible',
+      date_slash: 'Date written with slashes',
+      date_slash_short_year: 'Date written with slashes, read as D/M/YY',
+      date_short: 'Short date, read as D.M.YY',
+      product_missing: 'No product text',
+      product_truncated: 'Product label blurred or cut off',
+      product_unrecognized: 'Vaccine product not recognised',
+      product_fuzzy: 'Product matched approximately: please verify',
+      self_reported: 'Self-reported or copied entry',
+      stamp_signature_only: 'No official stamp, signature only',
+      stamp_missing: 'No stamp or signature',
+      handwritten_no_lot: 'Handwritten, no sticker or lot number',
+      marked_unclear: 'Marked unclear by the reader',
+    } satisfies Record<ReaderIssueCode, string>,
     include: 'Include',
     dateUnknown: 'date unknown',
     confidence: { high: 'High', medium: 'Medium', low: 'Low' },
+
+    scanFailed: 'Couldn’t read these photos. Try clearer photos or enter the doses by hand.',
+    scanTimedOut: 'Reading took too long. Try fewer photos or enter the doses by hand.',
+    scanPage: 'Reading page {page} of {total}',
+    scanUseBirthDate: 'Use date of birth',
+
+    fictionalOnly: 'Use fictional data only.',
+    scanIssue: {
+      date: 'The date is incomplete, uses a short format, or could not be read reliably.',
+      dateBeforeBirth: 'The recorded date is before the date of birth.',
+      product: 'Vaccine or product needs verification.',
+      approximateProduct: 'The product name was matched approximately. Compare it with the booklet.',
+      selfReported: 'Copied or self-reported entry.',
+      signatureOnly: 'Signature present, but no official stamp.',
+      noStamp: 'No stamp or signature.',
+      handwritten: 'Handwritten entry without a label or lot number.',
+      other: 'Compare this entry with the booklet.',
+    },
 
     card: {
       continue: 'Continue',
@@ -237,6 +283,7 @@ export const en = {
       doseDate: 'When was it given?',
       doseDateHint: 'Exact date, month or only the year',
       doseProduct: 'Product, as written in the booklet (optional)',
+      doseProductPlaceholder: 'Name or abbreviation from the booklet',
       addDose: 'Add dose',
       dosesAdded: 'Doses added: {n}',
       doneTitle: 'All questions answered',

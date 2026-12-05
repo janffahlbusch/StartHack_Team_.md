@@ -1,5 +1,6 @@
-import { evaluateVisit, loadLocalRulebook, loadRulebook, type LoadResult } from '../../../src/engine';
-import type { Target } from '../../../src/engine/types';
+import { assessSameVisit, evaluateVisit, loadLocalRulebook, loadRulebook, type LoadResult } from '../../../src/engine';
+import { TARGETS, type Target } from '../../../src/engine/types';
+import { isDue } from '../domain/vaccines';
 import type { ConsultationRequest, EngineResponse, RequiredInput } from '../types';
 
 let pendingRulebook: Promise<LoadResult> | undefined;
@@ -42,7 +43,11 @@ export async function evaluate(request: ConsultationRequest): Promise<EngineResp
     }
     required.set(field, item);
   }
-  return { ...visit, required_inputs: [...required.values()], sources, infoMessages: loaded.rulebook.messages };
+  // The full counter screen assesses every vaccine. A joint visit only concerns doses due now.
+  const same_visit = request.input.question.vaccines.length === TARGETS.length
+    ? assessSameVisit(visit.results.filter(isDue))
+    : visit.same_visit;
+  return { ...visit, same_visit, required_inputs: [...required.values()], sources, infoMessages: loaded.rulebook.messages };
 }
 
 /** Version and hash of the rulebook in use, or null when it cannot be loaded. */

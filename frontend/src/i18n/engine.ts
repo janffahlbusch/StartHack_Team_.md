@@ -867,10 +867,16 @@ export const ENGINE_MESSAGES: Record<string, Message> = {
     it: 'Idealmente tra metà ottobre e metà novembre, se possibile prima dell’inizio della stagione dell’RSV.',
   },
   'warn.no_ipv_combination_in_canton': {
-    en: '{canton}: check whether a combination with polio (IPV) may be given in the pharmacy.',
-    de: '{canton}: prüfen, ob eine Kombination mit Polio (IPV) in der Apotheke gegeben werden darf.',
-    fr: '{canton} : vérifier si une combinaison avec la polio (IPV) peut être administrée en pharmacie.',
-    it: '{canton}: verificare se una combinazione con la polio (IPV) può essere somministrata in farmacia.',
+    en: '{canton}: Pharmacies may not administer dTpa combined with polio (dTpa-IPV).',
+    de: '{canton}: Apotheken dürfen dTpa in Kombination mit Polio (dTpa-IPV) nicht verabreichen.',
+    fr: '{canton} : les pharmacies ne peuvent pas administrer le dTpa combiné à la poliomyélite (dTpa-IPV).',
+    it: '{canton}: le farmacie non possono somministrare il dTpa combinato con la poliomielite (dTpa-IPV).',
+  },
+  'warn.ipv_formulation_review': {
+    en: '{canton}: If considering dTpa combined with polio (dTpa-IPV), verify whether the pharmacy may administer it.',
+    de: '{canton}: Falls dTpa in Kombination mit Polio (dTpa-IPV) infrage kommt, prüfen, ob die Apotheke es verabreichen darf.',
+    fr: '{canton} : si le dTpa combiné à la poliomyélite (dTpa-IPV) est envisagé, vérifier si la pharmacie peut l’administrer.',
+    it: '{canton}: se si considera il dTpa combinato con la poliomielite (dTpa-IPV), verificare se la farmacia può somministrarlo.',
   },
   'warn.canton_single_source': {
     en: 'Cantonal permission is based on a single source.',
