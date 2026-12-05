@@ -1,5 +1,5 @@
 import type { BookletPage1, Confidence, Entry, ReaderIssue } from "../engine/types";
-import { classifyVaccine } from "./catalog";
+import { classifyVaccine, vaccineEarliestYear } from "./catalog";
 import { parseSwissDate } from "./dates";
 import { issue, issueText } from "./issues";
 import type { PreparedPage, RawPageExtraction, RawRow } from "./types";
@@ -130,6 +130,15 @@ function normalizeRow(
   } else if (classification.fuzzy) {
     issues.push(issue("product_fuzzy"));
     confidence = minConfidence(confidence, "medium");
+  }
+
+  if (parsedDate.date) {
+    const parsedYear = Number(parsedDate.date.slice(0, 4));
+    const earliestYear = vaccineEarliestYear(classification.vaccine);
+    if (earliestYear !== null && parsedYear < earliestYear) {
+      issues.push(issue("date_out_of_range"));
+      confidence = minConfidence(confidence, "low");
+    }
   }
 
   if (selfReported) {

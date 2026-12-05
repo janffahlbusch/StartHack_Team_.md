@@ -1,4 +1,4 @@
-import { classifyVaccine } from "../catalog";
+import { classifyVaccine, vaccineEarliestYear } from "../catalog";
 import { parseSwissDate } from "../dates";
 import { cropPageRegionJpeg, detectStampInkInBoxes, frameInkBoxesInPage, type RectBox } from "../preprocess";
 import type { PixelBox, PreparedPage, RawPageExtraction, RawRow } from "../types";
@@ -15,6 +15,24 @@ const STAGE2_TIGHT_PAD_Y = 0.12;
 const STAGE2_TIGHT_PAD_X = 0.16;
 const SELF_REPORTED_STAMP_SKIP_RE =
   /\b[le1i]t\.?\s*pat|laut\s+pat|selbst|selon\s+(?:le|la)\s+pat|secondo\s+il\s+paz|riferit[oa]|dichiarat[oa]|d[eé]clar[eé]/i;
+const SELF_REPORTED_CLAUSE_RE =
+  /\(?\s*(?:\b[le1i]t\.?\s*pat\.?|laut\s+pat\S*|selbst\S*|selon\s+(?:le|la)\s+pat\S*|secondo\s+il\s+paz\S*|riferit[oa]|dichiarat[oa]|d[eé]clar[eé])\s*\)?/i;
+
+/**
+ * Merges a Stage-2 single-line product read onto the Stage-1 product text without discarding
+ * any self-reported disclaimer (e.g. "(dichiarato)", "lt. Pat") detected on a second line.
+ */
+export function mergeStage2ProductText(prevRaw: string | null | undefined, nextText: string): string {
+  const cleaned = nextText.replace(/\s+/g, " ").trim();
+  if (prevRaw && SELF_REPORTED_STAMP_SKIP_RE.test(prevRaw) && !SELF_REPORTED_STAMP_SKIP_RE.test(cleaned)) {
+    const clause = prevRaw.match(SELF_REPORTED_CLAUSE_RE)?.[0]?.trim();
+    if (clause) {
+      const balanced = clause.startsWith("(") && !clause.endsWith(")") ? `${clause})` : clause;
+      return `${cleaned} ${balanced}`;
+    }
+  }
+  return cleaned;
+}
 
 interface ModelUrlsLike {
   detection: string;
@@ -87,11 +105,12 @@ export interface ReadPaddleOptions {
 
 interface Stage2Task {
   pageIndex: number;
-  kind: "dob" | "date" | "date_verify" | "product";
+  kind: "dob" | "date" | "date_verify" | "date_verify_year" | "product";
   raw: RawPageExtraction;
   row?: RawRow;
   prevRaw: string | null | undefined;
   rawBox: PixelBox;
+  minPlausibleYear?: number | null;
 }
 
 function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
@@ -413,8 +432,14 @@ function collectPendingStage2Tasks(
       }
     }
 
-    for (const row of raw.rows) {
-      const parsedDate = parseSwissDate(row.date_raw, { birthYear });
+    const rowParsedDates = raw.rows.map((r) => parseSwissDate(r.date_raw, { birthYear }));
+    const rowYears = rowParsedDates.map((p) => (p.date ? Number(p.date.slice(0, 4)) : null));
+
+    for (let rIdx = 0; rIdx < raw.rows.length; rIdx++) {
+      const row = raw.rows[rIdx];
+      const parsedDate = rowParsedDates[rIdx];
+      const cls = classifyVaccine(row.product_raw);
+
       if (parsedDate.date === null && row.date_box) {
         tasks.push({
           pageIndex: i,
@@ -424,26 +449,58 @@ function collectPendingStage2Tasks(
           prevRaw: row.date_raw,
           rawBox: row.date_box,
         });
-      } else if (
-        dateVerifyMode !== "none" &&
-        row.date_box &&
-        row.date_raw &&
-        // Suspect dropped-"1" month after 2-digit day (e.g. "06.2.2021" -> "06.12.2021", "18.1.2010" -> "18.11.2010")
-        // or dropped leading day digit on short 2-digit-year dates (e.g. "4.6.99" -> "14.6.99")
-        (/^\d{2}[./][12][./](?:19|20)\d{2}$/.test(row.date_raw.trim()) ||
-          (dateVerifyMode === "primary" && /^[1-9][./]\d{1,2}[./]\d{2}$/.test(row.date_raw.trim())))
-      ) {
-        tasks.push({
-          pageIndex: i,
-          kind: "date_verify",
-          raw,
-          row,
-          prevRaw: row.date_raw,
-          rawBox: row.date_box,
-        });
+      } else if (dateVerifyMode !== "none" && row.date_box && row.date_raw) {
+        const curYear = rowYears[rIdx];
+        const earliestYear = vaccineEarliestYear(cls.vaccine);
+        let prevNonNullYear: number | null = null;
+        for (let k = rIdx - 1; k >= 0; k--) {
+          if (rowYears[k] !== null) {
+            prevNonNullYear = rowYears[k];
+            break;
+          }
+        }
+        let nextNonNullYear: number | null = null;
+        for (let k = rIdx + 1; k < rowYears.length; k++) {
+          if (rowYears[k] !== null) {
+            nextNonNullYear = rowYears[k];
+            break;
+          }
+        }
+        const predatesVaccine = earliestYear !== null && curYear !== null && curYear < earliestYear;
+        const chronologicalDip =
+          curYear !== null &&
+          prevNonNullYear !== null &&
+          nextNonNullYear !== null &&
+          prevNonNullYear > curYear + 2 &&
+          nextNonNullYear > curYear + 2;
+
+        if (parsedDate.date_precision === "day" && (predatesVaccine || chronologicalDip)) {
+          tasks.push({
+            pageIndex: i,
+            kind: "date_verify_year",
+            raw,
+            row,
+            prevRaw: row.date_raw,
+            rawBox: row.date_box,
+            minPlausibleYear: earliestYear ?? (prevNonNullYear !== null ? prevNonNullYear - 2 : null),
+          });
+        } else if (
+          // Suspect dropped-"1" month after 2-digit day (e.g. "06.2.2021" -> "06.12.2021", "18.1.2010" -> "18.11.2010")
+          // or dropped leading day digit (e.g. "4.6.99" -> "14.6.99", "1.10.2024" -> "21.10.2024")
+          /^\d{2}[./][12][./](?:19|20)\d{2}$/.test(row.date_raw.trim()) ||
+          (dateVerifyMode === "primary" && /^[1-9][./]\d{1,2}[./](?:\d{2}|(?:19|20)\d{2})$/.test(row.date_raw.trim()))
+        ) {
+          tasks.push({
+            pageIndex: i,
+            kind: "date_verify",
+            raw,
+            row,
+            prevRaw: row.date_raw,
+            rawBox: row.date_box,
+          });
+        }
       }
 
-      const cls = classifyVaccine(row.product_raw);
       if ((cls.vaccine === "unknown" || cls.fuzzy) && !/\.\.|…|\?/.test(row.product_raw ?? "")) {
         const firstLine = row.product_line_boxes?.[0];
         const firstLineTooNarrow =
@@ -583,6 +640,26 @@ function applyStage2DateCandidate(
       }
     }
   }
+  if (task.kind === "date_verify_year" && task.row && match.confidence >= STAGE2_DATE_MIN_CONFIDENCE) {
+    const check = isSafeStage2DateCandidate(task.prevRaw, match.text, match.confidence, birthYear);
+    if (check.accepted && check.dateRaw) {
+      const prevParsed = parseSwissDate(task.prevRaw ?? null, { birthYear });
+      const nextParsed = parseSwissDate(check.dateRaw, { birthYear });
+      if (
+        prevParsed.date &&
+        nextParsed.date &&
+        nextParsed.date_precision === "day" &&
+        prevParsed.date.slice(5, 10) === nextParsed.date.slice(5, 10)
+      ) {
+        const prevYear = Number(prevParsed.date.slice(0, 4));
+        const nextYear = Number(nextParsed.date.slice(0, 4));
+        if (nextYear !== prevYear && (task.minPlausibleYear == null || nextYear >= task.minPlausibleYear)) {
+          task.row.date_raw = check.dateRaw;
+          return true;
+        }
+      }
+    }
+  }
   return false;
 }
 
@@ -675,13 +752,18 @@ async function runStage2RecognitionPass(
           continue;
         }
 
-        if (task.kind === "dob" || task.kind === "date" || task.kind === "date_verify") {
+        if (
+          task.kind === "dob" ||
+          task.kind === "date" ||
+          task.kind === "date_verify" ||
+          task.kind === "date_verify_year"
+        ) {
           if (applyStage2DateCandidate(task, match, birthYear)) {
             resolved.add(i);
           }
         } else if (task.kind === "product" && task.row) {
           if (isSafeStage2ProductCandidate(task.prevRaw, match.text, match.confidence)) {
-            task.row.product_raw = match.text.replace(/\s+/g, " ").trim();
+            task.row.product_raw = mergeStage2ProductText(task.prevRaw, match.text);
             resolved.add(i);
           }
         }
@@ -691,7 +773,13 @@ async function runStage2RecognitionPass(
         const out: number[] = [];
         for (let i = 0; i < pageTasks.length; i++) {
           const task = pageTasks[i];
-          if (!resolved.has(i) && (task.kind === "dob" || task.kind === "date" || task.kind === "date_verify")) {
+          if (
+            !resolved.has(i) &&
+            (task.kind === "dob" ||
+              task.kind === "date" ||
+              task.kind === "date_verify" ||
+              task.kind === "date_verify_year")
+          ) {
             out.push(i);
           }
         }
@@ -781,7 +869,7 @@ async function runStage2RecognitionPass(
           const task = pageTasks[idx];
           const match = prodByBox.get(boxKey(box));
           if (match?.text?.trim() && task.row && isSafeStage2ProductCandidate(task.prevRaw, match.text, match.confidence)) {
-            task.row.product_raw = match.text.replace(/\s+/g, " ").trim();
+            task.row.product_raw = mergeStage2ProductText(task.prevRaw, match.text);
             resolved.add(idx);
           }
         }

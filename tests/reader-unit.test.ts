@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import type { VaccineKey } from "../src/engine/types";
 import { readBooklet } from "../src/reader";
 import { findOfficialCardTableCrop, normalizeDateRawText, parseOcrBoxesToPage } from "../src/reader/backends/layout-parser";
-import { isSafeStage2DateCandidate, isSafeStage2ProductCandidate } from "../src/reader/backends/paddle";
-import { classifyVaccine } from "../src/reader/catalog";
+import { isSafeStage2DateCandidate, isSafeStage2ProductCandidate, mergeStage2ProductText } from "../src/reader/backends/paddle";
+import { classifyVaccine, vaccineEarliestYear } from "../src/reader/catalog";
 import { parseSwissDate } from "../src/reader/dates";
 import { normalizeExtractions } from "../src/reader/normalize";
 import { analyzeStampInkPixels, computeInkFramedBox, cropRowPreviewDataUrl } from "../src/reader/preprocess";
@@ -878,6 +878,51 @@ describe("normalizeExtractions & privacy guardrails", () => {
     expect(entries[3].date).toBeNull();
     expect(entries[3].issue_codes).toEqual([{ code: "date_missing" }, { code: "marked_unclear" }]);
     expect(entries[3].issues).toEqual(["missing date", "marked unclear by reader"]);
+  });
+
+  it("preserves Stage-1 self-reported disclaimers on Stage-2 product updates, classifies clipped DTPa-lP, and flags impossible modern-vaccine years", () => {
+    expect(mergeStage2ProductText("Tetan (dichiarato", "Tetano")).toBe("Tetano (dichiarato)");
+    expect(mergeStage2ProductText("Tetanus et. Pat", "Tetanus")).toBe("Tetanus et. Pat");
+    expect(mergeStage2ProductText("Tetano (dichiarato)", "Tetano (dichiarato)")).toBe("Tetano (dichiarato)");
+    expect(mergeStage2ProductText("Boostrx", "Boostrix")).toBe("Boostrix");
+
+    expect(classifyVaccine("DTPa-lP InfanrixTM")).toMatchObject({ vaccine: "dtpa_ipv", matched: true, fuzzy: false });
+    expect(classifyVaccine("DTPa")).toMatchObject({ vaccine: "dtpa", matched: true, fuzzy: false });
+
+    expect(vaccineEarliestYear("covid_19")).toBe(2020);
+    expect(vaccineEarliestYear("herpes_zoster")).toBe(2017);
+    expect(vaccineEarliestYear("rsv")).toBe(2023);
+    expect(vaccineEarliestYear("tetanus")).toBeNull();
+
+    const page = {
+      fileName: "B8_Dufour_p2.jpg",
+      pageNumber: 2,
+      side: "single" as const,
+      width: 928,
+      height: 1497,
+      jpegBuffer: new Uint8Array(),
+      base64: "",
+    };
+    const { entries } = normalizeExtractions([
+      {
+        page,
+        raw: {
+          is_page1: false,
+          page_heading_raw: null,
+          rows: [
+            { row: 1, date_raw: "10.03.2002", product_raw: "Shingrix*", has_stamp: true },
+            { row: 2, date_raw: "10.03.2025", product_raw: "Shingrix*", has_stamp: true },
+            { row: 3, date_raw: "01.05.2015", product_raw: "Comirnaty", has_stamp: true },
+          ],
+        },
+      },
+    ]);
+    expect(entries[0].confidence).toBe("low");
+    expect(entries[0].issue_codes).toEqual([{ code: "date_out_of_range" }]);
+    expect(entries[1].confidence).toBe("high");
+    expect(entries[1].issue_codes).toEqual([]);
+    expect(entries[2].confidence).toBe("low");
+    expect(entries[2].issue_codes).toEqual([{ code: "date_out_of_range" }]);
   });
 
   it("returns empty result on empty image list", async () => {
