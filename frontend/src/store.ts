@@ -48,7 +48,7 @@ interface State {
   recordStage: 'ask' | 'manual' | 'done';
   /** Vaccine groups to emphasise in the results while a path edge is hovered or open. */
   highlight: VaccineGroup[];
-  scanOpen: boolean;
+  scanDialog: { kind: 'new' } | { kind: 'edit'; scanId: string } | null;
   dataOpen: boolean;
 
   commit: (param: ParamId, value: unknown) => void;
@@ -56,6 +56,7 @@ interface State {
   removeDose: (doseId: string) => void;
   /** Adds checked booklet doses; a confirmed page-1 birth date fills an empty birth date. */
   addScanned: (doses: Dose[], birthDate?: string | null) => void;
+  updateScanned: (scanId: string, edits: (Dose & { id: string })[], additional: Dose[], removedIds: string[], birthDate: string | null) => void;
   reset: () => void;
   loadPreset: (preset: Preset) => void;
   setLang: (lang: Lang) => void;
@@ -65,7 +66,7 @@ interface State {
   setActiveParam: (param: ParamId | null) => void;
   setRecordStage: (stage: State['recordStage']) => void;
   setHighlight: (groups: VaccineGroup[]) => void;
-  setScanOpen: (open: boolean) => void;
+  setScanDialog: (dialog: State['scanDialog']) => void;
   setDataOpen: (open: boolean) => void;
   retry: () => void;
 }
@@ -249,7 +250,7 @@ export const useStore = create<State>((set, get) => {
     activeParam: null,
     recordStage: 'ask',
     highlight: [],
-    scanOpen: false,
+    scanDialog: null,
     dataOpen: false,
 
     commit(param, value) {
@@ -304,7 +305,7 @@ export const useStore = create<State>((set, get) => {
       const added: StoredDose[] = scanned.map((d) => ({ ...d, id: uid('d'), origin: 'scan' }));
       set({
         doses: [...s.doses, ...added],
-        scanOpen: false,
+        scanDialog: null,
         recordStage: 'done',
       });
       if (s.values.history_known !== true) applyCommit('history_known', true);
@@ -315,6 +316,41 @@ export const useStore = create<State>((set, get) => {
           { id: uid('s'), type: 'scan', doseIds: added.map((d) => d.id) },
         ],
       });
+      void run();
+    },
+
+    updateScanned(scanId, edits, additional, removedIds, birthDate) {
+      const s = get();
+      const scan = s.stream.find((item) => item.id === scanId);
+      if (s.scanDialog?.kind !== 'edit' || s.scanDialog.scanId !== scanId || scan?.type !== 'scan') return;
+
+      const updates = new Map(edits.map((dose) => [dose.id, dose]));
+      const removed = new Set(removedIds.filter((id) => scan.doseIds.includes(id)));
+      let tbeChanged = s.doses.some((dose) => removed.has(dose.id) && dose.vaccine === 'tbe');
+      const doses = s.doses.filter((dose) => !removed.has(dose.id)).map((dose) => {
+        const edit = scan.doseIds.includes(dose.id) ? updates.get(dose.id) : undefined;
+        if (!edit) return dose;
+        if ((dose.vaccine === 'tbe' || edit.vaccine === 'tbe') &&
+            (dose.vaccine !== edit.vaccine || dose.date !== edit.date || dose.date_precision !== edit.date_precision ||
+             dose.product !== edit.product || dose.confidence !== edit.confidence)) {
+          tbeChanged = true;
+        }
+        return { ...dose, ...edit };
+      });
+      const added: StoredDose[] = additional.map((dose) => ({ ...dose, id: uid('d'), origin: 'scan' }));
+      const doseIds = [...scan.doseIds.filter((id) => !removed.has(id)), ...added.map((dose) => dose.id)];
+      set({
+        doses: [...doses, ...added],
+        stream: doseIds.length
+          ? s.stream.map((item) => item === scan ? { ...scan, doseIds } : item)
+          : s.stream.filter((item) => item !== scan),
+        scanDialog: null,
+      });
+      if (tbeChanged || added.some((dose) => dose.vaccine === 'tbe')) forgetFact('conditions.tbe_series_verified');
+      if (birthDate !== (s.values.birth_date ?? null)) {
+        if (birthDate) applyCommit('birth_date', birthDate);
+        else forgetFact('birth_date');
+      }
       void run();
     },
 
@@ -332,7 +368,7 @@ export const useStore = create<State>((set, get) => {
         activeParam: null,
         recordStage: 'ask',
         highlight: [],
-        scanOpen: false,
+        scanDialog: null,
         request: buildPayload({ lang: get().lang, values, doses: [] }),
       });
     },
@@ -381,7 +417,7 @@ export const useStore = create<State>((set, get) => {
       void run();
     },
     setHighlight: (highlight) => set({ highlight }),
-    setScanOpen: (scanOpen) => set({ scanOpen }),
+    setScanDialog: (scanDialog) => set({ scanDialog }),
     setDataOpen: (dataOpen) => set({ dataOpen }),
     retry: () => void run(),
   };

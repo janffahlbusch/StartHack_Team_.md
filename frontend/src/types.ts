@@ -47,6 +47,8 @@ export interface Dose {
     self_reported: boolean;
     source: Entry['source'];
     preview?: string; // zoomed crop of the booklet line (data URL)
+    correctedDate?: boolean;
+    correctedProduct?: boolean;
   };
 }
 
