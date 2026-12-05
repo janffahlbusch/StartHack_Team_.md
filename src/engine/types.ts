@@ -1,4 +1,4 @@
-// Shared contract from FORMATS.md (v0.2). Change FORMATS.md and this file together.
+// Shared contract from FORMATS.md (v0.3). Change FORMATS.md and this file together.
 
 export type VaccineKey =
   | "influenza"
@@ -10,13 +10,29 @@ export type VaccineKey =
   | "dt_ipv"
   | "dtpa"
   | "dtpa_ipv"
-  | "pneumo_pcv"
+  | "pneumo_pcv13"
+  | "pneumo_pcv15"
+  | "pneumo_pcv20"
+  | "pneumo_pcv21"
   | "pneumo_ppv23"
   | "men_acwy"
   | "men_b"
   | "rsv"
   | "other"
   | "unknown";
+
+export type RiskCondition =
+  | "heart"
+  | "lung"
+  | "metabolic"
+  | "kidney"
+  | "liver"
+  | "spleen"
+  | "neuro_muscular"
+  | "cancer_or_transplant"
+  | "nursing_home"
+  | "infant_contact"
+  | "health_worker";
 
 export type Confidence = "high" | "medium" | "low";
 
@@ -41,7 +57,6 @@ export interface Entry {
 // Booklet page 1: only what the rules need. Name and street are never extracted.
 export interface BookletPage1 {
   birth_date: string | null;
-  postcode: string | null;
   allergies_raw: string | null; // shown as-is, never interpreted
   remarks_raw: string | null;
 }
@@ -53,7 +68,7 @@ export interface CounterInput {
   conditions: {
     pregnant: boolean | null;
     immunodeficient: boolean | null;
-    risk_conditions: string[] | null;
+    risk_conditions: RiskCondition[] | null; // checklist ticked by the pharmacist
     contraindication_or_allergy_noted: boolean | null;
     post_exposure: boolean | null;
   };

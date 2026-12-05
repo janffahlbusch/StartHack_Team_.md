@@ -6,7 +6,7 @@ One file per booklet: `B1.json` … `B5.json`. Each one holds what a careful hum
 {
   "booklet": "B1",
   "canton_of_pharmacy": "ZH",
-  "page1": { "birth_date": "1992-03-14", "postcode": "8003", "allergies_raw": null, "remarks_raw": null },
+  "page1": { "birth_date": "1992-03-14", "allergies_raw": null, "remarks_raw": null },
   "entries": [ { "...": "Entry format from FORMATS.md, confirmed_by_pharmacist: true" } ],
   "needs_review": ["B1-p4-r3"],
   "expected": { "tbe": { "status": "booster_due" } }
