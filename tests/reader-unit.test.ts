@@ -114,7 +114,7 @@ describe("classifyVaccine (product text only, never heading)", () => {
     expect(classifyVaccine("Infanrix DTPa-IPy").vaccine).toBe("dtpa_ipv");
     expect(classifyVaccine("Prevenar 20e").vaccine).toBe("pneumo_pcv20");
     expect(classifyVaccine("IBoostrix*").vaccine).toBe("dtpa");
-    expect(classifyVaccine("Ta-pur")).toMatchObject({ vaccine: "dt", fuzzy: true });
+    expect(classifyVaccine("Ta-pur")).toMatchObject({ vaccine: "dt", fuzzy: false });
     expect(classifyVaccine("Comirnaty xBB..s").vaccine).toBe("covid_19");
     const tetanoIt = classifyVaccine("Tetano (dichiarato)");
     expect(tetanoIt.vaccine).toBe("tetanus");

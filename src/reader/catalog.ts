@@ -44,7 +44,7 @@ const VACCINE_RULES: ReadonlyArray<{ vaccine: VaccineKey; patterns: RegExp[] }> 
   {
     vaccine: "dt",
     patterns: [
-      /\btd[- ]?pur\b|\btdpur\b/i,
+      /\bt[da][- ]?pur\b|\btdpur\b/i,
       /\bdt[- ]?vax\b/i,
       /dipht[eéh]r.*t[eé]tan/i,
       /(?:^|[\s,(/+])(?:dt|td)(?:$|[\s,.)/+])/i,
@@ -412,11 +412,6 @@ export function classifyVaccine(productRaw: string | null): VaccineClassificatio
   const brandFuzzy = matchSwissBrandFuzzy(trimmed);
   if (brandFuzzy) {
     return { vaccine: brandFuzzy, matched: true, fuzzy: true, unclearReason: null, unclearCode: null };
-  }
-
-  // Cursive handwritten "Td-pur" frequently has "d" read as "a" ("Ta-pur")
-  if (/\bt[da]\s*-\s*pur\b/i.test(trimmed)) {
-    return { vaccine: "dt", matched: true, fuzzy: true, unclearReason: null, unclearCode: null };
   }
 
   return { vaccine: "unknown", matched: false, fuzzy: false, unclearReason: "unrecognized vaccine product", unclearCode: "product_unrecognized" };
