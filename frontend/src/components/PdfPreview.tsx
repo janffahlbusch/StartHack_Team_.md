@@ -159,7 +159,7 @@ export default function PdfPreview({ passages, selected, lang }: { passages: Sou
   }, [rendered]);
 
   if (failed || !url) return (
-    <div role="status" className="grid place-items-center border-b border-line px-5 py-3 text-sm text-muted md:flex-1 md:border-0">
+    <div role="status" className="grid place-items-center px-5 py-3 text-sm text-muted md:flex-1">
       {t.unavailable}
     </div>
   );
