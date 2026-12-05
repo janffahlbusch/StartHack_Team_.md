@@ -31,7 +31,7 @@ function toDose(e: Entry, preview: string | undefined): Dose {
     date,
     date_precision: date ? (e.date_precision ?? 'unknown') : 'unknown',
     confidence: needsCheck(e) ? 'low' : e.confidence,
-    reader: { issues: e.issues, has_stamp: e.has_stamp, self_reported: e.self_reported, source: e.source, preview },
+    reader: { issues: e.issues, issue_codes: e.issue_codes, has_stamp: e.has_stamp, self_reported: e.self_reported, source: e.source, preview },
   };
 }
 
@@ -39,6 +39,9 @@ export interface BookletRead {
   doses: Dose[];
   /** Page 1 birth date as read, unconfirmed. */
   birthDate: string | null;
+  /** Page 1 allergy and remarks text exactly as read. Unconfirmed: shown to the pharmacist, never sent to the rules. */
+  allergiesRaw: string | null;
+  remarksRaw: string | null;
 }
 
 /**
@@ -53,5 +56,10 @@ export async function readBooklet(
   const result = await readPhotos(images, { backend: 'paddle', includeRowPreviews: true, onProgress });
   const doses = result.entries.map((e) => toDose(e, result.rowPreviews?.[e.entry_id]));
   doses.forEach((d, i) => onEntry?.(d, i, doses.length));
-  return { doses, birthDate: result.page1?.birth_date ?? null };
+  return {
+    doses,
+    birthDate: result.page1?.birth_date ?? null,
+    allergiesRaw: result.page1?.allergies_raw ?? null,
+    remarksRaw: result.page1?.remarks_raw ?? null,
+  };
 }

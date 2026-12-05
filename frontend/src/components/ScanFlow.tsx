@@ -17,6 +17,12 @@ import { Button, Icon, IconButton, cx } from './ui';
 import type { Dict } from '../i18n';
 
 type Stage = 'pick' | 'reading' | 'review';
+/** Page 1 free text as read. Shown for review only; never parsed or passed on. */
+interface PageNotes {
+  allergies: string | null;
+  remarks: string | null;
+}
+const NO_NOTES: PageNotes = { allergies: null, remarks: null };
 interface Row extends Dose {
   key: string;
   storedId?: string;
@@ -75,6 +81,7 @@ export function ScanFlow() {
   const [birthText, setBirthText] = useState('');
   const [birthInclude, setBirthInclude] = useState(true);
   const [error, setError] = useState<'scanNoEntries' | 'scanFailed' | 'scanTimedOut' | null>(null);
+  const [notes, setNotes] = useState<PageNotes>(NO_NOTES);
   const fileRef = useRef<HTMLInputElement>(null);
   const birthEdited = useRef(false);
   const exclusionActionFocus = useRef<string | null>(null);
@@ -87,6 +94,7 @@ export function ScanFlow() {
     setReadingRows([]);
     setRemovedIds([]);
     setProgress(null);
+    setNotes(NO_NOTES);
     setError(null);
     setBirthInclude(true);
     birthEdited.current = false;
@@ -123,6 +131,7 @@ export function ScanFlow() {
     setCameraOpen(false);
     setImage(URL.createObjectURL(source[0]));
     setReadingRows([]);
+    if (!append) setNotes(NO_NOTES);
     setError(null);
     setStage('reading');
     const timer = setTimeout(() => {
@@ -159,6 +168,7 @@ export function ScanFlow() {
         birthEdited.current = false;
         setBirthText(formatDate(read.birthDate));
         setBirthInclude(true);
+        setNotes({ allergies: read.allergiesRaw, remarks: read.remarksRaw });
       } else if (!birthEdited.current && read.birthDate) {
         setBirthText((current) => current.trim() ? current : formatDate(read.birthDate));
       }
@@ -360,6 +370,26 @@ export function ScanFlow() {
                     {rows.length ? t.ui.scanReviewHint : fmt(t.ui.dosesOnRecord, { n: 0 })}
                   </p>
                   {error && <p role="alert" className="mb-4 text-[13px] text-review">{t.ui[error]}</p>}
+                  {(notes.allergies || notes.remarks) && (
+                    <section role="note" aria-label={t.ui.scanNotesTitle} className="hatch mb-4 rounded-2xl border border-fg p-3">
+                      <h3 className="text-[14px] font-semibold">{t.ui.scanNotesTitle}</h3>
+                      <p className="mt-0.5 text-[12px] text-muted">{t.ui.scanNotesHint}</p>
+                      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[14px]">
+                        {notes.allergies && (
+                          <>
+                            <dt className="text-muted">{t.ui.scanAllergies}</dt>
+                            <dd className="whitespace-pre-wrap break-words font-mono">{notes.allergies}</dd>
+                          </>
+                        )}
+                        {notes.remarks && (
+                          <>
+                            <dt className="text-muted">{t.ui.scanRemarks}</dt>
+                            <dd className="whitespace-pre-wrap break-words font-mono">{notes.remarks}</dd>
+                          </>
+                        )}
+                      </dl>
+                    </section>
+                  )}
                   {showBirth && (
                     <div
                       className={cx(

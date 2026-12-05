@@ -1,6 +1,7 @@
-import type { BookletPage1, Confidence, Entry } from "../engine/types";
+import type { BookletPage1, Confidence, Entry, ReaderIssue } from "../engine/types";
 import { classifyVaccine } from "./catalog";
 import { parseSwissDate } from "./dates";
+import { issue, issueText } from "./issues";
 import type { PreparedPage, RawPageExtraction, RawRow } from "./types";
 
 const SELF_REPORTED_RE = /lt\.?\s*pat|laut\s+pat|recopi[eé]|copi[eé]|selbst|secondo\s+il\s+paz|riferit[oa]|ricopiat[oa]/i;
@@ -115,41 +116,42 @@ function normalizeRow(
   const hasStamp = Boolean(rawRow.has_stamp);
   const hasSignature = Boolean(rawRow.has_signature);
 
-  const issues: string[] = [...parsedDate.issues];
+  const issues: ReaderIssue[] = [...parsedDate.issueCodes];
   let confidence: Confidence = parsedDate.confidenceCap;
 
-  if (classification.unclearReason) {
-    issues.push(classification.unclearReason);
+  if (classification.unclearCode) {
+    issues.push(issue(classification.unclearCode));
     confidence = minConfidence(confidence, "low");
   } else if (classification.fuzzy) {
-    issues.push("fuzzy-matched product from OCR — please verify");
+    issues.push(issue("product_fuzzy"));
     confidence = minConfidence(confidence, "medium");
   }
 
   if (selfReported) {
-    issues.push("self-reported/copied entry");
+    issues.push(issue("self_reported"));
     confidence = minConfidence(confidence, "low");
   }
 
   if (!hasStamp) {
-    issues.push(hasSignature ? "no official stamp (signature only)" : "no stamp or signature");
+    issues.push(issue(hasSignature ? "stamp_signature_only" : "stamp_missing"));
     confidence = minConfidence(confidence, "medium");
   }
 
   if (rawRow.is_handwritten && !lot && classification.vaccine === "tbe" && parsedDate.issues.length > 0) {
-    issues.push("handwritten entry without sticker or lot");
+    issues.push(issue("handwritten_no_lot"));
     confidence = minConfidence(confidence, "medium");
   }
 
   if (rawRow.is_unclear) {
-    const reason = cleanText(rawRow.unclear_reason) ?? "marked unclear by reader";
-    if (!issues.some((i) => i.toLowerCase() === reason.toLowerCase())) {
-      issues.push(reason);
+    // The reader's own note is kept verbatim; it is not translated or interpreted.
+    const reason = cleanText(rawRow.unclear_reason);
+    if (!issues.some((i) => issueText(i).toLowerCase() === reason?.toLowerCase())) {
+      issues.push(issue("marked_unclear", reason ? { reason } : undefined));
     }
     confidence = minConfidence(confidence, "low");
   }
 
-  const dedupedIssues = Array.from(new Set(issues));
+  const dedupedCodes = issues.filter((item, i) => issues.findIndex((other) => issueText(other) === issueText(item)) === i);
   const rowNumber = rawRow.row > 0 ? rawRow.row : rowIndex + 1;
   const prefix = extractBookletPrefix(page.fileName);
 
@@ -172,7 +174,8 @@ function normalizeRow(
       row: rowNumber,
     },
     confidence,
-    issues: dedupedIssues,
+    issues: dedupedCodes.map(issueText),
+    issue_codes: dedupedCodes,
     confirmed_by_pharmacist: false,
   };
 }
