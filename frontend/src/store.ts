@@ -384,7 +384,7 @@ export const useStore = create<State>((set, get) => {
         if (!edit) return dose;
         if ((dose.vaccine === 'tbe' || edit.vaccine === 'tbe') &&
             (dose.vaccine !== edit.vaccine || dose.date !== edit.date || dose.date_precision !== edit.date_precision ||
-             dose.product !== edit.product || dose.confidence !== edit.confidence)) {
+             dose.product !== edit.product || dose.confirmed !== edit.confirmed)) {
           tbeChanged = true;
         }
         return { ...dose, ...edit };

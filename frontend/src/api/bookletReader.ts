@@ -1,6 +1,5 @@
 import { preloadReader, readBooklet as readPhotos } from '../../../src/reader';
 import type { Entry, VaccineKey } from '../../../src/engine/types';
-import { readerNeedsConfirmation } from '../domain/scanReview';
 import type { Dose, VaccineCode } from '../types';
 
 /**
@@ -27,7 +26,8 @@ function toDose(e: Entry, preview: string | undefined): Dose {
     product: e.product_raw,
     date,
     date_precision: date ? (e.date_precision ?? 'unknown') : 'unknown',
-    confidence: readerNeedsConfirmation(e) ? 'low' : e.confidence,
+    confidence: e.confidence,
+    confirmed: false,
     reader: { issues: e.issues, issue_codes: e.issue_codes, has_stamp: e.has_stamp, self_reported: e.self_reported, source: e.source, preview },
   };
 }

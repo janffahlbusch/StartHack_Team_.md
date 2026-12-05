@@ -1,22 +1,35 @@
-const STAMP_ISSUES = new Set(['stamp_missing', 'stamp_signature_only']);
+import type { ReaderIssueCode } from '../../../src/engine/types';
+import type { Dose } from '../types';
+
+const STAMP_ISSUES = new Set<ReaderIssueCode>(['stamp_missing', 'stamp_signature_only']);
+const DATE_ISSUES = new Set<ReaderIssueCode>([
+  'date_missing', 'date_unreadable', 'date_year_only', 'date_before_birth', 'date_year_unreadable',
+  'date_day_missing', 'date_out_of_range', 'date_slash', 'date_slash_short_year', 'date_short',
+]);
+const PRODUCT_ISSUES = new Set<ReaderIssueCode>(['product_missing', 'product_truncated', 'product_unrecognized', 'product_fuzzy']);
 
 /**
- * Whether a booklet row must be confirmed by the pharmacist before the rules may use it. A missing
- * stamp alone does not need it: the row counts as read and is only highlighted. Any other reader
- * finding (approximate product, ambiguous date, self-reported, ...) does.
+ * Whether a row must be confirmed by the pharmacist before the rules may use it. A missing stamp
+ * alone does not need it: the row counts as read and is only highlighted. Any other reader finding
+ * (approximate product, ambiguous or partial date, self-reported, ...) does, until the pharmacist
+ * corrects that field. Rows without reader evidence (demo, older data) fall back to `confidence`.
  */
-export function readerNeedsConfirmation(e: {
-  confidence: string;
-  date: string | null;
-  vaccine: string;
-  self_reported: boolean;
-  issues: string[];
-  issue_codes?: { code: string }[];
-}): boolean {
-  if (e.confidence === 'low' || e.date === null || e.vaccine === 'unknown' || e.self_reported) return true;
-  // Rows without codes (older data) cannot be told apart: any finding needs confirmation.
-  if (!e.issue_codes) return e.issues.length > 0;
-  return e.issue_codes.some(({ code }) => !STAMP_ISSUES.has(code));
+export function doseNeedsConfirmation(dose: Pick<Dose, 'vaccine' | 'date' | 'confidence' | 'reader'>): boolean {
+  if (dose.date === null || dose.vaccine === 'unknown') return true;
+  const reader = dose.reader;
+  if (!reader) return dose.confidence === 'low';
+  if (reader.self_reported) return true;
+  // Without codes the findings cannot be told apart: any finding needs confirmation.
+  if (!reader.issue_codes) return dose.confidence === 'low' || reader.issues.length > 0;
+  return reader.issue_codes.some(({ code }) =>
+    !STAMP_ISSUES.has(code) &&
+    !(reader.correctedDate && DATE_ISSUES.has(code)) &&
+    !((reader.correctedProduct || reader.correctedVaccine) && PRODUCT_ISSUES.has(code)));
+}
+
+/** What the rules receive as `confirmed_by_pharmacist`. */
+export function isDoseConfirmed(dose: Pick<Dose, 'vaccine' | 'date' | 'confidence' | 'reader' | 'confirmed'>): boolean {
+  return dose.confirmed || !doseNeedsConfirmation(dose);
 }
 
 /**

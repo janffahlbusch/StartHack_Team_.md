@@ -1,35 +1,61 @@
 import { describe, expect, it } from 'vitest';
 import { DICTS } from '../i18n';
 import { LANGS } from '../types';
-import { readerNeedsConfirmation, scanBlocker, scanExclusion, scanTier } from './scanReview';
+import type { Dose } from '../types';
+import { doseNeedsConfirmation, isDoseConfirmed, scanBlocker, scanExclusion, scanTier } from './scanReview';
 
-const read = (codes: string[], over: Partial<Parameters<typeof readerNeedsConfirmation>[0]> = {}) => ({
-  confidence: 'medium', date: '2021-04-28', vaccine: 'covid_19', self_reported: false,
-  issues: codes, issue_codes: codes.map((code) => ({ code })), ...over,
+type Reader = NonNullable<Dose['reader']>;
+const scanned = (codes: string[], reader: Partial<Reader> = {}, over: Partial<Dose> = {}): Dose => ({
+  vaccine: 'covid19', product: 'Comirnaty', date: '2021-04-28', date_precision: 'day', confidence: 'medium', confirmed: false,
+  reader: {
+    issues: codes, issue_codes: codes.map((code) => ({ code })) as Reader['issue_codes'], has_stamp: true, self_reported: false,
+    source: { kind: 'booklet', file: 'B3.jpg', page: 3, row: 1 }, ...reader,
+  },
+  ...over,
 });
 
-describe('reader rows the pharmacist must confirm', () => {
+describe('rows the pharmacist must confirm', () => {
   it('counts a row whose only finding is the stamp as read', () => {
-    expect(readerNeedsConfirmation(read(['stamp_missing']))).toBe(false);
-    expect(readerNeedsConfirmation(read(['stamp_signature_only']))).toBe(false);
-    expect(readerNeedsConfirmation(read([], { confidence: 'high' }))).toBe(false);
+    expect(doseNeedsConfirmation(scanned(['stamp_missing']))).toBe(false);
+    expect(doseNeedsConfirmation(scanned(['stamp_signature_only']))).toBe(false);
+    expect(doseNeedsConfirmation(scanned([], {}, { confidence: 'high' }))).toBe(false);
   });
 
   it('asks for confirmation when any other finding could change the vaccine or the date', () => {
-    expect(readerNeedsConfirmation(read(['product_fuzzy']))).toBe(true);
-    expect(readerNeedsConfirmation(read(['date_slash', 'stamp_missing']))).toBe(true);
-    expect(readerNeedsConfirmation(read(['date_year_only', 'stamp_missing']))).toBe(true);
+    expect(doseNeedsConfirmation(scanned(['product_fuzzy']))).toBe(true);
+    expect(doseNeedsConfirmation(scanned(['date_slash', 'stamp_missing']))).toBe(true);
+    expect(doseNeedsConfirmation(scanned(['date_year_only', 'stamp_missing']))).toBe(true);
+    expect(doseNeedsConfirmation(scanned(['marked_unclear']))).toBe(true);
   });
 
-  it('asks for confirmation of self-reported, low, undated or unclassified rows', () => {
-    expect(readerNeedsConfirmation(read([], { self_reported: true }))).toBe(true);
-    expect(readerNeedsConfirmation(read([], { confidence: 'low' }))).toBe(true);
-    expect(readerNeedsConfirmation(read([], { date: null }))).toBe(true);
-    expect(readerNeedsConfirmation(read([], { vaccine: 'unknown' }))).toBe(true);
+  it('asks for confirmation of self-reported, undated or unclassified rows', () => {
+    expect(doseNeedsConfirmation(scanned([], { self_reported: true }))).toBe(true);
+    expect(doseNeedsConfirmation(scanned([], {}, { date: null }))).toBe(true);
+    expect(doseNeedsConfirmation(scanned([], {}, { vaccine: 'unknown' }))).toBe(true);
+  });
+
+  it('clears only the findings of the field the pharmacist corrected', () => {
+    // Missing date on an unstamped row: entering the date resolves it, the stamp stays a note.
+    expect(doseNeedsConfirmation(scanned(['date_missing', 'stamp_missing'], { correctedDate: true }))).toBe(false);
+    expect(doseNeedsConfirmation(scanned(['product_fuzzy'], { correctedProduct: true }))).toBe(false);
+    expect(doseNeedsConfirmation(scanned(['product_unrecognized'], { correctedVaccine: true }))).toBe(false);
+    // Fixing the date leaves a product finding open.
+    expect(doseNeedsConfirmation(scanned(['date_slash', 'product_fuzzy'], { correctedDate: true }))).toBe(true);
   });
 
   it('treats any finding as needing confirmation when codes are missing', () => {
-    expect(readerNeedsConfirmation(read([], { issues: ['no stamp or signature'], issue_codes: undefined }))).toBe(true);
+    expect(doseNeedsConfirmation(scanned([], { issues: ['no stamp or signature'], issue_codes: undefined }))).toBe(true);
+  });
+
+  it('uses the confidence for rows without reader evidence, so a demo row can be checked', () => {
+    expect(doseNeedsConfirmation({ ...scanned([]), reader: undefined, confidence: 'low' })).toBe(true);
+    expect(doseNeedsConfirmation({ ...scanned([]), reader: undefined, confidence: 'medium' })).toBe(false);
+  });
+
+  it('sends a row as confirmed once the pharmacist checks it', () => {
+    expect(isDoseConfirmed(scanned(['product_fuzzy']))).toBe(false);
+    expect(isDoseConfirmed(scanned(['product_fuzzy'], {}, { confirmed: true }))).toBe(true);
+    expect(isDoseConfirmed(scanned(['stamp_missing']))).toBe(true);
   });
 });
 
