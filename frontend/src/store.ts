@@ -136,7 +136,7 @@ let evalSeq = 0;
 let presetSeq = 0;
 
 export const useStore = create<State>((set, get) => {
-  const initialLang = stored<Lang>('piks.lang', (x) => LANGS.includes(x as Lang), browserLang());
+  const initialLang = stored<Lang>('clara.lang', (x) => LANGS.includes(x as Lang), browserLang());
   const initialValues = freshValues();
 
   function forgetFact(param: ParamId) {
@@ -254,7 +254,7 @@ export const useStore = create<State>((set, get) => {
         fill('conditions.work_or_travel', f.work_or_travel);
       }
       stream = upsertEntry(stream, param);
-      if (param === 'canton') persist('piks.canton', value as string);
+      if (param === 'canton') persist('clara.canton', value as string);
     }
     set({ values, answered, doses, stream });
   }
@@ -285,7 +285,7 @@ export const useStore = create<State>((set, get) => {
     screen: 'home',
     importWarnings: [],
     lang: initialLang,
-    theme: stored<Theme>('piks.theme', (x) => x === 'dark' || x === 'light', 'light'),
+    theme: stored<Theme>('clara.theme', (x) => x === 'dark' || x === 'light', 'light'),
     values: initialValues,
     answered: {},
     doses: [],
@@ -445,13 +445,13 @@ export const useStore = create<State>((set, get) => {
     },
 
     setLang(lang) {
-      persist('piks.lang', lang);
+      persist('clara.lang', lang);
       set({ lang });
       if (get().screen === 'questionnaire') void run();
     },
 
     setTheme(theme) {
-      persist('piks.theme', theme);
+      persist('clara.theme', theme);
       set({ theme });
     },
 

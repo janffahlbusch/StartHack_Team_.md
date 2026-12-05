@@ -1,4 +1,4 @@
-# Piks frontend
+# Clara frontend
 
 Run `npm install` and `npm run dev` from the repository root. The root
 `.env.local` holds `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (the public

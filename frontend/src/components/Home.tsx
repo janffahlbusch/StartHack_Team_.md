@@ -1,7 +1,6 @@
 import type { ReactElement, SVGProps } from 'react';
 import { DICTS } from '../i18n';
 import { useStore } from '../store';
-import { Mark } from './Glyphs';
 import { BRAND } from './Header';
 import { Icon } from './ui';
 
@@ -14,8 +13,7 @@ export function Home() {
     <main className="scroll-quiet grid min-h-0 flex-1 overflow-y-auto px-5 pb-16 pt-8 sm:px-8">
       <div className="mx-auto my-auto w-full max-w-2xl">
         <div className="mb-10 flex flex-col items-center gap-4 text-center sm:mb-12">
-          <Mark size={58} />
-          <h1 className="display text-6xl sm:text-7xl">{BRAND}</h1>
+          <h1 className="wordmark text-7xl sm:text-8xl">{BRAND}</h1>
           <p className="text-sm text-muted">{t.ui.fictionalOnly}</p>
         </div>
         <div className="mx-auto grid max-w-sm">

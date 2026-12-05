@@ -4,10 +4,9 @@ import { PRESETS } from '../demo/presets';
 import { DICTS, formatDate } from '../i18n';
 import { useStore } from '../store';
 import { LANGS, type Lang } from '../types';
-import { Mark } from './Glyphs';
 import { Button, Icon, IconButton, cx } from './ui';
 
-export const BRAND = 'Piks';
+export const BRAND = 'Clara';
 
 export function Header() {
   const screen = useStore((s) => s.screen);
@@ -15,7 +14,6 @@ export function Header() {
   const theme = useStore((s) => s.theme);
   const canton = useStore((s) => s.request.input.pharmacy_canton);
   const date = useStore((s) => s.request.input.today ?? s.response?.evaluated_on);
-  const busy = useStore((s) => s.engine === 'loading');
   const setLang = useStore((s) => s.setLang);
   const setTheme = useStore((s) => s.setTheme);
   const requestFocus = useStore((s) => s.requestFocus);
@@ -27,9 +25,8 @@ export function Header() {
   return (
     <header className={cx('flex h-16 shrink-0 items-center gap-1 px-3 sm:gap-2 sm:px-5', screen !== 'home' && 'border-b border-line')}>
       {screen !== 'home' && (
-        <button type="button" onClick={goHome} aria-label={t.ui.home} className="mr-1 flex shrink-0 items-center gap-2.5 rounded-lg sm:mr-2">
-          <Mark size={24} busy={busy} />
-          <span className="hidden text-[19px] font-bold tracking-[-0.04em] sm:inline">{BRAND}</span>
+        <button type="button" onClick={goHome} aria-label={t.ui.home} className="wordmark mr-1 shrink-0 rounded-lg text-[22px] sm:mr-2">
+          {BRAND}
         </button>
       )}
 
