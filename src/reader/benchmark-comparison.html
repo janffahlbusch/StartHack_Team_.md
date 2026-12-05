@@ -473,8 +473,9 @@
       <p class="eyebrow">Cost</p>
       <h2>Clara costs $0 per scan. Every cloud model bills each booklet.</h2>
       <div class="body">
+        <p class="panel-title">Cost per 1,000 booklets</p>
         ${columnChart(byCost, (r) => r.usdPer1k, {
-          max: maxCost, gridStep: 5, height: 300, fmt: money, down: true, note: "Cost per 1,000 booklets · longer bar = more expensive",
+          max: maxCost, gridStep: 5, height: 300, fmt: money,
           tip: (r) => `${name(r.model)}: ${money(r.usdPer1k)} per 1,000 booklets${r.tokensPerBooklet ? ` · ~${r.tokensPerBooklet.toLocaleString("en")} tokens per booklet` : " · runs in the browser"}`,
         })}
       </div>
