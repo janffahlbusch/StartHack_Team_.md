@@ -26,6 +26,8 @@ export const en = {
     entries: { label: "Vaccine dose", q: "Add a documented vaccine dose." },
     risk_screen: { label: "Risk factors", q: "Does any of this apply to the patient?" },
     risk_groups: { label: "Risk groups", q: "Is the patient in a risk group for one of these vaccinations?" },
+    rsv_risk: { label: "RSV risk group", q: "Is the patient in a risk group for RSV?" },
+    rsv_risk_level: { label: "RSV risk", q: "Is the RSV risk high or very high?" },
     'conditions.pregnant': { label: "Pregnancy", q: "Is the patient pregnant?" },
     'conditions.immunodeficient': { label: "Immunodeficiency", q: "Does the patient have an immunodeficiency?" },
     'conditions.autoimmune': { label: "Autoimmune disease", q: "Does the patient have an autoimmune disease?" },
@@ -46,7 +48,8 @@ export const en = {
     'conditions.risk_conditions': { nursing_home: "Nursing home resident", infant_contact: "Regular contact with infants under 6 months", risk_person_contact: "Regular contact with people at risk from influenza", health_worker: "Healthcare worker" },
     visit_reason: { routine: "Routine check", injury: "Injury", travel: "Travel", occupational: "Occupational", patient_request: "Patient request" },
     risk_screen: { pregnant: "Pregnant", autoimmune: "Autoimmune disease", contraindication_or_allergy_noted: "Known contraindication or allergy to a vaccine" },
-    risk_groups: { influenza_risk: "Influenza", covid_risk: "COVID-19", pneumo_risk: "Pneumococcal", rsv_high_risk: "RSV: high risk", rsv_very_high_risk: "RSV: very high risk", men_risk: "Meningococcal" },
+    risk_groups: { influenza_risk: "Influenza", covid_risk: "COVID-19", pneumo_risk: "Pneumococcal", rsv_risk: "RSV", rsv_high_risk: "RSV: high risk", rsv_very_high_risk: "RSV: very high risk", men_risk: "Meningococcal" },
+    rsv_risk_level: { high: "High risk", very_high: "Very high risk" },
   },
 
   vaccines: {

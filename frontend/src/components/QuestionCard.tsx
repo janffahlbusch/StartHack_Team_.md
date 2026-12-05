@@ -200,7 +200,11 @@ function MultiChoice({ def, lang, initial, onDone }: { def: ParamDef; lang: Lang
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Enter' && (document.activeElement?.tagName ?? 'BODY') !== 'BUTTON') onDone(picked);
+      if (e.key === 'Enter' && (document.activeElement?.tagName ?? 'BODY') !== 'BUTTON') {
+        // Without this the same Enter also "clicks" the first option of a follow-up card (RSV risk level).
+        e.preventDefault();
+        onDone(picked);
+      }
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

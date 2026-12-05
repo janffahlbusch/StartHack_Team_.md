@@ -27,6 +27,8 @@ export const de: Dict = {
     entries: { label: "Impfdosis", q: "Dokumentierte Impfdosis erfassen." },
     risk_screen: { label: "Risikofaktoren", q: "Trifft etwas davon auf die Person zu?" },
     risk_groups: { label: "Risikogruppen", q: "Gehört die Person bei einer dieser Impfungen zu einer Risikogruppe?" },
+    rsv_risk: { label: "Risikogruppe RSV", q: "Gehört die Person zu einer Risikogruppe für RSV?" },
+    rsv_risk_level: { label: "RSV-Risiko", q: "Ist das RSV-Risiko hoch oder sehr hoch?" },
     'conditions.pregnant': { label: "Schwangerschaft", q: "Ist die Patientin schwanger?" },
     'conditions.immunodeficient': { label: "Immunschwäche", q: "Besteht eine Immunschwäche?" },
     'conditions.autoimmune': { label: "Autoimmunerkrankung", q: "Besteht eine Autoimmunerkrankung?" },
@@ -47,7 +49,8 @@ export const de: Dict = {
     'conditions.risk_conditions': { nursing_home: "Wohnt im Pflegeheim", infant_contact: "Regelmässiger Kontakt mit Säuglingen unter 6 Monaten", risk_person_contact: "Regelmässiger Kontakt mit Personen mit erhöhtem Gripperisiko", health_worker: "Gesundheitsfachperson" },
     visit_reason: { routine: "Routinekontrolle", injury: "Verletzung", travel: "Reise", occupational: "Beruflich", patient_request: "Patientenwunsch" },
     risk_screen: { pregnant: "Schwanger", autoimmune: "Autoimmunerkrankung", contraindication_or_allergy_noted: "Bekannte Kontraindikation oder Allergie gegen einen Impfstoff" },
-    risk_groups: { influenza_risk: "Grippe", covid_risk: "COVID-19", pneumo_risk: "Pneumokokken", rsv_high_risk: "RSV: hohes Risiko", rsv_very_high_risk: "RSV: sehr hohes Risiko", men_risk: "Meningokokken" },
+    risk_groups: { influenza_risk: "Grippe", covid_risk: "COVID-19", pneumo_risk: "Pneumokokken", rsv_risk: "RSV", rsv_high_risk: "RSV: hohes Risiko", rsv_very_high_risk: "RSV: sehr hohes Risiko", men_risk: "Meningokokken" },
+    rsv_risk_level: { high: "Hohes Risiko", very_high: "Sehr hohes Risiko" },
   },
 
   vaccines: {
