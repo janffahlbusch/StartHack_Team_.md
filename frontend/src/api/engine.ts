@@ -44,3 +44,9 @@ export async function evaluate(request: ConsultationRequest): Promise<EngineResp
   }
   return { ...visit, required_inputs: [...required.values()], sources, infoMessages: loaded.rulebook.messages };
 }
+
+/** Version and hash of the rulebook in use, or null when it cannot be loaded. */
+export async function currentRulebook(): Promise<{ rules_version: string; rulebook_sha256: string } | null> {
+  const loaded = await getRulebook().catch(() => null);
+  return loaded?.ok ? { rules_version: loaded.rulebook.version, rulebook_sha256: loaded.sha256 } : null;
+}

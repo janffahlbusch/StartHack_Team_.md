@@ -4,6 +4,7 @@ import { BASICS, SCREENS, isParamId, isScreen, visitReasonFields, type ParamId, 
 import { TODAY } from '../../src/settings';
 import { buildPayload, type StoredDose, type Values } from './domain/payload';
 import { CANTON_BY_CODE, type VaccineGroup } from './domain/vaccines';
+import type { HandoffWarning } from '../../src/handoff';
 import { LANGS, type ConsultationRequest, type Dose, type EngineResponse, type Lang, type RequiredInput } from './types';
 
 export type Theme = 'dark' | 'light';
@@ -60,7 +61,9 @@ interface State {
   updateScanned: (scanId: string, edits: (Dose & { id: string })[], additional: Dose[], removedIds: string[], birthDate: string | null) => void;
   reset: () => void;
   goHome: () => void;
-  showImportedResults: (request: ConsultationRequest, response: EngineResponse) => void;
+  /** Set when the shown results come from a scanned QR made with other rules. Cleared by a new consultation. */
+  importWarnings: HandoffWarning[];
+  showImportedResults: (request: ConsultationRequest, response: EngineResponse, warnings?: HandoffWarning[]) => void;
   loadPreset: (preset: Preset) => void;
   setLang: (lang: Lang) => void;
   setTheme: (theme: Theme) => void;
@@ -257,12 +260,14 @@ export const useStore = create<State>((set, get) => {
       highlight: [],
       scanDialog: null,
       dataOpen: false,
+      importWarnings: [],
       request: buildPayload({ lang: get().lang, values, doses: [] }),
     });
   }
 
   return {
     screen: 'home',
+    importWarnings: [],
     lang: initialLang,
     theme: stored<Theme>('piks.theme', (x) => x === 'dark' || x === 'light', 'dark'),
     values: initialValues,
@@ -387,8 +392,8 @@ export const useStore = create<State>((set, get) => {
       clearConsultation('home');
     },
 
-    showImportedResults(request, response) {
-      set({ screen: 'results', request, response });
+    showImportedResults(request, response, warnings = []) {
+      set({ screen: 'results', request, response, importWarnings: warnings });
     },
 
     loadPreset(preset) {

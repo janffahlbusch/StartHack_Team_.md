@@ -242,7 +242,7 @@ Every `VaccineResult` (`answer`, `follow_up_question` and `unknown`) carries `in
 - `importHandoff(scanned, current | null)` accepts a bare token or a URL with `#h=<token>`. It returns `{ input, history, previous, warnings }` or `{ ok: false, error }` (`malformed`, `unsupported_version`, `too_large`, `invalid_input`). The next run always recalculates; `diffOutputs(previous.output.results, newResults)` lists the vaccines whose decisive fields changed.
 - Warnings: `rules_version_changed` (`from`, `to`), `rulebook_changed` (same version label, different SHA), `engine_version_changed`, `rules_version_unverified` (current rulebook not loaded, pass `null`).
 
-Token: `H1.` + base64url(deflate-raw(JSON)), at most 2000 characters (QR error correction M). Payload:
+Token: `H2.` + base64url(deflate-raw(wire JSON)), at most 2000 characters (QR error correction M). The wire JSON is a positional array (entries, history and output as arrays, enum values as indexes, rulebook SHA cut to 16 hex characters) so a typical run fits a version-24 QR; decoding restores the payload below:
 
 ```json
 {
