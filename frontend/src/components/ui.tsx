@@ -70,6 +70,11 @@ export const Icon = {
       <path d="M4 4l8 8M12 4l-8 8" />
     </svg>
   ),
+  calendar: (p: SVGProps<SVGSVGElement>) => (
+    <svg {...base(p)}>
+      <path d="M3 4.5h10v8.5H3zM3 7.5h10M5.5 2.5v3M10.5 2.5v3" />
+    </svg>
+  ),
   plus: (p: SVGProps<SVGSVGElement>) => (
     <svg {...base(p)}>
       <path d="M8 3v10M3 8h10" />
