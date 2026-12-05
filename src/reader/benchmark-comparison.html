@@ -169,6 +169,21 @@
     .checklist > div { border-bottom: 0; padding: 2px 0; }
     .checklist .det { border-bottom: 1px solid var(--grid); padding-bottom: 12px; margin-bottom: 8px; }
   }
+  .flow { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; counter-reset: step; }
+  .step { position: relative; background: var(--surface-2); border-radius: 12px; padding: 14px 14px 13px; }
+  .step::before { counter-increment: step; content: counter(step); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ours); color: #fff; font-size: 12px; font-weight: 700; margin-bottom: 9px; }
+  .step:not(:last-child)::after { content: "→"; position: absolute; right: -10px; top: 14px; width: 10px; text-align: center; color: var(--ours); font-size: 16px; font-weight: 700; }
+  .step h3 { margin: 0 0 4px; font-size: 14.5px; font-weight: 700; letter-spacing: -.01em; }
+  .step p { margin: 0; font-size: 12.5px; color: var(--text-2); line-height: 1.4; }
+  .step.key { background: var(--ours-soft); }
+  .examples { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+  .ex { border: 1px solid var(--rule); border-radius: 10px; padding: 11px 14px; display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 3px; align-items: center; font-size: 13.5px; }
+  .ex .k { font-size: 11px; font-weight: 650; color: var(--text-3); text-transform: uppercase; letter-spacing: .04em; }
+  .ex code { font: 600 13px ui-monospace, "SF Mono", Consolas, monospace; background: var(--surface-2); padding: 1px 6px; border-radius: 5px; }
+  .ex.good { border-left: 4px solid var(--good); }
+  .ex.warn { border-left: 4px solid var(--critical); }
+  .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  @media (max-width: 960px) { .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } .step::after { display: none; } .examples { grid-template-columns: 1fr; } }
   .split { display: grid; grid-template-columns: 1.25fr 1fr; gap: 34px; align-items: start; }
   @media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
   .panel-title { font-size: 14px; font-weight: 650; margin: 0 0 12px; }
@@ -304,6 +319,36 @@
       ${foot(`On-device: <code>node scripts/eval-reader.mjs --models v5-latin-mobile</code>, 12 booklets (B1–B5, B7–B11 fictional + R1–R2 anonymized real cards, kept local), ${f1(full.sPerBooklet)} s/booklet warm on a laptop CPU.`)}`,
   });
 
+  // 1a — How the reader works
+  slides.push({
+    id: "how-it-works",
+    html: `
+      <p class="eyebrow">How our reader works</p>
+      <h2>From a phone photo to checked vaccination rows, inside the browser</h2>
+      <p class="sub">Specialised text recognition plus explicit Swiss rules. There is no chat AI that could make up an answer.</p>
+      <div class="body">
+        <div class="flow">
+          <div class="step"><h3>Prepare the photo</h3><p>Split two-page spreads, skip blank pages, crop to the vaccination table</p></div>
+          <div class="step"><h3>Read every line</h3><p>PaddleOCR finds and reads each piece of text, printed or handwritten</p></div>
+          <div class="step"><h3>Rebuild the table</h3><p>Sort the text into rows and columns: date, vaccine, stamp. The page heading names the disease</p></div>
+          <div class="step"><h3>Second look</h3><p>Zoom into cells that failed and re-read them with two more recognisers. Accept only confident, consistent results</p></div>
+          <div class="step"><h3>Understand</h3><p>Parse Swiss date formats, map brands to vaccines with the Swissmedic product list, detect stamps and "self-reported" notes</p></div>
+          <div class="step key"><h3>Flag, don't guess</h3><p>Anything unclear stays empty with a reason. The pharmacist confirms before the rules engine answers</p></div>
+        </div>
+        <div class="examples">
+          <div class="ex good"><span class="k">Booklet</span><span><code>Boostrix® dTpa</code> · <code>03.09.2008</code> · stamp</span><span class="k">Reader</span><span>dTpa, 3 Sep 2008, stamp found → <b>read exactly</b></span></div>
+          <div class="ex warn"><span class="k">Booklet</span><span><code>FSME Immun</code> · smudged <code>19/1/16</code></span><span class="k">Reader</span><span>TBE, date left empty → <b>flagged for the pharmacist</b></span></div>
+        </div>
+        <div class="badges">
+          <span class="pill good">✓ Runs in the browser · 0 bytes uploaded</span>
+          <span class="pill good">✓ Nothing stored</span>
+          <span class="pill good">✓ Page 1: only birth date, allergies, remarks. Never name or address</span>
+          <span class="pill neutral">Every entry unconfirmed until the pharmacist checks it</span>
+        </div>
+      </div>
+      ${foot("Code: <code>src/reader/</code>: preprocess.ts (photo prep), backends/paddle.ts (2-stage PP-OCRv5/v6 in ONNX), backends/layout-parser.ts (table), dates.ts + catalog.ts + normalize.ts (understanding and confidence).")}`,
+  });
+
   // 1b — The judges' accuracy checklist, line by line
   const fr = full.perBooklet.filter((b) => ["B2", "B5"].includes(b.booklet));
   const frRows = fr.reduce((a, b) => { const [n, d] = b.strict.split("/").map(Number); return [a[0] + n, a[1] + d]; }, [0, 0]);
@@ -387,7 +432,7 @@
   slides.push({
     id: "speed",
     html: `
-      <p class="eyebrow">Speed</p>
+      <p class="eyebrow">Backup · Speed</p>
       <h2>${f1(ours.sPerBooklet)} s per booklet on a laptop CPU: as fast as most cloud APIs, without the upload</h2>
       <p class="sub">Wall-clock time from photos to structured rows. Cloud models were sent 3 pages in parallel.</p>
       <div class="body">
@@ -406,7 +451,7 @@
   slides.push({
     id: "privacy-cost",
     html: `
-      <p class="eyebrow">Privacy & cost</p>
+      <p class="eyebrow">Backup · Privacy & cost</p>
       <h2>Cloud models get accuracy by uploading patient data. Ours stays in the pharmacy, at no cost per scan.</h2>
       <div class="body">
         <div class="tbl-wrap"><table>
@@ -516,6 +561,10 @@
       </div>
       ${foot(SCOPE.replace("cost-efficient cloud tiers a pharmacy chain would deploy", "flagship cloud tier") + ". Silent errors are 1–2 per model on 139 rows: enough to show it happens, not a reliability ranking.")}`,
   });
+
+  // Main flow is accuracy; speed, privacy/cost and flagships are backup slides for Q&A.
+  const ORDER = ["headline", "how-it-works", "accuracy-checklist", "accuracy", "safety", "on-device-12", "matrix", "backup-flagship", "speed", "privacy-cost"];
+  slides.sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
 
   const deck = document.getElementById("deck");
   deck.innerHTML = slides.map((s) => `<section class="slide" id="${s.id}" aria-label="${s.id}"><button class="png" type="button" data-export="${s.id}">PNG</button>${s.html}</section>`).join("");
