@@ -253,6 +253,7 @@ export const en = {
       doseDate: 'When was it given?',
       doseDateHint: 'Exact date, month or only the year',
       doseProduct: 'Product, as written in the booklet (optional)',
+      doseProductPlaceholder: 'Name or abbreviation from the booklet',
       addDose: 'Add dose',
       dosesAdded: 'Doses added: {n}',
       doneTitle: 'All questions answered',

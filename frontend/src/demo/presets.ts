@@ -31,7 +31,7 @@ export const PRESETS: Preset[] = [
       ['birth_date', '1995-06-22'],
       ['visit_reason', 'patient_request'],
       ['history_known', true],
-      ['entries', { vaccine: 'dtpa', product: 'Boostrix', date: '2015-09-10', date_precision: 'day', confidence: 'high' }],
+      ['entries', { vaccine: 'dtpa', product: 'dTpa', date: '2015-09-10', date_precision: 'day', confidence: 'high' }],
       ['risk_screen', ['pregnant']],
       ['risk_groups', []],
     ],

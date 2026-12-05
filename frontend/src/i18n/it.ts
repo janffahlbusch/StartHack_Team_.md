@@ -254,6 +254,7 @@ export const it: Dict = {
       doseDate: 'Quando è stata fatta?',
       doseDateHint: 'Data esatta, mese o solo l’anno',
       doseProduct: 'Prodotto, come scritto nel libretto (facoltativo)',
+      doseProductPlaceholder: 'Nome o sigla dal libretto',
       addDose: 'Aggiungi dose',
       dosesAdded: 'Dosi registrate: {n}',
       doneTitle: 'Tutte le domande hanno una risposta',
