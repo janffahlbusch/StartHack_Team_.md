@@ -120,6 +120,8 @@ export const it: Dict = {
     due: 'da fare',
     waitingBasics: 'In attesa dei dati di base',
     resolved: '{n} di {total} valutate',
+    handout: 'Promemoria per la persona',
+    handoutHint: 'Una pagina A4 da portare a casa (PDF)',
 
     rec: {
       recommended: 'Da fare',

@@ -12,6 +12,7 @@ import { REFERENCES } from '../i18n/references';
 import { basicsMissing, screenValue, useStore } from '../store';
 import type { Lang } from '../types';
 import { VaccineGlyph } from './Glyphs';
+import { PatientHandout } from './PatientHandout';
 import { DocumentLinks, type ReaderSelection } from './SourceReader';
 import { Icon, cx } from './ui';
 import { VaccineInfoPreview, VaccineInfoReader, VaccinePanel } from './VaccineInformation';
@@ -114,6 +115,8 @@ export function Outcome({ onOpenSources, dismissDisabled }: {
             </div>
           </div>
         </div>
+
+        {response && !waiting && <PatientHandout />}
 
         {sameVisit && sameVisit.same_visit === 'allowed' && (
           <div className="mb-3 rounded-2xl border border-line p-4 text-[13px]">
