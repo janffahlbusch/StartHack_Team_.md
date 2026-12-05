@@ -23,6 +23,7 @@ const VACCINE_RULES: ReadonlyArray<{ vaccine: VaccineKey; patterns: RegExp[] }> 
       /\bvaxelis\b/i,
       /[db]i?te\s*pe[rn].*po[lt]io/i,
       /\b[db8s]tp[ae]?[- +/]*(?:(?:h|li)ep[ab][- +/]*)?(?:po[lt]i[o0]|[ie1dl]p[vy])\b/i,
+      /\b[db8s]tp[ae]?[- +/]+[ie1dl]p\b/i,
       /\bdtpa[- +/]*ipv\b/i,
     ],
   },
@@ -415,4 +416,22 @@ export function classifyVaccine(productRaw: string | null): VaccineClassificatio
   }
 
   return { vaccine: "unknown", matched: false, fuzzy: false, unclearReason: "unrecognized vaccine product", unclearCode: "product_unrecognized" };
+}
+
+/**
+ * Earliest clinically plausible calendar year for modern vaccines that did not exist before
+ * initial regulatory approval (e.g. COVID-19 mRNA/vector 2020, recombinant Shingrix 2017, RSV 2023).
+ * Used to trigger Stage-2 year verification and prevent silent OCR year misreads (e.g. 2025 -> 2002).
+ */
+export function vaccineEarliestYear(vaccine: VaccineKey): number | null {
+  switch (vaccine) {
+    case "covid_19":
+      return 2020;
+    case "herpes_zoster":
+      return 2017;
+    case "rsv":
+      return 2023;
+    default:
+      return null;
+  }
 }

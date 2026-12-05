@@ -46,7 +46,7 @@ const rules: Rulebook = {
 };
 
 const doses: StoredDose[] = ['2015-04-03', '2015-05-08', '2016-01-19'].map((date, i) => ({
-  id: `dose-${i}`, vaccine: 'tbe', date, date_precision: 'day', product: null, confidence: 'high', origin: 'scan',
+  id: `dose-${i}`, vaccine: 'tbe', date, date_precision: 'day', product: null, confidence: 'high', confirmed: true, origin: 'scan',
 }));
 
 function request() {

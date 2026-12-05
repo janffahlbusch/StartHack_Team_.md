@@ -50,6 +50,7 @@ describe('reader issue labels', () => {
       date: '2013-06-01',
       date_precision: 'month',
       confidence: 'low',
+      confirmed: false,
       reader: reader({ issues: ['unreadable or missing day in date'], issue_codes: [{ code: 'date_day_missing' }] }),
     };
     const [entry] = buildPayload({ lang: 'de', values: {}, doses: [dose] }).input.entries;

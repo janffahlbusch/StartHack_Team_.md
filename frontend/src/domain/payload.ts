@@ -1,3 +1,4 @@
+import { isDoseConfirmed } from './scanReview';
 import { TARGETS, type CounterInput, type Entry, type VaccineKey } from '../../../src/engine/types';
 import { INDICATIONS, type ConsultationRequest, type Dose, type Lang, type VaccineCode } from '../types';
 import type { ParamId } from './params';
@@ -54,7 +55,7 @@ export function entryReviewFields(dose: Dose) {
     vaccine: ENTRY_VACCINE[dose.vaccine],
     date,
     date_precision: date ? (dose.date_precision as Entry['date_precision']) : null,
-    confirmed_by_pharmacist: dose.confidence !== 'low',
+    confirmed_by_pharmacist: isDoseConfirmed(dose),
   };
 }
 

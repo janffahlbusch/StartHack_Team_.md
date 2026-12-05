@@ -3,9 +3,15 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { VaccineKey } from "../src/engine/types";
 import { readBooklet } from "../src/reader";
-import { findOfficialCardTableCrop, normalizeDateRawText, parseOcrBoxesToPage } from "../src/reader/backends/layout-parser";
-import { isSafeStage2DateCandidate, isSafeStage2ProductCandidate } from "../src/reader/backends/paddle";
-import { classifyVaccine } from "../src/reader/catalog";
+import {
+  buildRecoveredBandRow,
+  findOfficialCardTableCrop,
+  findOrphanLowConfRowBands,
+  normalizeDateRawText,
+  parseOcrBoxesToPage,
+} from "../src/reader/backends/layout-parser";
+import { isSafeStage2DateCandidate, isSafeStage2ProductCandidate, mergeStage2ProductText } from "../src/reader/backends/paddle";
+import { classifyVaccine, vaccineEarliestYear } from "../src/reader/catalog";
 import { parseSwissDate } from "../src/reader/dates";
 import { normalizeExtractions } from "../src/reader/normalize";
 import { analyzeStampInkPixels, computeInkFramedBox, cropRowPreviewDataUrl } from "../src/reader/preprocess";
@@ -878,6 +884,177 @@ describe("normalizeExtractions & privacy guardrails", () => {
     expect(entries[3].date).toBeNull();
     expect(entries[3].issue_codes).toEqual([{ code: "date_missing" }, { code: "marked_unclear" }]);
     expect(entries[3].issues).toEqual(["missing date", "marked unclear by reader"]);
+  });
+
+  it("preserves Stage-1 self-reported disclaimers on Stage-2 product updates, classifies clipped DTPa-lP, and flags impossible modern-vaccine years", () => {
+    expect(mergeStage2ProductText("Tetan (dichiarato", "Tetano")).toBe("Tetano (dichiarato)");
+    expect(mergeStage2ProductText("Tetanus et. Pat", "Tetanus")).toBe("Tetanus et. Pat");
+    expect(mergeStage2ProductText("Tetano (dichiarato)", "Tetano (dichiarato)")).toBe("Tetano (dichiarato)");
+    expect(mergeStage2ProductText("Boostrx", "Boostrix")).toBe("Boostrix");
+
+    expect(classifyVaccine("DTPa-lP InfanrixTM")).toMatchObject({ vaccine: "dtpa_ipv", matched: true, fuzzy: false });
+    expect(classifyVaccine("DTPa")).toMatchObject({ vaccine: "dtpa", matched: true, fuzzy: false });
+
+    expect(vaccineEarliestYear("covid_19")).toBe(2020);
+    expect(vaccineEarliestYear("herpes_zoster")).toBe(2017);
+    expect(vaccineEarliestYear("rsv")).toBe(2023);
+    expect(vaccineEarliestYear("tetanus")).toBeNull();
+
+    const page = {
+      fileName: "B8_Dufour_p2.jpg",
+      pageNumber: 2,
+      side: "single" as const,
+      width: 928,
+      height: 1497,
+      jpegBuffer: new Uint8Array(),
+      base64: "",
+    };
+    const { entries } = normalizeExtractions([
+      {
+        page,
+        raw: {
+          is_page1: false,
+          page_heading_raw: null,
+          rows: [
+            { row: 1, date_raw: "10.03.2002", product_raw: "Shingrix*", has_stamp: true },
+            { row: 2, date_raw: "10.03.2025", product_raw: "Shingrix*", has_stamp: true },
+            { row: 3, date_raw: "01.05.2015", product_raw: "Comirnaty", has_stamp: true },
+          ],
+        },
+      },
+    ]);
+    expect(entries[0].confidence).toBe("low");
+    expect(entries[0].issue_codes).toEqual([{ code: "date_out_of_range" }]);
+    expect(entries[1].confidence).toBe("high");
+    expect(entries[1].issue_codes).toEqual([]);
+    expect(entries[2].confidence).toBe("low");
+    expect(entries[2].issue_codes).toEqual([{ code: "date_out_of_range" }]);
+  });
+
+  it("recovers or flags orphan low-confidence row bands between detected rows without creating speck false positives", () => {
+    const existingRows = [
+      {
+        row: 1,
+        date_raw: "09.04.2021",
+        product_raw: "Infanrix hexa",
+        has_stamp: true,
+        product_box: { x0: 210, y0: 660, x1: 370, y1: 695 },
+        date_box: { x0: 390, y0: 662, x1: 495, y1: 692 },
+        stamp_box: { x0: 760, y0: 655, x1: 930, y1: 700 },
+        row_box: { x0: 210, y0: 655, x1: 930, y1: 700 },
+      },
+      {
+        row: 2,
+        date_raw: "09.04.2021",
+        product_raw: "Priorix-Tetra",
+        has_stamp: true,
+        product_box: { x0: 210, y0: 790, x1: 370, y1: 825 },
+        date_box: { x0: 390, y0: 792, x1: 495, y1: 822 },
+        stamp_box: { x0: 760, y0: 785, x1: 930, y1: 830 },
+        row_box: { x0: 210, y0: 785, x1: 930, y1: 830 },
+      },
+    ];
+    const tableCrop = { x0: 190, y0: 340, x1: 960, y1: 1220 };
+
+    // Stray 1-char specks and stamp-column-only smudges between rows must be ignored.
+    expect(
+      findOrphanLowConfRowBands(
+        [
+          { text: "I", x0: 350, y0: 730, x1: 370, y1: 760 },
+          { text: "Dr med", x0: 760, y0: 730, x1: 860, y1: 758 },
+          { text: "Bern", x0: 870, y0: 732, x1: 940, y1: 758 },
+        ],
+        existingRows,
+        1200,
+        1600,
+        tableCrop,
+      ),
+    ).toEqual([]);
+
+    // A creased row detected below minimumConfidence between row 1 and row 2 is captured as an orphan band.
+    const bands = findOrphanLowConfRowBands(
+      [
+        { text: "Pre ear", x0: 245, y0: 730, x1: 365, y1: 758 },
+        { text: "a oi", x0: 395, y0: 734, x1: 485, y1: 762 },
+        { text: "Dr", x0: 780, y0: 735, x1: 850, y1: 758 },
+      ],
+      existingRows,
+      1200,
+      1600,
+      tableCrop,
+    );
+    expect(bands).toHaveLength(1);
+
+    // Low-confidence (< 0.75) zoomed-band Stage-1 reads must NOT pass unverified; they keep tight cell
+    // boxes for Stage 2 while remaining flagged unreadable until verified.
+    const unverifiedZoom = buildRecoveredBandRow(
+      bands[0],
+      [
+        { text: "Prevenar 13", x0: 240, y0: 731, x1: 365, y1: 759, confidence: 0.42 },
+        { text: "01.02.1999", x0: 392, y0: 733, x1: 492, y1: 761, confidence: 0.38 },
+      ],
+      existingRows,
+      1200,
+      1600,
+      true,
+    );
+    expect(unverifiedZoom.product_raw).toBeNull();
+    expect(unverifiedZoom.date_raw).toBeNull();
+    expect(unverifiedZoom.is_unclear).toBe(true);
+    expect(unverifiedZoom.product_box).toEqual({ x0: 240, y0: 731, x1: 365, y1: 759 });
+    expect(unverifiedZoom.date_box).toEqual({ x0: 392, y0: 733, x1: 492, y1: 761 });
+
+    // Recovery path: high-confidence (>= 0.75) zoomed band re-run isolates only the missing row.
+    const recovered = buildRecoveredBandRow(
+      bands[0],
+      [
+        { text: "Infanrix hexa", x0: 210, y0: 660, x1: 370, y1: 695, confidence: 0.94 },
+        { text: "Prevenar 13", x0: 240, y0: 731, x1: 365, y1: 759, confidence: 0.88 },
+        { text: "09.04.2021", x0: 392, y0: 733, x1: 492, y1: 761, confidence: 0.91 },
+        { text: "Priorix-Tetra", x0: 210, y0: 790, x1: 370, y1: 825, confidence: 0.89 },
+      ],
+      existingRows,
+      1200,
+      1600,
+      true,
+    );
+    expect(recovered.product_raw).toBe("Prevenar 13");
+    expect(recovered.date_raw).toBe("09.04.2021");
+    expect(recovered.is_unclear).toBe(false);
+
+    // Safety-net path: when zoomed recovery yields nothing, emit an explicit low-confidence unreadable row.
+    const placeholder = buildRecoveredBandRow(bands[0], [], existingRows, 1200, 1600, true);
+    expect(placeholder.product_raw).toBeNull();
+    expect(placeholder.date_raw).toBeNull();
+    expect(placeholder.is_unclear).toBe(true);
+    expect(placeholder.unclear_reason).toBe("row present but unreadable");
+    expect(placeholder.date_box).toBeTruthy();
+    expect(placeholder.product_box).toBeTruthy();
+
+    const page = {
+      fileName: "B99_Fictional_p1.jpg",
+      pageNumber: 1,
+      side: "single" as const,
+      width: 1200,
+      height: 1600,
+      jpegBuffer: new Uint8Array(),
+      base64: "",
+    };
+    const normalized = normalizeExtractions([
+      {
+        page,
+        raw: {
+          is_page1: false,
+          page_heading_raw: "Basisimpfungen",
+          rows: [placeholder],
+        },
+      },
+    ]);
+    expect(normalized.entries).toHaveLength(1);
+    expect(normalized.entries[0].vaccine).toBe("unknown");
+    expect(normalized.entries[0].date).toBeNull();
+    expect(normalized.entries[0].confidence).toBe("low");
+    expect(normalized.entries[0].issues).toContain("row present but unreadable");
   });
 
   it("returns empty result on empty image list", async () => {

@@ -1,8 +1,15 @@
-import { classifyVaccine } from "../catalog";
+import { classifyVaccine, vaccineEarliestYear } from "../catalog";
 import { parseSwissDate } from "../dates";
 import { cropPageRegionJpeg, detectStampInkInBoxes, frameInkBoxesInPage, type RectBox } from "../preprocess";
 import type { PixelBox, PreparedPage, RawPageExtraction, RawRow } from "../types";
-import { findOfficialCardTableCrop, normalizeDateRawText, parseOcrBoxesToPage, type OcrBox } from "./layout-parser";
+import {
+  buildRecoveredBandRow,
+  findOfficialCardTableCrop,
+  findOrphanLowConfRowBands,
+  normalizeDateRawText,
+  parseOcrBoxesToPage,
+  type OcrBox,
+} from "./layout-parser";
 
 export const DEFAULT_PADDLE_MODEL = "v5-latin-mobile";
 const STAGE2_PRIMARY_PRESET = "v6-medium";
@@ -15,6 +22,24 @@ const STAGE2_TIGHT_PAD_Y = 0.12;
 const STAGE2_TIGHT_PAD_X = 0.16;
 const SELF_REPORTED_STAMP_SKIP_RE =
   /\b[le1i]t\.?\s*pat|laut\s+pat|selbst|selon\s+(?:le|la)\s+pat|secondo\s+il\s+paz|riferit[oa]|dichiarat[oa]|d[eé]clar[eé]/i;
+const SELF_REPORTED_CLAUSE_RE =
+  /\(?\s*(?:\b[le1i]t\.?\s*pat\.?|laut\s+pat\S*|selbst\S*|selon\s+(?:le|la)\s+pat\S*|secondo\s+il\s+paz\S*|riferit[oa]|dichiarat[oa]|d[eé]clar[eé])\s*\)?/i;
+
+/**
+ * Merges a Stage-2 single-line product read onto the Stage-1 product text without discarding
+ * any self-reported disclaimer (e.g. "(dichiarato)", "lt. Pat") detected on a second line.
+ */
+export function mergeStage2ProductText(prevRaw: string | null | undefined, nextText: string): string {
+  const cleaned = nextText.replace(/\s+/g, " ").trim();
+  if (prevRaw && SELF_REPORTED_STAMP_SKIP_RE.test(prevRaw) && !SELF_REPORTED_STAMP_SKIP_RE.test(cleaned)) {
+    const clause = prevRaw.match(SELF_REPORTED_CLAUSE_RE)?.[0]?.trim();
+    if (clause) {
+      const balanced = clause.startsWith("(") && !clause.endsWith(")") ? `${clause})` : clause;
+      return `${cleaned} ${balanced}`;
+    }
+  }
+  return cleaned;
+}
 
 interface ModelUrlsLike {
   detection: string;
@@ -87,11 +112,12 @@ export interface ReadPaddleOptions {
 
 interface Stage2Task {
   pageIndex: number;
-  kind: "dob" | "date" | "date_verify" | "product";
+  kind: "dob" | "date" | "date_verify" | "date_verify_year" | "product";
   raw: RawPageExtraction;
   row?: RawRow;
   prevRaw: string | null | undefined;
   rawBox: PixelBox;
+  minPlausibleYear?: number | null;
 }
 
 function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
@@ -245,7 +271,9 @@ async function createStage1Service(
     debugging: { verbose: false, debug: false },
     recognition: {
       charactersDictionary: [],
-      minimumConfidence: options?.minimumConfidence ?? 0.30,
+      // Keep low-confidence detections so readPagesWithPaddle can separate them at minimumConfidence
+      // without silently dropping creased/faded rows.
+      minimumConfidence: 0.0,
       spaceRecovery: options?.spaceRecovery ?? false,
     },
     detection: {
@@ -413,8 +441,14 @@ function collectPendingStage2Tasks(
       }
     }
 
-    for (const row of raw.rows) {
-      const parsedDate = parseSwissDate(row.date_raw, { birthYear });
+    const rowParsedDates = raw.rows.map((r) => parseSwissDate(r.date_raw, { birthYear }));
+    const rowYears = rowParsedDates.map((p) => (p.date ? Number(p.date.slice(0, 4)) : null));
+
+    for (let rIdx = 0; rIdx < raw.rows.length; rIdx++) {
+      const row = raw.rows[rIdx];
+      const parsedDate = rowParsedDates[rIdx];
+      const cls = classifyVaccine(row.product_raw);
+
       if (parsedDate.date === null && row.date_box) {
         tasks.push({
           pageIndex: i,
@@ -424,26 +458,58 @@ function collectPendingStage2Tasks(
           prevRaw: row.date_raw,
           rawBox: row.date_box,
         });
-      } else if (
-        dateVerifyMode !== "none" &&
-        row.date_box &&
-        row.date_raw &&
-        // Suspect dropped-"1" month after 2-digit day (e.g. "06.2.2021" -> "06.12.2021", "18.1.2010" -> "18.11.2010")
-        // or dropped leading day digit on short 2-digit-year dates (e.g. "4.6.99" -> "14.6.99")
-        (/^\d{2}[./][12][./](?:19|20)\d{2}$/.test(row.date_raw.trim()) ||
-          (dateVerifyMode === "primary" && /^[1-9][./]\d{1,2}[./]\d{2}$/.test(row.date_raw.trim())))
-      ) {
-        tasks.push({
-          pageIndex: i,
-          kind: "date_verify",
-          raw,
-          row,
-          prevRaw: row.date_raw,
-          rawBox: row.date_box,
-        });
+      } else if (dateVerifyMode !== "none" && row.date_box && row.date_raw) {
+        const curYear = rowYears[rIdx];
+        const earliestYear = vaccineEarliestYear(cls.vaccine);
+        let prevNonNullYear: number | null = null;
+        for (let k = rIdx - 1; k >= 0; k--) {
+          if (rowYears[k] !== null) {
+            prevNonNullYear = rowYears[k];
+            break;
+          }
+        }
+        let nextNonNullYear: number | null = null;
+        for (let k = rIdx + 1; k < rowYears.length; k++) {
+          if (rowYears[k] !== null) {
+            nextNonNullYear = rowYears[k];
+            break;
+          }
+        }
+        const predatesVaccine = earliestYear !== null && curYear !== null && curYear < earliestYear;
+        const chronologicalDip =
+          curYear !== null &&
+          prevNonNullYear !== null &&
+          nextNonNullYear !== null &&
+          prevNonNullYear > curYear + 2 &&
+          nextNonNullYear > curYear + 2;
+
+        if (parsedDate.date_precision === "day" && (predatesVaccine || chronologicalDip)) {
+          tasks.push({
+            pageIndex: i,
+            kind: "date_verify_year",
+            raw,
+            row,
+            prevRaw: row.date_raw,
+            rawBox: row.date_box,
+            minPlausibleYear: earliestYear ?? (prevNonNullYear !== null ? prevNonNullYear - 2 : null),
+          });
+        } else if (
+          // Suspect dropped-"1" month after 2-digit day (e.g. "06.2.2021" -> "06.12.2021", "18.1.2010" -> "18.11.2010")
+          // or dropped leading day digit (e.g. "4.6.99" -> "14.6.99", "1.10.2024" -> "21.10.2024")
+          /^\d{2}[./][12][./](?:19|20)\d{2}$/.test(row.date_raw.trim()) ||
+          (dateVerifyMode === "primary" && /^[1-9][./]\d{1,2}[./](?:\d{2}|(?:19|20)\d{2})$/.test(row.date_raw.trim()))
+        ) {
+          tasks.push({
+            pageIndex: i,
+            kind: "date_verify",
+            raw,
+            row,
+            prevRaw: row.date_raw,
+            rawBox: row.date_box,
+          });
+        }
       }
 
-      const cls = classifyVaccine(row.product_raw);
       if ((cls.vaccine === "unknown" || cls.fuzzy) && !/\.\.|…|\?/.test(row.product_raw ?? "")) {
         const firstLine = row.product_line_boxes?.[0];
         const firstLineTooNarrow =
@@ -583,6 +649,26 @@ function applyStage2DateCandidate(
       }
     }
   }
+  if (task.kind === "date_verify_year" && task.row && match.confidence >= STAGE2_DATE_MIN_CONFIDENCE) {
+    const check = isSafeStage2DateCandidate(task.prevRaw, match.text, match.confidence, birthYear);
+    if (check.accepted && check.dateRaw) {
+      const prevParsed = parseSwissDate(task.prevRaw ?? null, { birthYear });
+      const nextParsed = parseSwissDate(check.dateRaw, { birthYear });
+      if (
+        prevParsed.date &&
+        nextParsed.date &&
+        nextParsed.date_precision === "day" &&
+        prevParsed.date.slice(5, 10) === nextParsed.date.slice(5, 10)
+      ) {
+        const prevYear = Number(prevParsed.date.slice(0, 4));
+        const nextYear = Number(nextParsed.date.slice(0, 4));
+        if (nextYear !== prevYear && (task.minPlausibleYear == null || nextYear >= task.minPlausibleYear)) {
+          task.row.date_raw = check.dateRaw;
+          return true;
+        }
+      }
+    }
+  }
   return false;
 }
 
@@ -675,13 +761,18 @@ async function runStage2RecognitionPass(
           continue;
         }
 
-        if (task.kind === "dob" || task.kind === "date" || task.kind === "date_verify") {
+        if (
+          task.kind === "dob" ||
+          task.kind === "date" ||
+          task.kind === "date_verify" ||
+          task.kind === "date_verify_year"
+        ) {
           if (applyStage2DateCandidate(task, match, birthYear)) {
             resolved.add(i);
           }
         } else if (task.kind === "product" && task.row) {
           if (isSafeStage2ProductCandidate(task.prevRaw, match.text, match.confidence)) {
-            task.row.product_raw = match.text.replace(/\s+/g, " ").trim();
+            task.row.product_raw = mergeStage2ProductText(task.prevRaw, match.text);
             resolved.add(i);
           }
         }
@@ -691,7 +782,13 @@ async function runStage2RecognitionPass(
         const out: number[] = [];
         for (let i = 0; i < pageTasks.length; i++) {
           const task = pageTasks[i];
-          if (!resolved.has(i) && (task.kind === "dob" || task.kind === "date" || task.kind === "date_verify")) {
+          if (
+            !resolved.has(i) &&
+            (task.kind === "dob" ||
+              task.kind === "date" ||
+              task.kind === "date_verify" ||
+              task.kind === "date_verify_year")
+          ) {
             out.push(i);
           }
         }
@@ -781,7 +878,7 @@ async function runStage2RecognitionPass(
           const task = pageTasks[idx];
           const match = prodByBox.get(boxKey(box));
           if (match?.text?.trim() && task.row && isSafeStage2ProductCandidate(task.prevRaw, match.text, match.confidence)) {
-            task.row.product_raw = match.text.replace(/\s+/g, " ").trim();
+            task.row.product_raw = mergeStage2ProductText(task.prevRaw, match.text);
             resolved.add(idx);
           }
         }
@@ -941,6 +1038,7 @@ export async function readPagesWithPaddle(
 
   let stage1Failed = false;
   try {
+    const minConf = options?.minimumConfidence ?? 0.30;
     for (let i = 0; i < pages.length; i++) {
       const page = pages[i];
       options?.onProgress?.(`paddle:page-${i + 1}/${pages.length}`);
@@ -948,20 +1046,25 @@ export async function readPagesWithPaddle(
       const output = await stage1.recognize(toArrayBuffer(page.jpegBuffer), {
         flatten: true,
         noCache: true,
-        minimumConfidence: options?.minimumConfidence ?? 0.30,
+        minimumConfidence: 0.0,
         spaceRecovery: options?.spaceRecovery ?? false,
       });
 
-      const items = output.results ?? (output.lines ? output.lines.flat() : []);
+      const items = (output.results ?? (output.lines ? output.lines.flat() : [])).filter((item) => item.text?.trim());
+      const toOcrBox = (item: PaddleRecognitionItem, ox = 0, oy = 0): OcrBox => ({
+        text: item.text,
+        x0: item.box.x + ox,
+        y0: item.box.y + oy,
+        x1: item.box.x + item.box.width + ox,
+        y1: item.box.y + item.box.height + oy,
+        confidence: item.confidence,
+      });
       let boxes: OcrBox[] = items
-        .filter((item) => item.text?.trim())
-        .map((item) => ({
-          text: item.text,
-          x0: item.box.x,
-          y0: item.box.y,
-          x1: item.box.x + item.box.width,
-          y1: item.box.y + item.box.height,
-        }));
+        .filter((item) => (item.confidence ?? 1) >= minConf)
+        .map((item) => toOcrBox(item));
+      let lowConfBoxes: OcrBox[] = items
+        .filter((item) => (item.confidence ?? 1) < minConf)
+        .map((item) => toOcrBox(item));
 
       // On Official Swiss Cards (BAG 311.230), re-detect the table band below the 60° diagonal headers
       // and inside dark desk margins so DBNet captures all dense rows cleanly.
@@ -971,19 +1074,16 @@ export async function readPagesWithPaddle(
         const cropOut = await stage1.recognize(toArrayBuffer(cropped.jpegBuffer), {
           flatten: true,
           noCache: true,
-          minimumConfidence: options?.minimumConfidence ?? 0.30,
+          minimumConfidence: 0.0,
           spaceRecovery: options?.spaceRecovery ?? false,
         });
-        const cropItems = cropOut.results ?? (cropOut.lines ? cropOut.lines.flat() : []);
+        const cropItems = (cropOut.results ?? (cropOut.lines ? cropOut.lines.flat() : [])).filter((item) => item.text?.trim());
         const cropBoxes: OcrBox[] = cropItems
-          .filter((item) => item.text?.trim())
-          .map((item) => ({
-            text: item.text,
-            x0: item.box.x + cropped.left,
-            y0: item.box.y + cropped.top,
-            x1: item.box.x + item.box.width + cropped.left,
-            y1: item.box.y + item.box.height + cropped.top,
-          }));
+          .filter((item) => (item.confidence ?? 1) >= minConf)
+          .map((item) => toOcrBox(item, cropped.left, cropped.top));
+        lowConfBoxes = cropItems
+          .filter((item) => (item.confidence ?? 1) < minConf)
+          .map((item) => toOcrBox(item, cropped.left, cropped.top));
         const outsideTable = boxes.filter((b) => {
           const cy = (b.y0 + b.y1) / 2;
           return cy < tableCrop.y0 || cy > tableCrop.y1;
@@ -1045,7 +1145,68 @@ export async function readPagesWithPaddle(
         boxes = [...outsideTable, ...keptCropBoxes, ...keptOrigBoxes];
       }
 
-      rawPages.push(parseOcrBoxesToPage(boxes, page.width, page.height, page.side));
+      const parsedPage = parseOcrBoxesToPage(boxes, page.width, page.height, page.side);
+
+      // Recover or flag any orphan low-confidence row bands between detected rows so creased/faded
+      // rows never vanish silently.
+      if (!parsedPage.is_page1 && parsedPage.rows.length >= 2 && lowConfBoxes.length > 0) {
+        const orphanBands = findOrphanLowConfRowBands(
+          lowConfBoxes,
+          parsedPage.rows,
+          page.width,
+          page.height,
+          tableCrop,
+        );
+        if (orphanBands.length > 0) {
+          const baseRows = [...parsedPage.rows];
+          const addedRows: RawRow[] = [];
+          for (const band of orphanBands) {
+            const padY = Math.max(40, Math.round(page.height * 0.038));
+            const stripBox: PixelBox = {
+              x0: tableCrop ? tableCrop.x0 : 0,
+              y0: Math.max(0, band.y0 - padY),
+              x1: tableCrop ? tableCrop.x1 : page.width,
+              y1: Math.min(page.height, band.y1 + padY),
+            };
+            let recoveredBoxes: OcrBox[] = [];
+            try {
+              const stripCrop = await cropPageRegionJpeg(page, stripBox);
+              const stripOut = await stage1.recognize(toArrayBuffer(stripCrop.jpegBuffer), {
+                flatten: true,
+                noCache: true,
+                minimumConfidence: minConf,
+                spaceRecovery: options?.spaceRecovery ?? false,
+              });
+              const stripItems = (stripOut.results ?? (stripOut.lines ? stripOut.lines.flat() : [])).filter(
+                (item) => item.text?.trim() && (item.confidence ?? 1) >= minConf,
+              );
+              recoveredBoxes = stripItems.map((item) => toOcrBox(item, stripCrop.left, stripCrop.top));
+            } catch {
+              recoveredBoxes = [];
+            }
+            addedRows.push(
+              buildRecoveredBandRow(
+                band,
+                recoveredBoxes,
+                baseRows,
+                page.width,
+                page.height,
+                Boolean(tableCrop),
+              ),
+            );
+          }
+
+          const rowMidY = (r: RawRow): number => {
+            const b = r.row_box ?? r.date_box ?? r.product_box;
+            return b ? (b.y0 + b.y1) / 2 : Number.MAX_SAFE_INTEGER;
+          };
+          parsedPage.rows = [...baseRows, ...addedRows]
+            .sort((a, b) => rowMidY(a) - rowMidY(b))
+            .map((r, idx) => ({ ...r, row: idx + 1 }));
+        }
+      }
+
+      rawPages.push(parsedPage);
     }
   } catch (err) {
     stage1Failed = true;
@@ -1065,6 +1226,17 @@ export async function readPagesWithPaddle(
       if (remaining.tasks.length > 0) {
         options?.onProgress?.(`paddle:stage2:${STAGE2_SECONDARY_PRESET}`);
         await runStage2RecognitionPass(mod, STAGE2_SECONDARY_PRESET, pages, remaining.tasks, remaining.birthYear);
+      }
+    }
+
+    // Clear the unreadable-row placeholder marker if Stage 2 recovered readable text;
+    // any still-missing field continues to be flagged low-confidence by normalizeExtractions.
+    for (const raw of rawPages) {
+      for (const row of raw.rows) {
+        if (row.unclear_reason === "row present but unreadable" && (row.date_raw || row.product_raw)) {
+          row.is_unclear = false;
+          row.unclear_reason = null;
+        }
       }
     }
   }
