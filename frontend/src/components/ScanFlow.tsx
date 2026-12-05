@@ -29,7 +29,9 @@ interface Row extends Dose {
   storedId?: string;
   dateText: string;
   dateBad: boolean;
-  /** Unset follows the tier: rows the engine cannot use start open. */
+  /** The date when the row was loaded; only a different exact date counts as a correction. */
+  loadedDate: string | null;
+  /** Unset until first shown; then fixed, starting open for rows the engine cannot use. */
   previewOpen?: boolean;
   excluded?: boolean;
 }
@@ -58,6 +60,7 @@ const toRow = (d: Dose, key: string, storedId?: string): Row => ({
   storedId,
   dateText: d.date ? formatDate(d.date, d.date_precision) : '',
   dateBad: false,
+  loadedDate: d.date,
 });
 
 export function ScanFlow() {
@@ -207,15 +210,21 @@ export function ScanFlow() {
 
   function editDate(row: Row, text: string) {
     const parsed = text.trim() ? parseDate(text, today, true) : null;
-    if (!text.trim()) return patch(row.key, { dateText: text, date: null, date_precision: 'unknown', dateBad: false });
+    if (!text.trim()) {
+      return patch(row.key, { dateText: text, date: null, date_precision: 'unknown', dateBad: false, reader: row.reader && { ...row.reader, correctedDate: false } });
+    }
     if (!parsed || parsed.iso > today) return patch(row.key, { dateText: text, dateBad: true });
-    // Correcting the date clears the reader's date findings only; other findings still count.
+    // Only a new exact date corrects the reading. Retyping the same date or entering a partial one
+    // still needs Mark as checked, so an accidental edit never confirms a doubtful date.
+    const corrected = parsed.precision === 'day' && parsed.iso !== row.loadedDate;
     patch(row.key, {
       dateText: text,
       date: parsed.iso,
       date_precision: parsed.precision,
       dateBad: false,
-      reader: row.reader && { ...row.reader, correctedDate: true },
+      reader: row.reader && { ...row.reader, correctedDate: corrected },
+      // Rows without reader evidence (demo data) have no findings to clear: a new exact date confirms them.
+      ...(!row.reader && corrected ? { confirmed: true } : {}),
     });
   }
 
@@ -237,27 +246,34 @@ export function ScanFlow() {
   function review(r: Row) {
     const current: Row = r.dateBad ? { ...r, date: null, date_precision: 'unknown' } : r;
     const needsConfirmation = doseNeedsConfirmation(current);
-    // Checked: the pharmacist confirmed a row that needed it. Shown as the green toggle.
-    const checked = r.confirmed && needsConfirmation;
     const entry = entryReviewFields(current);
     const blocker = scanBlocker(entry, today, impactBirthDate);
+    // Checked: the pharmacist confirmed a row that needed it and nothing else blocks it (green toggle).
+    const checked = r.confirmed && needsConfirmation && !blocker;
     const impact = entryReviewImpact(entry, TARGETS, today, impactBirthDate, rulebook);
     const partialDate = !!entry.date && entry.date_precision !== 'day';
-    // Corrected fields drop the reader's warning about them.
+    // Corrected fields drop the reader's warning about them; edited product text alone does not.
     const issues = [...new Set(r.reader?.issues.map(issueLabel))].filter((issue) =>
       !(r.reader?.correctedDate && (issue === 'date' || issue === 'dateBeforeBirth')) &&
-      !((r.reader?.correctedProduct || r.reader?.correctedVaccine) && productIssues.has(issue)));
+      !(r.reader?.correctedVaccine && productIssues.has(issue)));
     if (!r.product?.trim() && !issues.includes('product')) issues.push('product');
-    // A month- or year-only date and a self-reported entry are information; everything else is worth a look.
-    const info = (issue: string) => issue === 'selfReported' || (partialDate && issue === 'date');
+    // A confirmed month- or year-only date and a self-reported entry are information.
+    const info = (issue: string) => issue === 'selfReported' || (partialDate && issue === 'date' && entry.confirmed_by_pharmacist);
     const tier = scanTier({ blocker, optionalIssues: issues.filter((issue) => !info(issue)).length, checked });
-    return { blocker, impact, partialDate, issues, info, tier, needsConfirmation, checked };
+    return { blocker, impact, issues, info, tier, needsConfirmation, checked };
   }
 
   const activeRows = rows.filter((row) => !row.excluded);
   const reviews = new Map(activeRows.map((row) => [row.key, review(row)]));
   const blockedRows = activeRows.filter((row) => reviews.get(row.key)!.tier === 'block');
   const toReview = blockedRows.length;
+
+  // Rows the engine cannot use start open. Fix that once, so resolving a row never folds it away
+  // under the pharmacist's cursor.
+  useEffect(() => {
+    if (!rows.some((row) => row.previewOpen === undefined)) return;
+    setRows((rs) => rs.map((row) => row.previewOpen === undefined ? { ...row, previewOpen: reviews.get(row.key)?.tier === 'block' } : row));
+  }, [rows]); // eslint-disable-line react-hooks/exhaustive-deps
   const blockedVaccines = (row: Row) =>
     reviews.get(row.key)!.impact?.targets.map((target) => t.vaccines[DISPLAY_CODE[target]].short) ?? [t.vaccines[row.vaccine].short];
   const unresolved = vaccineList.format([...new Set(blockedRows.flatMap(blockedVaccines))]);
@@ -478,7 +494,7 @@ export function ScanFlow() {
                           </li>
                         );
                       }
-                      const { blocker, partialDate, issues, info, tier, needsConfirmation, checked } = reviews.get(r.key)!;
+                      const { blocker, issues, info, tier, needsConfirmation, checked } = reviews.get(r.key)!;
                       const impactId = 'scan-impact-' + r.key;
                       const block = tier === 'block';
                       const check = tier === 'check';
@@ -559,10 +575,10 @@ export function ScanFlow() {
                               <span
                                 className={cx(
                                   'rounded-full border px-2.5 py-1 text-[11px] font-semibold',
-                                  block ? 'border-review text-review' : check ? 'border-warn text-warn' : checked ? 'border-ok text-ok' : 'border-line text-muted',
+                                  block ? 'border-review text-review' : check ? 'border-warn text-warn' : selfReported ? 'border-line text-muted' : 'border-ok text-ok',
                                 )}
                               >
-                                {block ? t.ui.scanNeedsReview : check ? t.ui.scanOptional : checked ? t.ui.scanChecked : t.ui.scanDeclared}
+                                {block ? t.ui.scanNeedsReview : check ? t.ui.scanOptional : selfReported ? t.ui.scanDeclared : t.ui.scanChecked}
                               </span>
                             )}
                             {canToggle && (
@@ -597,12 +613,10 @@ export function ScanFlow() {
                                   key={issue}
                                   className={cx(
                                     'text-[12px]',
-                                    info(issue) || checked
-                                      ? 'text-muted'
-                                      : dateBlocked && (issue === 'date' || issue === 'dateBeforeBirth') ? 'text-review' : 'text-warn',
+                                    info(issue) || checked ? 'text-muted' : block ? 'text-review' : 'text-warn',
                                   )}
                                 >
-                                  {partialDate && issue === 'date'
+                                  {info(issue) && issue === 'date'
                                     ? r.date_precision === 'year' ? t.ui.scanYearOnly : t.ui.scanMonthOnly
                                     : t.ui.scanIssue[issue]}
                                 </div>

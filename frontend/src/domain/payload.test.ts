@@ -27,4 +27,11 @@ describe('booklet doses to engine entries', () => {
     expect(unchecked).toMatchObject({ confirmed_by_pharmacist: false, has_stamp: false, self_reported: true, issues: reader.issues, source: reader.source });
     expect(checked.confirmed_by_pharmacist).toBe(true);
   });
+
+  it('keeps the reader confidence as read and treats manual entries as confirmed', () => {
+    const reader = { issues: ['product matched approximately'], issue_codes: [{ code: 'product_fuzzy' as const }], has_stamp: true, self_reported: false, source: { kind: 'booklet' as const, file: 'B3.jpg', page: 2, row: 1 } };
+    const [scan] = entries([dose({ confidence: 'low', confirmed: true, reader })]);
+    expect(scan).toMatchObject({ confidence: 'low', confirmed_by_pharmacist: true });
+    expect(entries([dose({ origin: 'manual', confidence: 'low' })])[0].confirmed_by_pharmacist).toBe(true);
+  });
 });

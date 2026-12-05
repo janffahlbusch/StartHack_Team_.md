@@ -8,14 +8,19 @@ const DATE_ISSUES = new Set<ReaderIssueCode>([
 ]);
 const PRODUCT_ISSUES = new Set<ReaderIssueCode>(['product_missing', 'product_truncated', 'product_unrecognized', 'product_fuzzy']);
 
+/** No vaccine type the rules can use; `pneumococcal` is sent as `unknown`. */
+const unclassified = (vaccine: Dose['vaccine']) => vaccine === 'unknown' || vaccine === 'pneumococcal';
+
 /**
  * Whether a row must be confirmed by the pharmacist before the rules may use it. A missing stamp
  * alone does not need it: the row counts as read and is only highlighted. Any other reader finding
- * (approximate product, ambiguous or partial date, self-reported, ...) does, until the pharmacist
- * corrects that field. Rows without reader evidence (demo, older data) fall back to `confidence`.
+ * (approximate product, ambiguous or partial date, self-reported, ...) does. Entering a new exact
+ * date clears the date findings, and choosing the vaccine clears the product findings; editing the
+ * product text does not, since the rules use the vaccine, not the text. Rows without reader evidence
+ * (demo, older data) fall back to `confidence`.
  */
 export function doseNeedsConfirmation(dose: Pick<Dose, 'vaccine' | 'date' | 'confidence' | 'reader'>): boolean {
-  if (dose.date === null || dose.vaccine === 'unknown') return true;
+  if (dose.date === null || unclassified(dose.vaccine)) return true;
   const reader = dose.reader;
   if (!reader) return dose.confidence === 'low';
   if (reader.self_reported) return true;
@@ -24,11 +29,12 @@ export function doseNeedsConfirmation(dose: Pick<Dose, 'vaccine' | 'date' | 'con
   return reader.issue_codes.some(({ code }) =>
     !STAMP_ISSUES.has(code) &&
     !(reader.correctedDate && DATE_ISSUES.has(code)) &&
-    !((reader.correctedProduct || reader.correctedVaccine) && PRODUCT_ISSUES.has(code)));
+    !(reader.correctedVaccine && PRODUCT_ISSUES.has(code)));
 }
 
-/** What the rules receive as `confirmed_by_pharmacist`. */
+/** What the rules receive as `confirmed_by_pharmacist`. A row without a date or vaccine type never is. */
 export function isDoseConfirmed(dose: Pick<Dose, 'vaccine' | 'date' | 'confidence' | 'reader' | 'confirmed'>): boolean {
+  if (dose.date === null || unclassified(dose.vaccine)) return false;
   return dose.confirmed || !doseNeedsConfirmation(dose);
 }
 
