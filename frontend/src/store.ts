@@ -5,7 +5,7 @@ import { TODAY } from '../../src/settings';
 import { buildPayload, type StoredDose, type Values } from './domain/payload';
 import type { VaccineGroup } from './domain/vaccines';
 import type { HandoffWarning } from '../../src/handoff';
-import { LANGS, type ConsultationRequest, type Dose, type EngineResponse, type Lang, type RequiredInput } from './types';
+import { AUDIENCES, LANGS, type Audience, type ConsultationRequest, type Dose, type EngineResponse, type Lang, type RequiredInput } from './types';
 
 export type Theme = 'dark' | 'light';
 
@@ -33,6 +33,8 @@ export interface Preset {
 interface State {
   screen: 'home' | 'questionnaire' | 'results';
   lang: Lang;
+  /** Who the wording speaks to. Chosen on the home screen, kept on the device. */
+  audience: Audience;
   theme: Theme;
   values: Values;
   answered: Partial<Record<ParamId, true>>;
@@ -65,6 +67,7 @@ interface State {
   showImportedResults: (request: ConsultationRequest, response: EngineResponse, warnings?: HandoffWarning[]) => void;
   loadPreset: (preset: Preset) => void;
   setLang: (lang: Lang) => void;
+  setAudience: (audience: Audience) => void;
   setTheme: (theme: Theme) => void;
   /** Open a parameter in the big card. */
   requestFocus: (param: ParamId) => void;
@@ -282,6 +285,7 @@ export const useStore = create<State>((set, get) => {
     screen: 'home',
     importWarnings: [],
     lang: initialLang,
+    audience: stored<Audience>('clara.audience', (x) => AUDIENCES.includes(x as Audience), 'pharmacist'),
     theme: stored<Theme>('clara.theme', (x) => x === 'dark' || x === 'light', 'light'),
     values: initialValues,
     answered: {},
@@ -444,6 +448,11 @@ export const useStore = create<State>((set, get) => {
       persist('clara.lang', lang);
       set({ lang });
       if (get().screen === 'questionnaire') void run();
+    },
+
+    setAudience(audience) {
+      persist('clara.audience', audience);
+      set({ audience });
     },
 
     setTheme(theme) {

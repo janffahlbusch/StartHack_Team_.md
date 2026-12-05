@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { PRESETS } from '../demo/presets';
-import { DICTS, formatDate } from '../i18n';
+import { DICTS, forAudience, formatDate } from '../i18n';
 import { useStore } from '../store';
 import { LANGS, type Lang } from '../types';
 import { Button, Icon, IconButton, cx } from './ui';
@@ -11,6 +11,7 @@ export const BRAND = 'Clara';
 export function Header() {
   const screen = useStore((s) => s.screen);
   const lang = useStore((s) => s.lang);
+  const audience = useStore((s) => s.audience);
   const theme = useStore((s) => s.theme);
   const date = useStore((s) => s.request.input.today ?? s.response?.evaluated_on);
   const setLang = useStore((s) => s.setLang);
@@ -87,9 +88,9 @@ export function Header() {
         </IconButton>
       </span>
       {screen !== 'home' && (
-        <Button size="sm" variant="solid" onClick={reset} aria-label={t.ui.newPatient} className="ml-1 shrink-0">
+        <Button size="sm" variant="solid" onClick={reset} aria-label={forAudience(t.ui.newPatient, audience)} className="ml-1 shrink-0">
           <Icon.refresh width={13} height={13} />
-          <span className="hidden sm:inline">{t.ui.newPatient}</span>
+          <span className="hidden sm:inline">{forAudience(t.ui.newPatient, audience)}</span>
         </Button>
       )}
     </header>
