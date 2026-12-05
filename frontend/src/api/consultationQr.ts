@@ -7,14 +7,12 @@ import { currentRulebook } from './engine';
 export type ImportedConsultation = ConsultationRequest & { warnings: HandoffWarning[] };
 
 /**
- * Resolve a captured frame to a validated consultation. Throws when no readable handoff QR is in the
- * frame (the scanner asks to scan again). `warnings` says when the QR was made with other rules.
+ * Resolve the text of a scanned QR to a validated consultation. Throws when it is not a handoff QR
+ * for this app. `warnings` says when the QR was made with other rules.
  */
-export async function importConsultationQr(frame: Blob, signal: AbortSignal): Promise<ImportedConsultation | null> {
-  const text = await readQr(frame);
-  if (signal.aborted) return null;
-  if (!text) throw new Error('No QR code in the frame');
+export async function importConsultationQr(text: string, signal: AbortSignal): Promise<ImportedConsultation | null> {
   const imported = await importHandoff(text, await currentRulebook());
+  if (signal.aborted) return null;
   if (!imported.ok) throw new Error(`Handoff rejected: ${imported.error}`);
   return { input: imported.input, warnings: imported.warnings };
 }
@@ -37,15 +35,56 @@ function questionHistory(): HistoryStep[] {
   );
 }
 
-async function readQr(frame: Blob): Promise<string | null> {
-  const bitmap = await createImageBitmap(frame);
+type DetectedBarcode = { rawValue: string };
+type BarcodeDetectorLike = { detect(source: CanvasImageSource): Promise<DetectedBarcode[]> };
+type BarcodeDetectorClass = {
+  new (options: { formats: string[] }): BarcodeDetectorLike;
+  getSupportedFormats?(): Promise<string[]>;
+};
+
+/**
+ * Find a QR code in the current video frame, or return null. Uses the browser's native detector
+ * where there is one (Chrome on Android, fast and tolerant of blur) and jsQR otherwise (Safari).
+ */
+export function createQrReader(): (video: HTMLVideoElement) => Promise<string | null> {
+  let native: Promise<BarcodeDetectorLike | null> | undefined;
   const canvas = document.createElement('canvas');
-  canvas.width = bitmap.width;
-  canvas.height = bitmap.height;
-  const context = canvas.getContext('2d', { willReadFrequently: true });
-  if (!context) return null;
-  context.drawImage(bitmap, 0, 0);
-  bitmap.close();
-  const { data, width, height } = context.getImageData(0, 0, canvas.width, canvas.height);
-  return jsQR(data, width, height)?.data ?? null;
+
+  async function nativeDetector() {
+    const Detector = (globalThis as { BarcodeDetector?: BarcodeDetectorClass }).BarcodeDetector;
+    if (!Detector) return null;
+    try {
+      const formats = await Detector.getSupportedFormats?.();
+      if (formats && !formats.includes('qr_code')) return null;
+      return new Detector({ formats: ['qr_code'] });
+    } catch {
+      return null;
+    }
+  }
+
+  return async (video) => {
+    const { videoWidth: width, videoHeight: height } = video;
+    if (!width || !height) return null;
+
+    native ??= nativeDetector();
+    const detector = await native;
+    if (detector) {
+      try {
+        const [code] = await detector.detect(video);
+        return code?.rawValue || null;
+      } catch {
+        native = Promise.resolve(null);
+      }
+    }
+
+    // jsQR: read the centred square at full camera resolution so dense codes keep their modules.
+    const side = Math.min(width, height);
+    canvas.width = side;
+    canvas.height = side;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) return null;
+    context.drawImage(video, (width - side) / 2, (height - side) / 2, side, side, 0, 0, side, side);
+    const { data } = context.getImageData(0, 0, side, side);
+    return jsQR(data, side, side, { inversionAttempts: 'dontInvert' })?.data ?? null;
+  };
 }
