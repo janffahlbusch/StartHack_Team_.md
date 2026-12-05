@@ -134,6 +134,30 @@ export const ENGINE_MESSAGES: Record<string, Message> = {
     fr: 'Doses documentées : {count}',
     it: 'Dosi documentate: {count}',
   },
+  'calc.childhood_doses_not_counted': {
+    en: 'Read but not counted (given before age {age}, childhood schedule): {doses}',
+    de: 'Gelesen, aber nicht gezählt (vor dem Alter von {age} Jahren, Kinderimpfschema): {doses}',
+    fr: 'Lues mais non comptées (avant {age} ans, schéma de l’enfance) : {doses}',
+    it: 'Lette ma non contate (prima dei {age} anni, schema dell’infanzia): {doses}',
+  },
+  'calc.childhood_doses_counted': {
+    en: 'Childhood doses counted towards the primary series (before age {age}): {doses}',
+    de: 'Kinderimpfungen zählen zur Grundimmunisierung (vor dem Alter von {age} Jahren): {doses}',
+    fr: 'Doses de l’enfance comptées dans la primovaccination (avant {age} ans) : {doses}',
+    it: 'Dosi dell’infanzia contate nella vaccinazione di base (prima dei {age} anni): {doses}',
+  },
+  'calc.self_reported_not_counted': {
+    en: 'Declared by the person but not documented, so not counted: {doses}',
+    de: 'Nur von der Person angegeben, nicht dokumentiert, daher nicht gezählt: {doses}',
+    fr: 'Déclarées par la personne mais non documentées, donc non comptées : {doses}',
+    it: 'Dichiarate dalla persona ma non documentate, quindi non contate: {doses}',
+  },
+  'calc.imprecise_dates_bracketed': {
+    en: 'Only the year or month is known for {dates}. The answer was checked at the first and the last possible day and is the same.',
+    de: 'Für {dates} ist nur Jahr oder Monat bekannt. Die Antwort wurde mit dem ersten und dem letzten möglichen Tag geprüft und ist gleich.',
+    fr: 'Seuls l’année ou le mois sont connus pour {dates}. La réponse a été vérifiée avec le premier et le dernier jour possibles et reste la même.',
+    it: 'Per {dates} è noto solo l’anno o il mese. La risposta è stata verificata con il primo e l’ultimo giorno possibili ed è la stessa.',
+  },
   'calc.compare_today': {
     en: 'Compare {date} with consultation date {today}',
     de: '{date} mit dem Beratungsdatum {today} vergleichen',
@@ -352,6 +376,12 @@ export const ENGINE_MESSAGES: Record<string, Message> = {
     fr: 'Primovaccination : {received} doses documentées sur {required}.',
     it: 'Vaccinazione di base: {received} dosi documentate su {required}.',
   },
+  'dt.undocumented_doses': {
+    en: 'Primary series: {received} documented doses; earlier doses are only declared. Doctor: one dose plus antibody check, or treat as unvaccinated.',
+    de: 'Grundimmunisierung: {received} dokumentierte Dosen, frühere Dosen nur angegeben. Ärztlich: eine Dosis plus Antikörperkontrolle oder als ungeimpft betrachten.',
+    fr: 'Primovaccination : {received} doses documentées, les doses antérieures sont seulement déclarées. Médecin : une dose puis contrôle des anticorps, ou considérer comme non vacciné.',
+    it: 'Vaccinazione di base: {received} dosi documentate, le dosi precedenti sono solo dichiarate. Medico: una dose e controllo degli anticorpi, oppure considerare non vaccinato.',
+  },
   'dt.booster_due': {
     en: 'Diphtheria-tetanus booster due since {due_since}.',
     de: 'Diphtherie-Tetanus-Auffrischung fällig seit {due_since}.',
@@ -533,6 +563,12 @@ export const ENGINE_MESSAGES: Record<string, Message> = {
     de: 'Impfstofftyp und genaues Datum dieser Einträge bestätigen, bevor eine Antwort möglich ist.',
     fr: 'Confirmer le type de vaccin et la date exacte de ces entrées avant qu’une réponse soit possible.',
     it: 'Confermare il tipo di vaccino e la data esatta di queste voci prima che sia possibile una risposta.',
+  },
+  'check.self_reported_dose': {
+    en: 'A dose is only declared, not documented, and it changes the answer. Check for documentation before deciding.',
+    de: 'Eine Dosis ist nur angegeben, nicht dokumentiert, und sie ändert die Antwort. Vor dem Entscheid einen Nachweis suchen.',
+    fr: 'Une dose est seulement déclarée, non documentée, et elle change la réponse. Rechercher un justificatif avant de décider.',
+    it: 'Una dose è solo dichiarata, non documentata, e cambia la risposta. Cercare una documentazione prima di decidere.',
   },
   'check.canton_unknown': {
     en: 'No cantonal permission data is available for {canton}.',
@@ -853,6 +889,12 @@ export const ENGINE_MESSAGES: Record<string, Message> = {
     de: 'Ein dT-Impfstoff ist derzeit nicht verfügbar. Gemäss Ersatzempfehlung dTpa, dTpa-IPV oder dT-IPV verwenden.',
     fr: 'Aucun vaccin dT seul n’est actuellement disponible. Utiliser dTpa, dTpa-IPV ou dT-IPV selon la recommandation de remplacement.',
     it: 'Al momento non è disponibile un vaccino dT. Usare dTpa, dTpa-IPV o dT-IPV secondo la raccomandazione sostitutiva.',
+  },
+  'warn.insurance_rules_from': {
+    en: 'Insurance answer under the KLV rules in force from {as_of} (pharmacy vaccination at the cost of basic insurance).',
+    de: 'Antwort zur Kostenübernahme nach den KLV-Regeln ab {as_of} (Impfung in der Apotheke zulasten der Grundversicherung).',
+    fr: 'Réponse sur le remboursement selon les règles OPAS en vigueur dès le {as_of} (vaccination en pharmacie à la charge de l’assurance de base).',
+    it: 'Risposta sul rimborso secondo le regole OPre in vigore dal {as_of} (vaccinazione in farmacia a carico dell’assicurazione di base).',
   },
   'warn.one_injection_dtpa': {
     en: 'If dT and pertussis are both due, check whether one combined dose covers both.',

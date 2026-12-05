@@ -12,6 +12,8 @@ const DOC_SHORT: Record<string, string> = {
   D03: "KLV Kommentar",
   D04: "pharmaSuisse",
   D05: "RSV Bulletin",
+  D06: "Plan de vaccination 2026",
+  D07: "Calendario vaccinale 2026",
   T01: "Kantonale Tabelle",
   L01: "Infovac",
   SMC_IBP: "Swissmedic Zulassungsliste",

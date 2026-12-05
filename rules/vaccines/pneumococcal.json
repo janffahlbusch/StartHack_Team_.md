@@ -35,6 +35,10 @@
     "value": 12,
     "source": "IMPFPLAN_1.5D_PPV23"
   },
+  "childhood_until_age": {
+    "value": 5,
+    "source": "IMPFPLAN_T1_FN6_PCV_CHILD"
+  },
   "insurance": {
     "from_age": {
       "value": 65,

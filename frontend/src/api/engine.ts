@@ -1,5 +1,6 @@
 import { assessSameVisit, evaluateVisit, loadLocalRulebook, loadRulebook, type LoadResult } from '../../../src/engine';
 import { TARGETS, type Target } from '../../../src/engine/types';
+import { withTranslations } from '../domain/referenceDocuments';
 import { isDue } from '../domain/vaccines';
 import type { ConsultationRequest, EngineResponse, RequiredInput } from '../types';
 
@@ -24,7 +25,7 @@ export async function evaluate(request: ConsultationRequest): Promise<EngineResp
   const loaded = await getRulebook();
   if (!loaded.ok) throw new Error(loaded.error);
   const visit = evaluateVisit(request.input, loaded.rulebook, { rulebook_sha256: loaded.sha256 });
-  const sources = Object.fromEntries(loaded.rulebook.sources.map((source) => [source.id, source]));
+  const sources = withTranslations(Object.fromEntries(loaded.rulebook.sources.map((source) => [source.id, source])));
   const required = new Map<string, RequiredInput>();
 
   for (const result of visit.results) {

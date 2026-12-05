@@ -1,7 +1,7 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Source } from '../../../src/engine/types';
-import { citedPage, pdfAsset, webUrl, type ReferenceDocument } from '../domain/referenceDocuments';
+import { citedPage, localizeDocument, pdfAsset, webUrl, type ReferenceDocument } from '../domain/referenceDocuments';
 import { DICTS, fmt, formatDate } from '../i18n';
 import { REFERENCES } from '../i18n/references';
 import type { Lang } from '../types';
@@ -21,11 +21,12 @@ export function DocumentLinks({ documents, lang, onOpen, compact = false }: {
   compact?: boolean;
 }) {
   if (!documents.length) return null;
+  const shown = documents.map((doc) => localizeDocument(doc, lang));
   return (
     <section className={cx("border-t border-line pt-3", compact ? "mt-3" : "px-4 pb-4")}>
       <h4 className="mb-2 text-xs font-semibold text-muted">{DICTS[lang].ui.sources}</h4>
       <ul className="divide-y divide-line">
-        {documents.map((doc, index) => (
+        {shown.map((doc, index) => (
           <li key={doc.key}>
             <button type="button" onClick={() => onOpen({ documents, index })}
               className="flex w-full items-center gap-2 rounded-lg px-2 py-2.5 text-left text-sm font-medium hover:bg-raised">
@@ -45,7 +46,9 @@ export function SourceReader({ selection, lang, onClose }: { selection: ReaderSe
   const [passageIndex, setPassageIndex] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   const copy = REFERENCES[lang];
-  const doc = selection.documents[documentIndex];
+  // French and Italian readers see the official BAG translation; the German reference stays beside it.
+  const documents = useMemo(() => selection.documents.map((d) => localizeDocument(d, lang)), [selection.documents, lang]);
+  const doc = documents[documentIndex];
   const passage = doc.passages[passageIndex];
   const original = webUrl(passage.pdf_url ?? passage.url ?? ('url' in passage.locator ? passage.locator.url : null));
   const page = citedPage(passage);
@@ -87,12 +90,12 @@ export function SourceReader({ selection, lang, onClose }: { selection: ReaderSe
           </a>}
           <IconButton onClick={onClose} aria-label={DICTS[lang].ui.close}><Icon.cross /></IconButton>
         </header>
-        {selection.documents.length > 1 && (
+        {documents.length > 1 && (
           <div className="shrink-0 border-b border-line px-4 py-2 sm:px-5">
             <select value={documentIndex} aria-label={DICTS[lang].ui.sources}
               onChange={(event) => { setDocumentIndex(Number(event.target.value)); setPassageIndex(0); }}
               className="max-w-full rounded-lg border border-line bg-bg px-2 py-1.5 text-xs font-medium">
-              {selection.documents.map((item, i) => <option value={i} key={item.key}>{item.document}</option>)}
+              {documents.map((item, i) => <option value={i} key={item.key}>{item.document}</option>)}
             </select>
           </div>
         )}
@@ -113,6 +116,12 @@ export function SourceReader({ selection, lang, onClose }: { selection: ReaderSe
                 <span className="shrink-0 text-muted">{sourceLocation(passage, lang)}</span>
               </div>
               <blockquote className="text-sm leading-relaxed">{passage.quote}</blockquote>
+              {passage.reference && (
+                <div className="mt-2 border-t border-amber-500/25 pt-2 text-xs">
+                  <p className="font-semibold text-muted">{copy.germanReference} · {sourceLocation(passage.reference, lang)}</p>
+                  <blockquote lang="de" className="mt-0.5 leading-relaxed text-muted">{passage.reference.quote}</blockquote>
+                </div>
+              )}
               {passage.underlying_source && (
                 <p className="mt-2 text-xs text-muted">{[passage.underlying_source, passage.underlying_date].filter(Boolean).join(' · ')}</p>
               )}

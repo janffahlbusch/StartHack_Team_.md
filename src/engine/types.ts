@@ -274,6 +274,9 @@ export interface Source {
   quote: string; // exact copy, never paraphrased
   url: string | null;
   pdf_url?: string; // direct URL of the exact cited PDF, same-origin or CORS-enabled
+  translations?: Partial<Record<"fr" | "it", string>>; // ids of the same passage in the official FR (D06) / IT (D07) plan
+  lang?: "fr" | "it"; // set on a translated passage; German (D01) stays the reference
+  translation_of?: string; // the German source id this passage translates
   underlying_source?: string; // cantonal rows: the cantonal text behind the table row
   underlying_date?: string;
   status?: string;

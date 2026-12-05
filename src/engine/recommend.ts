@@ -33,6 +33,22 @@ function countStep(c: Ctx, doses: Dose[], source: string | null = null): void {
   c.step("calc.count_doses", { count: doses.length, doses: doses.map((d) => d.date) }, source);
 }
 
+/** Doses given from `fromAge` on. Earlier (childhood) doses are read but not counted, and the step says so. */
+function fromAgeOn(c: Ctx, doses: Dose[], fromAge: number, source: string | null): Dose[] {
+  // With only an age given, a dose that cannot have been before `fromAge` needs no birth date.
+  const surelyLater = (d: Dose) => !c.input.birth_date && c.input.age != null && c.input.age - (year(c.today) - year(d.date)) - 1 >= fromAge;
+  const early = doses.filter((d) => !surelyLater(d) && c.ageAt(d.date) < fromAge);
+  if (early.length) c.step("calc.childhood_doses_not_counted", { doses: early.map((d) => d.date), age: fromAge }, source);
+  return doses.filter((d) => !early.includes(d));
+}
+
+/** Declared, undocumented doses: read, listed, not counted (Impfplan Tab. 4 for dT). */
+function selfReportedStep(c: Ctx, kinds: VaccineKey[]): Dose[] {
+  const declared = c.selfReportedOf(kinds);
+  if (declared.length) c.step("calc.self_reported_not_counted", { doses: declared.map((d) => d.date) }, c.src("self_reported_doses"));
+  return declared;
+}
+
 function compareToday(c: Ctx, date: ISODate): boolean {
   const due = c.today >= date;
   c.step("calc.compare_today", { date, today: c.today, result: due ? "due" : "not_yet_due" }, null);
@@ -246,24 +262,30 @@ const herpes_zoster: Recommender = (c) => {
 
 const dt: Recommender = (c) => {
   ageStep(c);
-  const doses = c.dosesOf(c.vaccine().entry_vaccines as VaccineKey[]);
+  const kinds = c.vaccine().entry_vaccines as VaccineKey[];
+  const doses = c.dosesOf(kinds);
   countStep(c, doses, c.src("count_tetanus_doses"));
+  const declared = selfReportedStep(c, kinds);
   const warnings = [c.reason("warn.no_plain_dt_vaccine", c.src("no_plain_dt_vaccine"))];
   if (doses.length === 0) {
     c.p("interrupted_series");
     c.p("catch_up_needs_doctor");
-    return rec({ status: "catch_up_needed", reason: { key: "dt.no_documented_dose" }, indication: "age", basic_catch_up: true, warnings });
+    const key = declared.length ? "dt.undocumented_doses" : "dt.no_documented_dose";
+    return rec({ status: "catch_up_needed", reason: { key, params: { received: 0, required: 3 } }, indication: "age", basic_catch_up: true, warnings });
   }
   const firstAge = c.ageAt(doses[0].date);
   const table = c.p<{ first_dose_before_age: number; doses: number }[]>("basic_doses_by_age_at_first_dose");
   const required = table.find((r) => firstAge < r.first_dose_before_age)!.doses;
   c.step("calc.dt.basic_required", { first_dose: doses[0].date, age_at_first_dose: firstAge, required, received: doses.length }, c.src("basic_doses_by_age_at_first_dose"));
+  // Childhood doses (Infanrix and the like) are part of the basic immunisation: Table 4 counts them by age at the first dose.
+  const childhood = doses.filter((d) => c.ageAt(d.date) < 16);
+  if (childhood.length) c.step("calc.childhood_doses_counted", { doses: childhood.map((d) => d.date), age: 16 }, c.src("basic_doses_by_age_at_first_dose"));
   if (doses.length < required) {
     c.p("interrupted_series");
     c.p("catch_up_needs_doctor");
     return rec({
       status: "catch_up_needed",
-      reason: { key: "dt.basic_incomplete", params: { received: doses.length, required } },
+      reason: { key: declared.length ? "dt.undocumented_doses" : "dt.basic_incomplete", params: { received: doses.length, required } },
       indication: "age",
       basic_catch_up: true,
       warnings,
@@ -300,6 +322,7 @@ const pertussis: Recommender = (c) => {
   const infantContact = () => c.anyRisk(c.p<RiskCondition[]>("infant_contact_indication"));
   const pertKinds = c.vaccine().entry_vaccines as VaccineKey[];
   const tetKinds = c.vaccine().tetanus_entry_vaccines as VaccineKey[];
+  selfReportedStep(c, tetKinds);
 
   const infantPath = (): Rec => {
     const pert = c.dosesOf(pertKinds);
@@ -365,7 +388,9 @@ const pneumococcal: Recommender = (c) => {
     const next = c.input.birth_date ? birthday(c.input.birth_date, from) : undefined;
     return notRecommended(c, "pneumococcal.not_recommended", "recommended_from_age", next);
   }
-  const doses = c.dosesOf(c.vaccine().entry_vaccines as VaccineKey[]);
+  // Infant PCV doses (Prevenar 13 at 2, 4, 12 months) do not replace the dose recommended to adults.
+  const all = c.dosesOf(c.vaccine().entry_vaccines as VaccineKey[]);
+  const doses = all.length ? fromAgeOn(c, all, c.p<number>("childhood_until_age"), c.src("childhood_until_age")) : all;
   countStep(c, doses);
   const higher = c.p<VaccineKey[]>("complete_after");
   const higherDoses = doses.filter((d) => higher.includes(d.vaccine));
@@ -403,7 +428,7 @@ function meningococcal(c: Ctx): Rec {
   const birth = c.birthDate();
   const end = birthday(birth, until);
   const countsFrom = c.p<number>("counts_from_age");
-  const doses = c.dosesOf(c.vaccine().entry_vaccines as VaccineKey[]).filter((d) => c.ageAt(d.date) >= countsFrom);
+  const doses = fromAgeOn(c, c.dosesOf(c.vaccine().entry_vaccines as VaccineKey[]), countsFrom, c.src("counts_from_age"));
   countStep(c, doses, c.src("counts_from_age"));
   const needed = c.p<number>("doses");
   if (c.target === "men_b" && doses.length >= 2 && doses[1].date < addMonths(doses[0].date, c.p<number>("min_interval_months"))) {
