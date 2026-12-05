@@ -9,14 +9,15 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "rules:build": "python3 -I scripts/build_sources.py && python3 scripts/build_evidence.py && node scripts/build_rulebook.mjs",
+    "rules:build": "python3 -I scripts/build_sources.py && python3 -I scripts/build_vaccine_info.py && python3 scripts/build_evidence.py && node scripts/build_rulebook.mjs",
     "rules:evidence": "python3 scripts/build_evidence.py && node scripts/build_rulebook.mjs && mkdir -p public/dev && cp build/rulebook.json public/dev/rulebook.json",
     "rules:sql": "npm test && node scripts/rulebook_sql.mjs"
   },
   "dependencies": {
     "date-fns": "^4.4.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "use-intl": "^4.15.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

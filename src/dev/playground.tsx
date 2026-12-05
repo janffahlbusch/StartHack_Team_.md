@@ -328,7 +328,7 @@ function Sources({ ids, rulebook, inline }: { ids: string[]; rulebook: Rulebook;
               <code>{id}</code>: <i>"{s.quote}"</i>
               <div style={{ color: "#666", fontSize: 12 }}>
                 {s.document}, {s.version}, {s.section}
-                {"pdf_page" in s.locator ? `, p. ${s.locator.pdf_page}` : `, ${s.locator.sheet} row ${s.locator.row}`}
+                {"pdf_page" in s.locator ? `, p. ${s.locator.pdf_page}` : "sheet" in s.locator ? `, ${s.locator.sheet} row ${s.locator.row}` : `, retrieved ${s.locator.retrieved}`}
                 {s.url && <> · <a href={s.url} target="_blank" rel="noreferrer">link</a></>}
               </div>
             </>

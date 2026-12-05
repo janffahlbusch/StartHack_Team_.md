@@ -22,8 +22,8 @@ Everyone first: do the setup below, read [FORMATS.md](FORMATS.md) and the three 
 
 **Nils (frontend and language).** You own the UI in `src/` and `src/i18n/`.
 1. Counter screen: input form, answer at a glance (status · may give · insurance), details one click away.
-2. Confirmation screen for booklet entries, and the patient view (plain language, no brands).
-3. Every text as a key in both `de.json` and `fr.json`. First goal: show a verdict from the engine in DE and FR.
+2. Confirmation screen for booklet entries. There is one view for pharmacist and patient: the verdict plus the vaccine info (`info` on every result, FORMATS §5).
+3. Every text as a key in both `de.json` and `fr.json`, translated with `use-intl` (`src/i18n`; wrap the app in `I18nProvider` with the loaded rulebook so the info texts from Supabase are included). First goal: show a verdict from the engine in DE and FR.
 
 ## Setup
 
@@ -44,12 +44,14 @@ Optional: copy `.env.example` to `.env.local` to change "today" (default `2026-1
 | `public/evidence/` | generated | Citation images: exact quote positions and WebP renders (snippet + cited page). Rebuild with `npm run rules:evidence`, never edit by hand |
 | `src/evidence/` | Jan | Citation UI: chip → zoomed snippet popover → full-page reader with the quote highlighted. Test page: `npm run dev` → `/evidence.html` |
 | `rules/vaccines/` | Jan | One JSON file per vaccine line: every age limit, interval and dose count with its source id |
+| `rules/vaccine_info/` | Jan | Vaccine info per target: what it protects against, how it works, side effects, history. Message keys with DE + FR texts, each block with source ids |
+| `rules/vaccine_products.json`, `rules/vaccine_info_sources.json` | generated | Products per target from the Swissmedic list (by ATC code, alphabetical, no rating) and exact Infovac quotes. `python3 -I scripts/build_vaccine_info.py --fetch` (downloads into the git-ignored `sources_extra/`), never edit by hand |
 | `rules/canton_conditions.json` | Jan | Hand-written reading of each canton's general conditions (exclusions, "healthy only") |
 | `build/rulebook.json` | generated, not committed | Everything above in one versioned file. `npm run rules:build`; `npm run rules:sql` writes the SQL to paste into the Supabase SQL editor, where the app loads it from |
 | `src/engine/` | Jan | Rules engine: `CounterInput` → verdicts. Pure TypeScript, no AI, no network. See [docs/ENGINE.md](docs/ENGINE.md) |
-| `supabase/migrations/` | Jan | Table `rulebooks` (rule data only, public read) |
+| `supabase/migrations/` | Jan | Table `rulebooks` (rule data only, public read). The vaccine info and its DE/FR texts are part of the same rulebook document, so no extra table |
 | `src/reader/` | Maxi | Booklet photo → unconfirmed entries |
-| `src/` (UI), `src/i18n/` | Nils | Counter screen, confirmation screen, patient view, DE/FR texts |
+| `src/` (UI), `src/i18n/` | Nils | Counter screen, confirmation screen, DE/FR texts (`use-intl`) |
 | `tests/` | Maxi | Expected outputs for B1–B5, counter cases, DE = FR parity |
 
 The scripts need Python 3 with `openpyxl`, and `pdftotext` (poppler) for the sources script. They find the data pack at `$GSK_DATA_PACK`, `./GSK_Data_Pack` or `~/GSK_Data_Pack`.
@@ -59,8 +61,8 @@ The scripts need Python 3 with `openpyxl`, and `pdftotext` (poppler) for the sou
 - **Fictional data only.** Only the organizer booklets B1–B5 and made-up counter cases.
 - **Nothing is stored.** Patient data lives only in React state: no localStorage, sessionStorage, IndexedDB, cookies, server logs or analytics with patient data. "New person" clears everything.
 - **Rules are code, not AI.** Age limits, intervals, cantonal permissions and insurance are explicit rules with a source id. AI may only read the booklet and the pharmacist confirms every entry.
-- **Every user-facing text is a dictionary key** in both `de.json` and `fr.json`. The parity test fails otherwise.
-- **No brand recommendations, no diagnosis.** "Doctor needed" is the furthest the tool goes.
+- **Every user-facing text is a message key** in both DE and FR: UI texts in `de.json` / `fr.json`, vaccine info texts in `rules/vaccine_info/`. The parity tests fail otherwise.
+- **No brand recommendations, no diagnosis.** "Doctor needed" is the furthest the tool goes. Products are only listed in `info.products`: all authorised ones, alphabetical, never rated.
 - **Cantonal text wins** over the pharmaSuisse overview (see `crosscheck_pharmasuisse_csv` in `rules/cantonal.json`).
 - One branch per person, merge into `main` via pull request. Keep `main` deployable.
 

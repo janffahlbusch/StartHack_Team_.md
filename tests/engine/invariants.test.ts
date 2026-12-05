@@ -91,8 +91,10 @@ describe("invariants over generated inputs", () => {
     for (const input of cases.slice(0, 300)) expect(evaluate(input)).toEqual(evaluate(input));
   });
 
-  it("never names a brand", () => {
-    for (const input of cases) expect(JSON.stringify(evaluate(input))).not.toMatch(BRANDS);
+  it("never names a brand outside the neutral product list of the info block", () => {
+    // info.products lists every authorised product alphabetically on purpose (no rating); nothing else may name one.
+    const withoutProducts = (r: ReturnType<typeof evaluate>[number]) => ({ ...r, info: r.info && { ...r.info, products: [] } });
+    for (const input of cases) expect(JSON.stringify(evaluate(input).map(withoutProducts))).not.toMatch(BRANDS);
   });
 
   it("never says 'give it, no doctor' while a safety gate is unknown or yes", () => {

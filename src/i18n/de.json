@@ -1,13 +1,17 @@
 {
-  "app.title": "Impf-Navigator",
-  "app.new_patient": "Neue Person",
-  "app.today": "Stichtag: {date}",
-  "app.placeholder": "Platzhalter. Hier entstehen Theke, Impfausweis-Leser und Patienteninfo.",
-  "status.up_to_date": "Aktuell",
-  "status.booster_due": "Auffrischimpfung fällig",
-  "status.catch_up_needed": "Nachholimpfung nötig",
-  "status.information_missing": "Angaben fehlen",
-  "app.rules_version": "Regelwerk {version}",
-  "app.rules_loading": "Regelwerk wird geladen …",
-  "app.rules_unavailable": "Regelwerk nicht verfügbar ({error}). Keine Antworten möglich: bitte später erneut versuchen."
+  "app": {
+    "title": "Impf-Navigator",
+    "new_patient": "Neue Person",
+    "today": "Stichtag: {date}",
+    "placeholder": "Platzhalter. Hier entstehen Theke, Impfausweis-Leser und Patienteninfo.",
+    "rules_version": "Regelwerk {version}",
+    "rules_loading": "Regelwerk wird geladen …",
+    "rules_unavailable": "Regelwerk nicht verfügbar ({error}). Keine Antworten möglich: bitte später erneut versuchen."
+  },
+  "status": {
+    "up_to_date": "Aktuell",
+    "booster_due": "Auffrischimpfung fällig",
+    "catch_up_needed": "Nachholimpfung nötig",
+    "information_missing": "Angaben fehlen"
+  }
 }

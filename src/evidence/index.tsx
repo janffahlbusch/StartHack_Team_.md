@@ -13,6 +13,8 @@ const DOC_SHORT: Record<string, string> = {
   D04: "pharmaSuisse",
   D05: "RSV Bulletin",
   T01: "Kantonale Tabelle",
+  L01: "Infovac",
+  SMC_IBP: "Swissmedic Zulassungsliste",
 };
 
 export const isPdfSource = (s: Source): boolean => "pdf_page" in s.locator;
@@ -31,9 +33,9 @@ export function deepLink(s: Source): string | null {
 /** Chip label: "Impfplan 2026 · S. 22" or "Kantonale Tabelle · Rules 2". */
 export function chipLabel(s: Source): string {
   const loc = s.locator;
-  return "pdf_page" in loc
-    ? `${shortDocName(s)} · S. ${loc.pdf_page}`
-    : `${shortDocName(s)} · ${loc.sheet} ${loc.row}`;
+  if ("pdf_page" in loc) return `${shortDocName(s)} · S. ${loc.pdf_page}`;
+  if ("sheet" in loc) return `${shortDocName(s)} · ${loc.sheet} ${loc.row}`;
+  return `${shortDocName(s)} · ${s.section}`;
 }
 
 // ---------------------------------------------------------------- chip + popover
