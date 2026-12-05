@@ -299,7 +299,9 @@ export function ScanFlow() {
                   ) : (
                     <BookletArt className="h-full w-full text-fg" />
                   )}
-                  <div className="sweep absolute inset-x-0 h-0.5 bg-fg shadow-[0_0_24px_6px_var(--fg)]" />
+                  <div aria-hidden className="sweep pointer-events-none absolute inset-0">
+                    <div className="h-0.5 bg-fg shadow-[0_0_24px_6px_var(--fg)]" />
+                  </div>
                 </div>
                 <div className="min-w-0">
                   <div className="shimmer text-[15px] font-medium">{t.ui.scanReading}</div>
