@@ -196,7 +196,6 @@ export const fr: Dict = {
     scanFound: 'Entrées trouvées : {n}',
     scanReview: 'Vérifier les entrées',
     scanReviewHint: 'Vérifiez les informations en rouge, puis marquez chaque entrée comme vérifiée ou choisissez « Ne pas compter ». Les entrées non vérifiées laissent le statut en suspens.',
-    scanLow: 'Information manquante',
     scanNeedsReview: 'À vérifier',
     scanPhoto: 'Photo du carnet',
     scanEntryDetails: 'Détails de l’entrée',

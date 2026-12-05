@@ -196,7 +196,6 @@ export const it: Dict = {
     scanFound: 'Voci trovate: {n}',
     scanReview: 'Verifica le voci',
     scanReviewHint: 'Verifichi i dati in rosso, poi segni ogni voce come verificata o scelga «Non contare». Le voci non verificate lasciano lo stato aperto.',
-    scanLow: 'Informazione mancante',
     scanNeedsReview: 'Da verificare',
     scanPhoto: 'Foto del libretto',
     scanEntryDetails: 'Dettagli della voce',

@@ -196,7 +196,6 @@ export const de: Dict = {
     scanFound: 'Gefundene Einträge: {n}',
     scanReview: 'Einträge prüfen',
     scanReviewHint: 'Prüfen Sie rot markierte Angaben und markieren Sie jeden Eintrag als geprüft oder wählen Sie «Nicht zählen». Ungeprüfte Einträge lassen den Status offen.',
-    scanLow: 'Angabe fehlt',
     scanNeedsReview: 'Bitte prüfen',
     scanPhoto: 'Foto aus dem Impfausweis',
     scanEntryDetails: 'Eintragsdetails',

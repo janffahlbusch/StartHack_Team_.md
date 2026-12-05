@@ -541,7 +541,7 @@ function ScanNode({ item }: { item: ScanItem }) {
             </div>
           </div>
           {missing > 0 && (
-            <span title={t.ui.scanLow} className="hatch flex h-5 shrink-0 items-center rounded-full border border-line px-1.5 text-[10px] font-semibold">
+            <span title={fmt(t.ui.scanToReview, { n: missing })} className="hatch flex h-5 shrink-0 items-center rounded-full border border-line px-1.5 text-[10px] font-semibold">
               ! {missing}
             </span>
           )}

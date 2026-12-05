@@ -197,7 +197,6 @@ export const en = {
     scanFound: 'Entries found: {n}',
     scanReview: 'Check the entries',
     scanReviewHint: 'Check the details marked in red, then mark each entry as checked or choose “Don’t count”. Entries left unchecked keep the status unresolved.',
-    scanLow: 'Information missing',
     scanNeedsReview: 'Needs review',
     scanPhoto: 'Booklet photo',
     scanEntryDetails: 'Entry details',
