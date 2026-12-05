@@ -42,9 +42,7 @@ export function BookletStep({ onRead, onSkip }: { onRead: (result: ReadResult) =
           <select value={backend} disabled={busy} onChange={(e) => setBackend(e.target.value as ReaderBackend)}>
             <option value="paddle">PaddleOCR (in browser)</option>
             <option value="tesseract">Tesseract (in browser)</option>
-            <option value="ollama">Ollama glm-ocr (local)</option>
-            <option value="webgpu">WebGPU VLM (in browser)</option>
-            <option value="auto">Auto</option>
+            <option value="auto">Auto (Paddle, Tesseract fallback)</option>
           </select>
         </label>
       </div>
