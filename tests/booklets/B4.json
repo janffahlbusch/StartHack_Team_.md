@@ -1,0 +1,402 @@
+{
+  "booklet": "B4",
+  "canton_of_pharmacy": "VS",
+  "page1": {
+    "birth_date": "1981-01-23",
+    "allergies_raw": null,
+    "remarks_raw": null
+  },
+  "entries": [
+    {
+      "entry_id": "B4-p2-r1",
+      "vaccine": "dtpa_ipv",
+      "product_raw": "DiTe Per Polio",
+      "page_heading_raw": "Diphtherie · Tetanus · Pertussis · Poliomyelitis",
+      "date_raw": "3.4.81",
+      "date": "1981-04-03",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": false,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B4_Furrer_p1-2.jpg",
+        "page": 2,
+        "row": 1
+      },
+      "confidence": "medium",
+      "issues": [
+        "no official stamp (signature only)",
+        "short date format, read as D.M.YY"
+      ],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B4-p2-r2",
+      "vaccine": "dtpa_ipv",
+      "product_raw": "DiTe Per Polio",
+      "page_heading_raw": "Diphtherie · Tetanus · Pertussis · Poliomyelitis",
+      "date_raw": "8.6.81",
+      "date": "1981-06-08",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": false,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B4_Furrer_p1-2.jpg",
+        "page": 2,
+        "row": 2
+      },
+      "confidence": "medium",
+      "issues": [
+        "no official stamp (signature only)",
+        "short date format, read as D.M.YY"
+      ],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B4-p2-r3",
+      "vaccine": "dtpa_ipv",
+      "product_raw": "DiTe Per Polio",
+      "page_heading_raw": "Diphtherie · Tetanus · Pertussis · Poliomyelitis",
+      "date_raw": "10.8.81",
+      "date": "1981-08-10",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": false,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B4_Furrer_p1-2.jpg",
+        "page": 2,
+        "row": 3
+      },
+      "confidence": "medium",
+      "issues": [
+        "no official stamp (signature only)"
+      ],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B4-p2-r4",
+      "vaccine": "dt_ipv",
+      "product_raw": "DiTe Polio",
+      "page_heading_raw": "Diphtherie · Tetanus · Pertussis · Poliomyelitis",
+      "date_raw": "2.5.86",
+      "date": "1986-05-02",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": false,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B4_Furrer_p1-2.jpg",
+        "page": 2,
+        "row": 4
+      },
+      "confidence": "medium",
+      "issues": [
+        "no official stamp (signature only)",
+        "short date format, read as D.M.YY"
+      ],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B4-p2-r5",
+      "vaccine": "dt",
+      "product_raw": "dT",
+      "page_heading_raw": "Diphtherie · Tetanus · Pertussis · Poliomyelitis",
+      "date_raw": "1996",
+      "date": "1996",
+      "date_precision": "year",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B4_Furrer_p1-2.jpg",
+        "page": 2,
+        "row": 5
+      },
+      "confidence": "medium",
+      "issues": [
+        "year-only date"
+      ],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B4-p2-r6",
+      "vaccine": "dtpa_ipv",
+      "product_raw": "Boostrix Polio dTpa-IPV",
+      "page_heading_raw": "Diphtherie · Tetanus · Pertussis · Poliomyelitis",
+      "date_raw": "14.09.2006",
+      "date": "2006-09-14",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "AC20B027AB",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B4_Furrer_p1-2.jpg",
+        "page": 2,
+        "row": 6
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B4-p3-r1",
+      "vaccine": "tbe",
+      "product_raw": "Encepur N FSME / TBE",
+      "page_heading_raw": "Frühsommer-Meningoenzephalitis (FSME)",
+      "date_raw": "02.04.2020",
+      "date": "2020-04-02",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "309741D",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B4_Furrer_p3-4.jpg",
+        "page": 3,
+        "row": 1
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B4-p3-r2",
+      "vaccine": "tbe",
+      "product_raw": "Encepur N FSME / TBE",
+      "page_heading_raw": "Frühsommer-Meningoenzephalitis (FSME)",
+      "date_raw": "04.05.2020",
+      "date": "2020-05-04",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "309741D",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B4_Furrer_p3-4.jpg",
+        "page": 3,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B4-p4-r1",
+      "vaccine": "other",
+      "product_raw": "Twinrix 720/20 Hepatitis A+B",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "11.3.02",
+      "date": "2002-03-11",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "AHABB204AE",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B4_Furrer_p3-4.jpg",
+        "page": 4,
+        "row": 1
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B4-p4-r2",
+      "vaccine": "other",
+      "product_raw": "Twinrix",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "15.4.02",
+      "date": "2002-04-15",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B4_Furrer_p3-4.jpg",
+        "page": 4,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B4-p4-r3",
+      "vaccine": "other",
+      "product_raw": "Twinrix",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "7.10.02",
+      "date": "2002-10-07",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B4_Furrer_p3-4.jpg",
+        "page": 4,
+        "row": 3
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B4-p4-r4",
+      "vaccine": "men_acwy",
+      "product_raw": "Mencevax ACWY (Reise)",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "22.6.05",
+      "date": "2005-06-22",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B4_Furrer_p3-4.jpg",
+        "page": 4,
+        "row": 4
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B4-p4-r5",
+      "vaccine": "unknown",
+      "product_raw": "Dukor.. 2x",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "?.06.2013",
+      "date": "2013-06",
+      "date_precision": "month",
+      "dose_label": "2x",
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B4_Furrer_p3-4.jpg",
+        "page": 4,
+        "row": 5
+      },
+      "confidence": "low",
+      "issues": [
+        "unreadable day in date (?.06.2013)",
+        "blurred/truncated product text (Dukor..)"
+      ],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B4-p4-r6",
+      "vaccine": "covid_19",
+      "product_raw": "Spikevax",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "29.5.21",
+      "date": "2021-05-29",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": false,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B4_Furrer_p3-4.jpg",
+        "page": 4,
+        "row": 6
+      },
+      "confidence": "medium",
+      "issues": [
+        "no official stamp (signature only)"
+      ],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B4-p4-r7",
+      "vaccine": "covid_19",
+      "product_raw": "Spikevax",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "26.6.21",
+      "date": "2021-06-26",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": false,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B4_Furrer_p3-4.jpg",
+        "page": 4,
+        "row": 7
+      },
+      "confidence": "medium",
+      "issues": [
+        "no official stamp (signature only)"
+      ],
+      "confirmed_by_pharmacist": true
+    }
+  ],
+  "needs_review": [
+    "B4-p2-r1",
+    "B4-p2-r2",
+    "B4-p2-r3",
+    "B4-p2-r4",
+    "B4-p2-r5",
+    "B4-p4-r5",
+    "B4-p4-r6",
+    "B4-p4-r7"
+  ],
+  "expected": {
+    "dt": {
+      "status": "booster_due",
+      "next_due": "2026-09-14"
+    },
+    "tbe": {
+      "status": "catch_up_needed",
+      "note": "Incomplete basic series (only 2 of 3 doses in 2020)"
+    },
+    "influenza": {
+      "status": "up_to_date"
+    },
+    "covid_19": {
+      "status": "up_to_date"
+    },
+    "herpes_zoster": {
+      "status": "up_to_date"
+    },
+    "pneumo_pcv20": {
+      "status": "up_to_date"
+    },
+    "men_acwy": {
+      "status": "up_to_date"
+    },
+    "men_b": {
+      "status": "up_to_date"
+    },
+    "rsv": {
+      "status": "up_to_date"
+    }
+  }
+}

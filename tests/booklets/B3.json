@@ -1,0 +1,435 @@
+{
+  "booklet": "B3",
+  "canton_of_pharmacy": "BE",
+  "page1": {
+    "birth_date": "1948-06-11",
+    "allergies_raw": "Penicillin?",
+    "remarks_raw": null
+  },
+  "entries": [
+    {
+      "entry_id": "B3-p2-r1",
+      "vaccine": "tetanus",
+      "product_raw": "Tetanus lt. Pat",
+      "page_heading_raw": "Diphtherie · Tetanus · Pertussis · Poliomyelitis",
+      "date_raw": "1968",
+      "date": "1968",
+      "date_precision": "year",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": false,
+      "self_reported": true,
+      "source": {
+        "kind": "booklet",
+        "file": "B3_Zbinden_p1-2.jpg",
+        "page": 2,
+        "row": 1
+      },
+      "confidence": "low",
+      "issues": [
+        "year-only date",
+        "self-reported entry (lt. Pat)",
+        "no stamp or signature"
+      ],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B3-p2-r2",
+      "vaccine": "dt",
+      "product_raw": "Td",
+      "page_heading_raw": "Diphtherie · Tetanus · Pertussis · Poliomyelitis",
+      "date_raw": "2.7.1990",
+      "date": "1990-07-02",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B3_Zbinden_p1-2.jpg",
+        "page": 2,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B3-p2-r3",
+      "vaccine": "dt_ipv",
+      "product_raw": "Revaxis dT-IPV",
+      "page_heading_raw": "Diphtherie · Tetanus · Pertussis · Poliomyelitis",
+      "date_raw": "16.03.2010",
+      "date": "2010-03-16",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "E0291-1",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B3_Zbinden_p1-2.jpg",
+        "page": 2,
+        "row": 3
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B3-p3-r1",
+      "vaccine": "tbe",
+      "product_raw": "Encepur N FSME",
+      "page_heading_raw": "Frühsommer-Meningoenzephalitis (FSME)",
+      "date_raw": "12.4.99",
+      "date": "1999-04-12",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "128011",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B3_Zbinden_p3-4.jpg",
+        "page": 3,
+        "row": 1
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B3-p3-r2",
+      "vaccine": "tbe",
+      "product_raw": "Encepur N FSME",
+      "page_heading_raw": "Frühsommer-Meningoenzephalitis (FSME)",
+      "date_raw": "17.5.99",
+      "date": "1999-05-17",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "128011",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B3_Zbinden_p3-4.jpg",
+        "page": 3,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B3-p3-r3",
+      "vaccine": "tbe",
+      "product_raw": "Encepur",
+      "page_heading_raw": "Frühsommer-Meningoenzephalitis (FSME)",
+      "date_raw": "6.3.2000",
+      "date": "2000-03-06",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B3_Zbinden_p3-4.jpg",
+        "page": 3,
+        "row": 3
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B3-p3-r4",
+      "vaccine": "tbe",
+      "product_raw": "FSME-Immun 0,5 ml Auffrischung",
+      "page_heading_raw": "Frühsommer-Meningoenzephalitis (FSME)",
+      "date_raw": "20.05.2008",
+      "date": "2008-05-20",
+      "date_precision": "day",
+      "dose_label": "Auffrischung",
+      "lot": "VNR1F03A",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B3_Zbinden_p3-4.jpg",
+        "page": 3,
+        "row": 4
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B3-p4-r1",
+      "vaccine": "influenza",
+      "product_raw": "Efluelda Grippe Hochdosis",
+      "page_heading_raw": "Grippe (Influenza)",
+      "date_raw": "24.10.23",
+      "date": "2023-10-24",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "W5J33",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B3_Zbinden_p3-4.jpg",
+        "page": 4,
+        "row": 1
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B3-p4-r2",
+      "vaccine": "influenza",
+      "product_raw": "Efluelda Grippe Hochdosis",
+      "page_heading_raw": "Grippe (Influenza)",
+      "date_raw": "29.10.24",
+      "date": "2024-10-29",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "X2C81",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B3_Zbinden_p3-4.jpg",
+        "page": 4,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B3-p4-r3",
+      "vaccine": "influenza",
+      "product_raw": "Efluelda Grippe Hochdosis",
+      "page_heading_raw": "Grippe (Influenza)",
+      "date_raw": "21.10.25",
+      "date": "2025-10-21",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "Y0P46",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B3_Zbinden_p3-4.jpg",
+        "page": 4,
+        "row": 3
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B3-p4-r4",
+      "vaccine": "covid_19",
+      "product_raw": "Comirnaty LP.8.1 COVID",
+      "page_heading_raw": "Grippe (Influenza)",
+      "date_raw": "20.10.25",
+      "date": "2025-10-20",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B3_Zbinden_p3-4.jpg",
+        "page": 4,
+        "row": 4
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B3-p5-r1",
+      "vaccine": "pneumo_ppv23",
+      "product_raw": "Pneumovax 23 Pneumokokken PPV23",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "09.10.2013",
+      "date": "2013-10-09",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "K011378",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B3_Zbinden_p5-6.jpg",
+        "page": 5,
+        "row": 1
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B3-p5-r2",
+      "vaccine": "herpes_zoster",
+      "product_raw": "Shingrix Herpes zoster",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "04.03.2022",
+      "date": "2022-03-04",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "AZOSE11AA",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B3_Zbinden_p5-6.jpg",
+        "page": 5,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B3-p5-r3",
+      "vaccine": "herpes_zoster",
+      "product_raw": "Shingrix Herpes zoster",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "13.05.2022",
+      "date": "2022-05-13",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "AZOSE17AB",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B3_Zbinden_p5-6.jpg",
+        "page": 5,
+        "row": 3
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B3-p5-r4",
+      "vaccine": "covid_19",
+      "product_raw": "Covid Comirnaty 1.",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "28.4.21",
+      "date": "2021-04-28",
+      "date_precision": "day",
+      "dose_label": "1.",
+      "lot": null,
+      "has_stamp": false,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B3_Zbinden_p5-6.jpg",
+        "page": 5,
+        "row": 4
+      },
+      "confidence": "medium",
+      "issues": [
+        "no stamp or signature"
+      ],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B3-p5-r5",
+      "vaccine": "covid_19",
+      "product_raw": "Covid Comirnaty 2.",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "26.5.21",
+      "date": "2021-05-26",
+      "date_precision": "day",
+      "dose_label": "2.",
+      "lot": null,
+      "has_stamp": false,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B3_Zbinden_p5-6.jpg",
+        "page": 5,
+        "row": 5
+      },
+      "confidence": "medium",
+      "issues": [
+        "no stamp or signature"
+      ],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B3-p5-r6",
+      "vaccine": "covid_19",
+      "product_raw": "Covid Comirnaty Booster",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "15.12.21",
+      "date": "2021-12-15",
+      "date_precision": "day",
+      "dose_label": "Booster",
+      "lot": null,
+      "has_stamp": false,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B3_Zbinden_p5-6.jpg",
+        "page": 5,
+        "row": 6
+      },
+      "confidence": "medium",
+      "issues": [
+        "no stamp or signature"
+      ],
+      "confirmed_by_pharmacist": true
+    }
+  ],
+  "needs_review": [
+    "B3-p2-r1",
+    "B3-p5-r4",
+    "B3-p5-r5",
+    "B3-p5-r6"
+  ],
+  "expected": {
+    "dt": {
+      "status": "up_to_date",
+      "next_due": "2030-03-16",
+      "note": "Last dose 2010-03-16 at age 61 (<65) -> 20-year interval until 2030-03-16 if basic series confirmed"
+    },
+    "tbe": {
+      "status": "booster_due",
+      "next_due": "2018-05-20"
+    },
+    "influenza": {
+      "status": "booster_due"
+    },
+    "covid_19": {
+      "status": "booster_due"
+    },
+    "pneumo_pcv20": {
+      "status": "catch_up_needed",
+      "note": "Only PPV23 in 2013 -> 1 dose PCV20/PCV21 recommended"
+    },
+    "herpes_zoster": {
+      "status": "up_to_date"
+    },
+    "rsv": {
+      "status": "catch_up_needed",
+      "note": "Age 78 >= 75; not covered by OKP"
+    },
+    "men_acwy": {
+      "status": "up_to_date"
+    },
+    "men_b": {
+      "status": "up_to_date"
+    }
+  }
+}
