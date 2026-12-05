@@ -24,6 +24,7 @@ const en = {
   dueSince: 'Due since {due_since}.',
   until: 'Next dose on {next}.',
   step: 'Rule calculation',
+  recommendedFrom: 'Recommended from {from}.',
 };
 
 export const ENGINE_COPY: Record<Lang, typeof en> = {
@@ -50,6 +51,7 @@ export const ENGINE_COPY: Record<Lang, typeof en> = {
     dueSince: 'Da fare dal {due_since}.',
     until: 'Prossima dose il {next}.',
     step: 'Passaggio del calcolo',
+    recommendedFrom: 'Raccomandato dal {from}.',
   },
   de: {
     followUp: 'Diese Antwort kann die Beurteilung für {n} Impfung(en) ändern.',
@@ -73,6 +75,7 @@ export const ENGINE_COPY: Record<Lang, typeof en> = {
     dueSince: 'Fällig seit {due_since}.',
     until: 'Nächste Dosis am {next}.',
     step: 'Berechnungsschritt',
+    recommendedFrom: 'Empfohlen ab {from}.',
   },
   fr: {
     followUp: 'Cette réponse peut modifier l’évaluation de {n} vaccin(s).',
@@ -96,62 +99,831 @@ export const ENGINE_COPY: Record<Lang, typeof en> = {
     dueSince: 'À faire depuis le {due_since}.',
     until: 'Prochaine dose le {next}.',
     step: 'Étape du calcul',
+    recommendedFrom: 'Recommandé dès le {from}.',
   },
 };
 
 // The engine deliberately returns language-neutral keys. Keep source quotations
 // verbatim and translate the calculation and consultation wording here.
-const messages: Record<string, [string, string, string]> = {
-  'calc.age': ['Age on {today} (born {birth_date}): {age}', 'Alter am {today} (geboren am {birth_date}): {age}', 'Âge au {today} (né·e le {birth_date}) : {age}'],
-  'calc.age_at_dose': ['Age at dose on {date}: {age}', 'Alter bei der Dosis am {date}: {age}', 'Âge à la dose du {date} : {age}'],
-  'calc.age_given': ['Age entered: {age}', 'Eingegebenes Alter: {age}', 'Âge saisi : {age}'],
-  'calc.count_doses': ['Documented doses: {count}', 'Dokumentierte Dosen: {count}', 'Doses documentées : {count}'],
-  'calc.compare_today': ['Compare {date} with consultation date {today}', '{date} mit dem Beratungsdatum {today} vergleichen', 'Comparer le {date} à la date de consultation du {today}'],
-  'calc.add_years': ['{from} + {years} year(s) = {result}', '{from} + {years} Jahr(e) = {result}', '{from} + {years} an(s) = {result}'],
-  'calc.add_months': ['{from} + {months} month(s) = {result}', '{from} + {months} Monat(e) = {result}', '{from} + {months} mois = {result}'],
-  'calc.add_weeks': ['{from} + {weeks} week(s) = {result}', '{from} + {weeks} Woche(n) = {result}', '{from} + {weeks} semaine(s) = {result}'],
-  'calc.tbe.basic_series_complete': ['Verified primary series: {doses}', 'Geprüfte Grundimmunisierung: {doses}', 'Primovaccination vérifiée : {doses}'],
-  'calc.dt.basic_required': ['First dose at age {age_at_first_dose} ({first_dose}). Doses recorded: {received} of {required}.', 'Erste Dosis im Alter von {age_at_first_dose} ({first_dose}). Dokumentierte Dosen: {received} von {required}.', 'Première dose à {age_at_first_dose} ans ({first_dose}). Doses documentées : {received} sur {required}.'],
-  'calc.dt.booster_at_age': ['Booster at age {age}: {result}', 'Auffrischung im Alter von {age}: {result}', 'Rappel à {age} ans : {result}'],
-  'calc.flu_season': ['Season starts on {season_start}', 'Saisonbeginn am {season_start}', 'Début de la saison le {season_start}'],
-  'check.invalid_input': ['Check the consultation details and recorded doses.', 'Angaben zur Beratung und dokumentierte Dosen prüfen.', 'Vérifier les données de consultation et les doses documentées.'],
-  'check.duplicate_doses': ['Several doses are recorded on the same day.', 'Mehrere Dosen sind am selben Tag dokumentiert.', 'Plusieurs doses sont documentées le même jour.'],
-  'check.entry_date_impossible': ['A dose falls outside the patient’s lifetime or after the consultation date.', 'Ein Impfdatum liegt vor der Geburt oder nach dem Beratungsdatum.', 'Une dose est datée avant la naissance ou après la consultation.'],
-  'check.tbe_product_schedule': ['Verify the primary series against the documented product schedule.', 'Grundimmunisierung anhand des Schemas für den dokumentierten Impfstoff prüfen.', 'Vérifier la primovaccination selon le schéma du vaccin documenté.'],
-  'check.pre_vaccination_questionnaire': ['Complete the pre-vaccination questionnaire.', 'Fragebogen vor der Impfung ausfüllen.', 'Remplir le questionnaire avant la vaccination.'],
-  'check.zoster_active_episode_healed': ['Confirm any active shingles episode has healed.', 'Prüfen, ob eine aktuelle Gürtelrose abgeheilt ist.', 'Vérifier que tout épisode de zona en cours est guéri.'],
-  'pharmacy.dt_formulation_review': ['Verify cantonal permission for plain dT separately.', 'Kantonale Berechtigung für dT ohne Pertussis separat prüfen.', 'Vérifier séparément l’autorisation cantonale du dT sans coqueluche.'],
-  'doctor.unknown_status_no_record': ['Vaccination status is unknown without a record.', 'Ohne Impfnachweis ist der Impfstatus unbekannt.', 'Sans carnet, le statut vaccinal est inconnu.'],
-  'doctor.pregnant': ['Pregnancy requires medical review.', 'Bei Schwangerschaft ist eine ärztliche Abklärung nötig.', 'La grossesse nécessite un avis médical.'],
-  'doctor.immunodeficient': ['Immunodeficiency requires medical review.', 'Bei Immundefizienz ist eine ärztliche Abklärung nötig.', 'Une immunodéficience nécessite un avis médical.'],
-  'doctor.dt_basic_catch_up': ['The primary series requires medical review.', 'Die Grundimmunisierung erfordert eine ärztliche Abklärung.', 'La primovaccination nécessite un avis médical.'],
-  'doctor.under_16': ['The person is under 16.', 'Die Person ist unter 16 Jahre alt.', 'La personne a moins de 16 ans.'],
-  'doctor.post_exposure': ['Post-exposure vaccination requires medical review.', 'Eine Impfung nach Exposition erfordert eine ärztliche Abklärung.', 'Une vaccination après exposition nécessite un avis médical.'],
-  'doctor.contraindication': ['Check the reported contraindication or allergy.', 'Die gemeldete Kontraindikation oder Allergie abklären.', 'Vérifier la contre-indication ou l’allergie signalée.'],
-  'doctor.canton_excludes_autoimmune': ['The canton restricts pharmacy vaccination in this case.', 'Der Kanton schränkt die Impfung in der Apotheke in diesem Fall ein.', 'Le canton limite la vaccination en pharmacie dans ce cas.'],
-  'doctor.canton_healthy_only': ['The canton’s health criteria for pharmacy vaccination are not met.', 'Die gesundheitlichen Kriterien des Kantons für die Impfung in der Apotheke sind nicht erfüllt.', 'Les critères de santé du canton pour la vaccination en pharmacie ne sont pas remplis.'],
-  'ins.work_or_travel': ['The indication is work or travel.', 'Die Impfung ist beruflich oder für eine Reise angezeigt.', 'Le motif est professionnel ou lié à un voyage.'],
-  'ins.rules_not_yet_effective': ['The insurance rules take effect on {as_of}.', 'Die Regeln zur Kostenübernahme gelten ab {as_of}.', 'Les règles de remboursement entrent en vigueur le {as_of}.'],
-  'tbe.no_exposure': ['No exposure in a TBE risk area was reported.', 'Es wurde keine Exposition in einem FSME-Risikogebiet angegeben.', 'Aucune exposition en zone à risque de FSME n’a été signalée.'],
-  'tbe.start_series': ['No TBE dose documented.', 'Keine FSME-Dosis dokumentiert.', 'Aucune dose contre la FSME documentée.'],
-  'dt.basic_incomplete': ['Primary series: {received} of {required} doses documented.', 'Grundimmunisierung: {received} von {required} Dosen dokumentiert.', 'Primovaccination : {received} doses documentées sur {required}.'],
-  'herpes_zoster.not_yet_recommended': ['Age-based recommendation starts at {age_from}.', 'Die altersbasierte Empfehlung gilt ab {age_from} Jahren.', 'La recommandation liée à l’âge commence à {age_from} ans.'],
-  'warn.one_injection_dtpa': ['If dT and pertussis are both due, check whether one combined dose covers both.', 'Wenn dT und Pertussis fällig sind, prüfen, ob eine kombinierte Dosis beide abdeckt.', 'Si le dT et la coqueluche sont tous deux à faire, vérifier si une dose combinée couvre les deux.'],
-  'warn.canton_single_source': ['Cantonal permission is based on a single source.', 'Die kantonale Berechtigung stützt sich auf eine einzige Quelle.', 'L’autorisation cantonale repose sur une seule source.'],
-  'warn.canton_outdated_source': ['Verify the older cantonal source.', 'Die ältere kantonale Quelle überprüfen.', 'Vérifier la source cantonale ancienne.'],
+// engine.test.ts fails when the engine can emit a key that is missing here.
+type Message = Record<Lang, string>;
+
+export const ENGINE_MESSAGES: Record<string, Message> = {
+  // Calculation steps
+  'calc.age': {
+    en: 'Age on {today} (born {birth_date}): {age}',
+    de: 'Alter am {today} (geboren am {birth_date}): {age}',
+    fr: 'Âge au {today} (né·e le {birth_date}) : {age}',
+    it: 'Età al {today} (nato/a il {birth_date}): {age}',
+  },
+  'calc.age_at_dose': {
+    en: 'Age at dose on {date}: {age}',
+    de: 'Alter bei der Dosis am {date}: {age}',
+    fr: 'Âge à la dose du {date} : {age}',
+    it: 'Età alla dose del {date}: {age}',
+  },
+  'calc.age_given': {
+    en: 'Age entered: {age}',
+    de: 'Eingegebenes Alter: {age}',
+    fr: 'Âge saisi : {age}',
+    it: 'Età indicata: {age}',
+  },
+  'calc.count_doses': {
+    en: 'Documented doses: {count}',
+    de: 'Dokumentierte Dosen: {count}',
+    fr: 'Doses documentées : {count}',
+    it: 'Dosi documentate: {count}',
+  },
+  'calc.compare_today': {
+    en: 'Compare {date} with consultation date {today}',
+    de: '{date} mit dem Beratungsdatum {today} vergleichen',
+    fr: 'Comparer le {date} à la date de consultation du {today}',
+    it: 'Confronto del {date} con la data della consulenza {today}',
+  },
+  'calc.add_years': {
+    en: '{from} + {years} year(s) = {result}',
+    de: '{from} + {years} Jahr(e) = {result}',
+    fr: '{from} + {years} an(s) = {result}',
+    it: '{from} + {years} anno/i = {result}',
+  },
+  'calc.add_months': {
+    en: '{from} + {months} month(s) = {result}',
+    de: '{from} + {months} Monat(e) = {result}',
+    fr: '{from} + {months} mois = {result}',
+    it: '{from} + {months} mese/i = {result}',
+  },
+  'calc.add_weeks': {
+    en: '{from} + {weeks} week(s) = {result}',
+    de: '{from} + {weeks} Woche(n) = {result}',
+    fr: '{from} + {weeks} semaine(s) = {result}',
+    it: '{from} + {weeks} settimana/e = {result}',
+  },
+  'calc.tbe.basic_series_complete': {
+    en: 'Verified primary series: {doses}',
+    de: 'Geprüfte Grundimmunisierung: {doses}',
+    fr: 'Primovaccination vérifiée : {doses}',
+    it: 'Vaccinazione di base verificata: {doses}',
+  },
+  'calc.dt.basic_required': {
+    en: 'First dose at age {age_at_first_dose} ({first_dose}). Doses recorded: {received} of {required}.',
+    de: 'Erste Dosis im Alter von {age_at_first_dose} ({first_dose}). Dokumentierte Dosen: {received} von {required}.',
+    fr: 'Première dose à {age_at_first_dose} ans ({first_dose}). Doses documentées : {received} sur {required}.',
+    it: 'Prima dose all’età di {age_at_first_dose} anni ({first_dose}). Dosi documentate: {received} su {required}.',
+  },
+  'calc.dt.booster_at_age': {
+    en: 'Booster at age {age}: {result}',
+    de: 'Auffrischung im Alter von {age}: {result}',
+    fr: 'Rappel à {age} ans : {result}',
+    it: 'Richiamo all’età di {age} anni: {result}',
+  },
+  'calc.flu_season': {
+    en: 'Season starts on {season_start}',
+    de: 'Saisonbeginn am {season_start}',
+    fr: 'Début de la saison le {season_start}',
+    it: 'Inizio della stagione il {season_start}',
+  },
+
+  // Recommendation reasons
+  'status.no_record': {
+    en: 'Without a vaccination record the vaccination status is unknown.',
+    de: 'Ohne Impfnachweis ist der Impfstatus unbekannt.',
+    fr: 'Sans carnet de vaccination, le statut vaccinal est inconnu.',
+    it: 'Senza libretto delle vaccinazioni lo stato vaccinale è sconosciuto.',
+  },
+  'influenza.not_recommended_may_consider': {
+    en: 'Not generally recommended. Can be considered for anyone who wants to lower their risk for private or work reasons.',
+    de: 'Nicht allgemein empfohlen. Kann für alle erwogen werden, die ihr Risiko aus privaten oder beruflichen Gründen senken möchten.',
+    fr: 'Pas recommandé de manière générale. Peut être envisagé pour toute personne qui souhaite réduire son risque pour des raisons privées ou professionnelles.',
+    it: 'Non raccomandato in generale. Può essere preso in considerazione da chi desidera ridurre il proprio rischio per motivi privati o professionali.',
+  },
+  'influenza.done_this_season': {
+    en: 'Already vaccinated this season ({date}).',
+    de: 'In dieser Saison bereits geimpft ({date}).',
+    fr: 'Déjà vacciné·e cette saison ({date}).',
+    it: 'Già vaccinato/a in questa stagione ({date}).',
+  },
+  'influenza.due_age': {
+    en: 'Recommended for this age group. No dose documented this season.',
+    de: 'Für diese Altersgruppe empfohlen. In dieser Saison keine Dosis dokumentiert.',
+    fr: 'Recommandé pour cette classe d’âge. Aucune dose documentée cette saison.',
+    it: 'Raccomandato per questa fascia d’età. Nessuna dose documentata in questa stagione.',
+  },
+  'influenza.due_risk': {
+    en: 'Recommended because of a risk factor. No dose documented this season.',
+    de: 'Wegen eines Risikofaktors empfohlen. In dieser Saison keine Dosis dokumentiert.',
+    fr: 'Recommandé en raison d’un facteur de risque. Aucune dose documentée cette saison.',
+    it: 'Raccomandato a causa di un fattore di rischio. Nessuna dose documentata in questa stagione.',
+  },
+  'influenza.due_contact': {
+    en: 'Recommended because of contact with people at risk or work in healthcare. No dose documented this season.',
+    de: 'Wegen Kontakt zu Risikopersonen oder Arbeit im Gesundheitswesen empfohlen. In dieser Saison keine Dosis dokumentiert.',
+    fr: 'Recommandé en raison de contacts avec des personnes à risque ou d’une activité dans la santé. Aucune dose documentée cette saison.',
+    it: 'Raccomandato per contatti con persone a rischio o per lavoro in ambito sanitario. Nessuna dose documentata in questa stagione.',
+  },
+  'covid_19.not_recommended': {
+    en: 'Not recommended for this person.',
+    de: 'Für diese Person nicht empfohlen.',
+    fr: 'Pas recommandé pour cette personne.',
+    it: 'Non raccomandato per questa persona.',
+  },
+  'covid_19.interval_not_reached': {
+    en: 'Last dose on {last}. The next dose is possible from {next}.',
+    de: 'Letzte Dosis am {last}. Die nächste Dosis ist ab {next} möglich.',
+    fr: 'Dernière dose le {last}. La prochaine dose est possible dès le {next}.',
+    it: 'Ultima dose il {last}. La prossima dose è possibile dal {next}.',
+  },
+  'covid_19.after_infection': {
+    en: 'Infection on {infection}. Vaccination is possible from {next}.',
+    de: 'Infektion am {infection}. Die Impfung ist ab {next} möglich.',
+    fr: 'Infection le {infection}. La vaccination est possible dès le {next}.',
+    it: 'Infezione il {infection}. La vaccinazione è possibile dal {next}.',
+  },
+  'covid_19.due_age': {
+    en: 'Recommended for this age group.',
+    de: 'Für diese Altersgruppe empfohlen.',
+    fr: 'Recommandé pour cette classe d’âge.',
+    it: 'Raccomandato per questa fascia d’età.',
+  },
+  'covid_19.due_risk': {
+    en: 'Recommended because of a risk factor or pregnancy.',
+    de: 'Wegen eines Risikofaktors oder einer Schwangerschaft empfohlen.',
+    fr: 'Recommandé en raison d’un facteur de risque ou d’une grossesse.',
+    it: 'Raccomandato a causa di un fattore di rischio o di una gravidanza.',
+  },
+  'tbe.no_exposure': {
+    en: 'No exposure in a TBE risk area was reported.',
+    de: 'Es wurde keine Exposition in einem FSME-Risikogebiet angegeben.',
+    fr: 'Aucune exposition en zone à risque de FSME n’a été signalée.',
+    it: 'Non è stata segnalata alcuna esposizione in una zona a rischio di TBE.',
+  },
+  'tbe.too_young': {
+    en: 'TBE vaccination is not yet recommended at this age.',
+    de: 'Die FSME-Impfung ist in diesem Alter noch nicht empfohlen.',
+    fr: 'La vaccination contre la FSME n’est pas encore recommandée à cet âge.',
+    it: 'La vaccinazione contro la TBE non è ancora raccomandata a questa età.',
+  },
+  'tbe.start_series': {
+    en: 'No TBE dose documented.',
+    de: 'Keine FSME-Dosis dokumentiert.',
+    fr: 'Aucune dose contre la FSME documentée.',
+    it: 'Nessuna dose contro la TBE documentata.',
+  },
+  'tbe.booster_due': {
+    en: 'TBE booster due since {due_since}.',
+    de: 'FSME-Auffrischung fällig seit {due_since}.',
+    fr: 'Rappel FSME à faire depuis le {due_since}.',
+    it: 'Richiamo TBE da fare dal {due_since}.',
+  },
+  'tbe.protected_until': {
+    en: 'Next TBE booster on {next}.',
+    de: 'Nächste FSME-Auffrischung am {next}.',
+    fr: 'Prochain rappel FSME le {next}.',
+    it: 'Prossimo richiamo TBE il {next}.',
+  },
+  'herpes_zoster.not_yet_recommended': {
+    en: 'Age-based recommendation starts at {age_from}.',
+    de: 'Die altersbasierte Empfehlung gilt ab {age_from} Jahren.',
+    fr: 'La recommandation liée à l’âge commence à {age_from} ans.',
+    it: 'La raccomandazione legata all’età inizia a {age_from} anni.',
+  },
+  'herpes_zoster.complete': {
+    en: 'Both doses documented.',
+    de: 'Beide Dosen dokumentiert.',
+    fr: 'Les deux doses sont documentées.',
+    it: 'Entrambe le dosi sono documentate.',
+  },
+  'herpes_zoster.dose2_due': {
+    en: 'Second dose due (possible since {date}).',
+    de: 'Zweite Dosis fällig (möglich seit {date}).',
+    fr: 'Deuxième dose à faire (possible depuis le {date}).',
+    it: 'Seconda dose da fare (possibile dal {date}).',
+  },
+  'herpes_zoster.dose2_on': {
+    en: 'Second dose from {date}.',
+    de: 'Zweite Dosis ab {date}.',
+    fr: 'Deuxième dose dès le {date}.',
+    it: 'Seconda dose dal {date}.',
+  },
+  'herpes_zoster.start_series': {
+    en: 'Start the two-dose series. Second dose from {dose2}.',
+    de: 'Serie mit zwei Dosen beginnen. Zweite Dosis ab {dose2}.',
+    fr: 'Commencer la série de deux doses. Deuxième dose dès le {dose2}.',
+    it: 'Iniziare la serie di due dosi. Seconda dose dal {dose2}.',
+  },
+  'herpes_zoster.wait_after_live': {
+    en: 'After the earlier live vaccine, the first dose is possible from {date}.',
+    de: 'Nach dem früheren Lebendimpfstoff ist die erste Dosis ab {date} möglich.',
+    fr: 'Après le vaccin vivant reçu auparavant, la première dose est possible dès le {date}.',
+    it: 'Dopo il vaccino vivo ricevuto in precedenza, la prima dose è possibile dal {date}.',
+  },
+  'herpes_zoster.immunodeficient.complete': {
+    en: 'Recommended because of immunodeficiency. Both doses documented.',
+    de: 'Wegen Immundefizienz empfohlen. Beide Dosen dokumentiert.',
+    fr: 'Recommandé en raison d’une immunodéficience. Les deux doses sont documentées.',
+    it: 'Raccomandato a causa di un’immunodeficienza. Entrambe le dosi sono documentate.',
+  },
+  'herpes_zoster.immunodeficient.dose2_due': {
+    en: 'Recommended because of immunodeficiency. Second dose due (possible since {date}).',
+    de: 'Wegen Immundefizienz empfohlen. Zweite Dosis fällig (möglich seit {date}).',
+    fr: 'Recommandé en raison d’une immunodéficience. Deuxième dose à faire (possible depuis le {date}).',
+    it: 'Raccomandato a causa di un’immunodeficienza. Seconda dose da fare (possibile dal {date}).',
+  },
+  'herpes_zoster.immunodeficient.dose2_on': {
+    en: 'Recommended because of immunodeficiency. Second dose from {date}.',
+    de: 'Wegen Immundefizienz empfohlen. Zweite Dosis ab {date}.',
+    fr: 'Recommandé en raison d’une immunodéficience. Deuxième dose dès le {date}.',
+    it: 'Raccomandato a causa di un’immunodeficienza. Seconda dose dal {date}.',
+  },
+  'herpes_zoster.immunodeficient.start_series': {
+    en: 'Recommended because of immunodeficiency. Start the two-dose series. Second dose from {dose2}.',
+    de: 'Wegen Immundefizienz empfohlen. Serie mit zwei Dosen beginnen. Zweite Dosis ab {dose2}.',
+    fr: 'Recommandé en raison d’une immunodéficience. Commencer la série de deux doses. Deuxième dose dès le {dose2}.',
+    it: 'Raccomandato a causa di un’immunodeficienza. Iniziare la serie di due dosi. Seconda dose dal {dose2}.',
+  },
+  'dt.no_documented_dose': {
+    en: 'No diphtheria-tetanus dose documented.',
+    de: 'Keine Diphtherie-Tetanus-Dosis dokumentiert.',
+    fr: 'Aucune dose contre la diphtérie et le tétanos documentée.',
+    it: 'Nessuna dose contro difterite e tetano documentata.',
+  },
+  'dt.basic_incomplete': {
+    en: 'Primary series: {received} of {required} doses documented.',
+    de: 'Grundimmunisierung: {received} von {required} Dosen dokumentiert.',
+    fr: 'Primovaccination : {received} doses documentées sur {required}.',
+    it: 'Vaccinazione di base: {received} dosi documentate su {required}.',
+  },
+  'dt.booster_due': {
+    en: 'Diphtheria-tetanus booster due since {due_since}.',
+    de: 'Diphtherie-Tetanus-Auffrischung fällig seit {due_since}.',
+    fr: 'Rappel diphtérie-tétanos à faire depuis le {due_since}.',
+    it: 'Richiamo difterite-tetano da fare dal {due_since}.',
+  },
+  'dt.protected_until': {
+    en: 'Next diphtheria-tetanus booster on {next}.',
+    de: 'Nächste Diphtherie-Tetanus-Auffrischung am {next}.',
+    fr: 'Prochain rappel diphtérie-tétanos le {next}.',
+    it: 'Prossimo richiamo difterite-tetano il {next}.',
+  },
+  'pertussis.at_25': {
+    en: 'A pertussis booster is recommended at age 25.',
+    de: 'Eine Pertussis-Auffrischung ist im Alter von 25 Jahren empfohlen.',
+    fr: 'Un rappel contre la coqueluche est recommandé à 25 ans.',
+    it: 'Un richiamo contro la pertosse è raccomandato a 25 anni.',
+  },
+  'pertussis.done_at_25': {
+    en: 'Pertussis dose at age 25 documented ({date}).',
+    de: 'Pertussis-Dosis im Alter von 25 Jahren dokumentiert ({date}).',
+    fr: 'Dose contre la coqueluche à 25 ans documentée ({date}).',
+    it: 'Dose contro la pertosse a 25 anni documentata ({date}).',
+  },
+  'pertussis.due_at_25': {
+    en: 'A pertussis booster is recommended at age 25 and is not yet documented.',
+    de: 'Die Pertussis-Auffrischung im Alter von 25 Jahren ist empfohlen und noch nicht dokumentiert.',
+    fr: 'Le rappel contre la coqueluche à 25 ans est recommandé et pas encore documenté.',
+    it: 'Il richiamo contro la pertosse a 25 anni è raccomandato e non ancora documentato.',
+  },
+  'pertussis.not_recommended_from_26': {
+    en: 'No regular pertussis booster from age 26 without regular contact with infants.',
+    de: 'Ab 26 Jahren keine regelmässige Pertussis-Auffrischung ohne regelmässigen Kontakt zu Säuglingen.',
+    fr: 'Pas de rappel régulier contre la coqueluche dès 26 ans sans contact régulier avec des nourrissons.',
+    it: 'Nessun richiamo regolare contro la pertosse dai 26 anni senza contatti regolari con lattanti.',
+  },
+  'pertussis.infant_contact_protected': {
+    en: 'Regular contact with infants: next pertussis dose on {next}.',
+    de: 'Regelmässiger Kontakt zu Säuglingen: nächste Pertussis-Dosis am {next}.',
+    fr: 'Contact régulier avec des nourrissons : prochaine dose contre la coqueluche le {next}.',
+    it: 'Contatti regolari con lattanti: prossima dose contro la pertosse il {next}.',
+  },
+  'pertussis.infant_contact_due': {
+    en: 'Recommended because of regular contact with infants under 6 months.',
+    de: 'Wegen regelmässigen Kontakts zu Säuglingen unter 6 Monaten empfohlen.',
+    fr: 'Recommandé en raison d’un contact régulier avec des nourrissons de moins de 6 mois.',
+    it: 'Raccomandato per contatti regolari con lattanti di meno di 6 mesi.',
+  },
+  'pertussis.wait_after_tetanus': {
+    en: 'Minimum interval after the last tetanus dose: possible from {date}.',
+    de: 'Mindestabstand zur letzten Tetanus-Dosis: möglich ab {date}.',
+    fr: 'Intervalle minimal après la dernière dose contre le tétanos : possible dès le {date}.',
+    it: 'Intervallo minimo dall’ultima dose contro il tetano: possibile dal {date}.',
+  },
+  'pneumococcal.not_recommended': {
+    en: 'Not recommended at this age without a risk factor.',
+    de: 'In diesem Alter ohne Risikofaktor nicht empfohlen.',
+    fr: 'Pas recommandé à cet âge sans facteur de risque.',
+    it: 'Non raccomandato a questa età senza fattori di rischio.',
+  },
+  'pneumococcal.complete': {
+    en: 'Dose of a higher-valent conjugate vaccine documented ({date}).',
+    de: 'Dosis eines höhervalenten Konjugatimpfstoffs dokumentiert ({date}).',
+    fr: 'Dose d’un vaccin conjugué de valence plus élevée documentée ({date}).',
+    it: 'Dose di un vaccino coniugato a valenza più elevata documentata ({date}).',
+  },
+  'pneumococcal.one_dose_age': {
+    en: 'One dose recommended for this age group.',
+    de: 'Eine Dosis für diese Altersgruppe empfohlen.',
+    fr: 'Une dose recommandée pour cette classe d’âge.',
+    it: 'Una dose raccomandata per questa fascia d’età.',
+  },
+  'pneumococcal.one_dose_risk': {
+    en: 'One dose recommended because of a risk factor.',
+    de: 'Eine Dosis wegen eines Risikofaktors empfohlen.',
+    fr: 'Une dose recommandée en raison d’un facteur de risque.',
+    it: 'Una dose raccomandata a causa di un fattore di rischio.',
+  },
+  'pneumococcal.higher_valent_due': {
+    en: 'After the earlier pneumococcal dose, a dose of a higher-valent conjugate vaccine is due (possible since {date}).',
+    de: 'Nach der früheren Pneumokokken-Dosis ist eine Dosis eines höhervalenten Konjugatimpfstoffs fällig (möglich seit {date}).',
+    fr: 'Après la dose antipneumococcique antérieure, une dose d’un vaccin conjugué de valence plus élevée est à faire (possible depuis le {date}).',
+    it: 'Dopo la dose antipneumococcica precedente è da fare una dose di un vaccino coniugato a valenza più elevata (possibile dal {date}).',
+  },
+  'pneumococcal.wait': {
+    en: 'After the earlier pneumococcal dose, the next dose is possible from {date}.',
+    de: 'Nach der früheren Pneumokokken-Dosis ist die nächste Dosis ab {date} möglich.',
+    fr: 'Après la dose antipneumococcique antérieure, la prochaine dose est possible dès le {date}.',
+    it: 'Dopo la dose antipneumococcica precedente, la prossima dose è possibile dal {date}.',
+  },
+  'men_acwy.not_recommended_from_20': {
+    en: 'Catch-up vaccination is recommended only up to the 20th birthday.',
+    de: 'Die Nachholimpfung ist nur bis zum 20. Geburtstag empfohlen.',
+    fr: 'Le rattrapage n’est recommandé que jusqu’au 20e anniversaire.',
+    it: 'Il recupero è raccomandato solo fino al 20° compleanno.',
+  },
+  'men_b.not_recommended_from_20': {
+    en: 'Catch-up vaccination is recommended only up to the 20th birthday.',
+    de: 'Die Nachholimpfung ist nur bis zum 20. Geburtstag empfohlen.',
+    fr: 'Le rattrapage n’est recommandé que jusqu’au 20e anniversaire.',
+    it: 'Il recupero è raccomandato solo fino al 20° compleanno.',
+  },
+  'men_acwy.complete': {
+    en: 'Dose documented.',
+    de: 'Dosis dokumentiert.',
+    fr: 'Dose documentée.',
+    it: 'Dose documentata.',
+  },
+  'men_b.complete': {
+    en: 'Both doses documented.',
+    de: 'Beide Dosen dokumentiert.',
+    fr: 'Les deux doses sont documentées.',
+    it: 'Entrambe le dosi sono documentate.',
+  },
+  'men_acwy.catch_up': {
+    en: 'Catch-up dose recommended before the 20th birthday ({until}).',
+    de: 'Nachholdosis vor dem 20. Geburtstag ({until}) empfohlen.',
+    fr: 'Dose de rattrapage recommandée avant le 20e anniversaire ({until}).',
+    it: 'Dose di recupero raccomandata prima del 20° compleanno ({until}).',
+  },
+  'men_b.catch_up': {
+    en: 'Catch-up recommended. Complete the series before the 20th birthday ({until}).',
+    de: 'Nachholimpfung empfohlen. Serie vor dem 20. Geburtstag ({until}) abschliessen.',
+    fr: 'Rattrapage recommandé. Terminer la série avant le 20e anniversaire ({until}).',
+    it: 'Recupero raccomandato. Completare la serie prima del 20° compleanno ({until}).',
+  },
+  'men_b.dose2_on': {
+    en: 'Second dose from {date}. Complete the series before the 20th birthday ({until}).',
+    de: 'Zweite Dosis ab {date}. Serie vor dem 20. Geburtstag ({until}) abschliessen.',
+    fr: 'Deuxième dose dès le {date}. Terminer la série avant le 20e anniversaire ({until}).',
+    it: 'Seconda dose dal {date}. Completare la serie prima del 20° compleanno ({until}).',
+  },
+  'rsv.not_recommended': {
+    en: 'Not recommended at this age without a risk factor.',
+    de: 'In diesem Alter ohne Risikofaktor nicht empfohlen.',
+    fr: 'Pas recommandé à cet âge sans facteur de risque.',
+    it: 'Non raccomandato a questa età senza fattori di rischio.',
+  },
+  'rsv.single_dose_done': {
+    en: 'Single dose documented ({date}).',
+    de: 'Einmalige Dosis dokumentiert ({date}).',
+    fr: 'Dose unique documentée ({date}).',
+    it: 'Dose unica documentata ({date}).',
+  },
+  'rsv.one_dose_age': {
+    en: 'One dose recommended for this age group.',
+    de: 'Eine Dosis für diese Altersgruppe empfohlen.',
+    fr: 'Une dose recommandée pour cette classe d’âge.',
+    it: 'Una dose raccomandata per questa fascia d’età.',
+  },
+  'rsv.one_dose_risk': {
+    en: 'One dose recommended because of a risk factor.',
+    de: 'Eine Dosis wegen eines Risikofaktors empfohlen.',
+    fr: 'Une dose recommandée en raison d’un facteur de risque.',
+    it: 'Una dose raccomandata a causa di un fattore di rischio.',
+  },
+
+  // Checks and open items (where to check)
+  'check.invalid_input': {
+    en: 'Check the consultation details and recorded doses.',
+    de: 'Angaben zur Beratung und dokumentierte Dosen prüfen.',
+    fr: 'Vérifier les données de consultation et les doses documentées.',
+    it: 'Verificare i dati della consulenza e le dosi documentate.',
+  },
+  'check.duplicate_doses': {
+    en: 'Several doses are recorded on the same day.',
+    de: 'Mehrere Dosen sind am selben Tag dokumentiert.',
+    fr: 'Plusieurs doses sont documentées le même jour.',
+    it: 'Più dosi sono documentate nello stesso giorno.',
+  },
+  'check.entry_date_impossible': {
+    en: 'A dose falls outside the patient’s lifetime or after the consultation date.',
+    de: 'Ein Impfdatum liegt vor der Geburt oder nach dem Beratungsdatum.',
+    fr: 'Une dose est datée avant la naissance ou après la consultation.',
+    it: 'Una dose è datata prima della nascita o dopo la data della consulenza.',
+  },
+  'check.entries_change_answer': {
+    en: 'Confirm the vaccine type and exact date of these entries before an answer is possible.',
+    de: 'Impfstofftyp und genaues Datum dieser Einträge bestätigen, bevor eine Antwort möglich ist.',
+    fr: 'Confirmer le type de vaccin et la date exacte de ces entrées avant qu’une réponse soit possible.',
+    it: 'Confermare il tipo di vaccino e la data esatta di queste voci prima che sia possibile una risposta.',
+  },
+  'check.canton_unknown': {
+    en: 'No cantonal permission data is available for {canton}.',
+    de: 'Für {canton} liegen keine Angaben zur kantonalen Berechtigung vor.',
+    fr: 'Aucune donnée d’autorisation cantonale n’est disponible pour {canton}.',
+    it: 'Non sono disponibili dati sull’autorizzazione cantonale per {canton}.',
+  },
+  'check.influenza_out_of_season': {
+    en: 'The sources define no end to the flu season. Check whether vaccination on {today} is appropriate.',
+    de: 'Die Quellen nennen kein Ende der Grippesaison. Prüfen, ob eine Impfung am {today} sinnvoll ist.',
+    fr: 'Les sources ne fixent pas de fin à la saison de la grippe. Vérifier si une vaccination le {today} est appropriée.',
+    it: 'Le fonti non indicano una fine della stagione influenzale. Verificare se una vaccinazione il {today} è opportuna.',
+  },
+  'check.covid_out_of_season': {
+    en: 'The recommendation applies to autumn and winter without an end date. Check whether vaccination on {today} is appropriate.',
+    de: 'Die Empfehlung gilt für Herbst und Winter ohne Enddatum. Prüfen, ob eine Impfung am {today} sinnvoll ist.',
+    fr: 'La recommandation s’applique à l’automne et à l’hiver, sans date de fin. Vérifier si une vaccination le {today} est appropriée.',
+    it: 'La raccomandazione vale per autunno e inverno, senza data di fine. Verificare se una vaccinazione il {today} è opportuna.',
+  },
+  'check.tbe_product_schedule': {
+    en: 'Verify the primary series against the documented product schedule.',
+    de: 'Grundimmunisierung anhand des Schemas für den dokumentierten Impfstoff prüfen.',
+    fr: 'Vérifier la primovaccination selon le schéma du vaccin documenté.',
+    it: 'Verificare la vaccinazione di base secondo lo schema del vaccino documentato.',
+  },
+  'check.zoster_schedule': {
+    en: 'The documented doses are closer together than the recommended interval.',
+    de: 'Die dokumentierten Dosen liegen näher beieinander als der empfohlene Abstand.',
+    fr: 'Les doses documentées sont plus rapprochées que l’intervalle recommandé.',
+    it: 'Le dosi documentate sono più ravvicinate dell’intervallo raccomandato.',
+  },
+  'check.zoster_late_second_dose': {
+    en: 'More than 6 months have passed since the first dose. Check how to continue the series.',
+    de: 'Seit der ersten Dosis sind mehr als 6 Monate vergangen. Prüfen, wie die Serie fortgesetzt wird.',
+    fr: 'Plus de 6 mois se sont écoulés depuis la première dose. Vérifier comment poursuivre la série.',
+    it: 'Sono passati più di 6 mesi dalla prima dose. Verificare come proseguire la serie.',
+  },
+  'check.pcv_higher_valent_before_65': {
+    en: 'The higher-valent conjugate dose was given before age 65. Check whether a further dose is needed.',
+    de: 'Die höhervalente Konjugatdosis wurde vor 65 Jahren gegeben. Prüfen, ob eine weitere Dosis nötig ist.',
+    fr: 'La dose conjuguée de valence plus élevée a été administrée avant 65 ans. Vérifier si une dose supplémentaire est nécessaire.',
+    it: 'La dose coniugata a valenza più elevata è stata somministrata prima dei 65 anni. Verificare se serve un’altra dose.',
+  },
+  'check.men_risk_indication': {
+    en: 'A medical risk factor or increased exposure needs an individual assessment.',
+    de: 'Ein medizinischer Risikofaktor oder ein erhöhtes Expositionsrisiko erfordert eine individuelle Beurteilung.',
+    fr: 'Un facteur de risque médical ou un risque d’exposition accru nécessite une évaluation individuelle.',
+    it: 'Un fattore di rischio medico o un rischio di esposizione elevato richiede una valutazione individuale.',
+  },
+  'check.menb_minimum_interval': {
+    en: 'The documented doses are closer together than the minimum interval.',
+    de: 'Die dokumentierten Dosen liegen näher beieinander als der Mindestabstand.',
+    fr: 'Les doses documentées sont plus rapprochées que l’intervalle minimal.',
+    it: 'Le dosi documentate sono più ravvicinate dell’intervallo minimo.',
+  },
+  'check.menb_series_crosses_20': {
+    en: 'The series would not be complete before the 20th birthday ({birthday_20}).',
+    de: 'Die Serie wäre vor dem 20. Geburtstag ({birthday_20}) nicht abgeschlossen.',
+    fr: 'La série ne serait pas terminée avant le 20e anniversaire ({birthday_20}).',
+    it: 'La serie non sarebbe completata prima del 20° compleanno ({birthday_20}).',
+  },
+  'check.pre_vaccination_questionnaire': {
+    en: 'Complete the pre-vaccination questionnaire.',
+    de: 'Fragebogen vor der Impfung ausfüllen.',
+    fr: 'Remplir le questionnaire avant la vaccination.',
+    it: 'Compilare il questionario prima della vaccinazione.',
+  },
+  'check.zoster_active_episode_healed': {
+    en: 'Confirm any active shingles episode has healed.',
+    de: 'Prüfen, ob eine aktuelle Gürtelrose abgeheilt ist.',
+    fr: 'Vérifier que tout épisode de zona en cours est guéri.',
+    it: 'Verificare che un eventuale episodio di herpes zoster in corso sia guarito.',
+  },
+
+  // Pharmacy permission
+  'pharmacy.first_dose_by_doctor': {
+    en: 'First dose by a doctor; follow-up doses in the pharmacy.',
+    de: 'Erste Dosis durch eine Ärztin oder einen Arzt, Folgedosen in der Apotheke.',
+    fr: 'Première dose par un médecin, doses suivantes en pharmacie.',
+    it: 'Prima dose dal medico, dosi successive in farmacia.',
+  },
+  'pharmacy.below_min_age': {
+    en: 'Below the canton’s minimum age for vaccination in the pharmacy.',
+    de: 'Unter dem kantonalen Mindestalter für die Impfung in der Apotheke.',
+    fr: 'En dessous de l’âge minimal cantonal pour la vaccination en pharmacie.',
+    it: 'Al di sotto dell’età minima cantonale per la vaccinazione in farmacia.',
+  },
+  'pharmacy.dt_formulation_review': {
+    en: 'Verify cantonal permission for plain dT separately.',
+    de: 'Kantonale Berechtigung für dT ohne Pertussis separat prüfen.',
+    fr: 'Vérifier séparément l’autorisation cantonale du dT sans coqueluche.',
+    it: 'Verificare separatamente l’autorizzazione cantonale per il dT senza pertosse.',
+  },
+
+  // Doctor needed
+  'doctor.unknown_status_no_record': {
+    en: 'Vaccination status is unknown without a record.',
+    de: 'Ohne Impfnachweis ist der Impfstatus unbekannt.',
+    fr: 'Sans carnet, le statut vaccinal est inconnu.',
+    it: 'Senza libretto lo stato vaccinale è sconosciuto.',
+  },
+  'doctor.national_2027': {
+    en: 'Under the national rules from 2027, this case needs a doctor’s order.',
+    de: 'Nach den nationalen Regeln ab 2027 braucht es in diesem Fall eine ärztliche Verordnung.',
+    fr: 'Selon les règles nationales dès 2027, ce cas nécessite une prescription médicale.',
+    it: 'Secondo le regole nazionali dal 2027, in questo caso serve una prescrizione medica.',
+  },
+  'doctor.under_16': {
+    en: 'The person is under 16.',
+    de: 'Die Person ist unter 16 Jahre alt.',
+    fr: 'La personne a moins de 16 ans.',
+    it: 'La persona ha meno di 16 anni.',
+  },
+  'doctor.pregnant': {
+    en: 'Pregnancy requires medical review.',
+    de: 'Bei Schwangerschaft ist eine ärztliche Abklärung nötig.',
+    fr: 'La grossesse nécessite un avis médical.',
+    it: 'La gravidanza richiede un parere medico.',
+  },
+  'doctor.immunodeficient': {
+    en: 'Immunodeficiency requires medical review.',
+    de: 'Bei Immundefizienz ist eine ärztliche Abklärung nötig.',
+    fr: 'Une immunodéficience nécessite un avis médical.',
+    it: 'Un’immunodeficienza richiede un parere medico.',
+  },
+  'doctor.dt_basic_catch_up': {
+    en: 'The primary series requires medical review.',
+    de: 'Die Grundimmunisierung erfordert eine ärztliche Abklärung.',
+    fr: 'La primovaccination nécessite un avis médical.',
+    it: 'La vaccinazione di base richiede un parere medico.',
+  },
+  'doctor.post_exposure': {
+    en: 'Post-exposure vaccination requires medical review.',
+    de: 'Eine Impfung nach Exposition erfordert eine ärztliche Abklärung.',
+    fr: 'Une vaccination après exposition nécessite un avis médical.',
+    it: 'Una vaccinazione dopo un’esposizione richiede un parere medico.',
+  },
+  'doctor.contraindication': {
+    en: 'Check the reported contraindication or allergy.',
+    de: 'Die gemeldete Kontraindikation oder Allergie abklären.',
+    fr: 'Vérifier la contre-indication ou l’allergie signalée.',
+    it: 'Verificare la controindicazione o l’allergia segnalata.',
+  },
+  'doctor.canton_excludes_autoimmune': {
+    en: 'The canton restricts pharmacy vaccination in this case.',
+    de: 'Der Kanton schränkt die Impfung in der Apotheke in diesem Fall ein.',
+    fr: 'Le canton limite la vaccination en pharmacie dans ce cas.',
+    it: 'Il cantone limita la vaccinazione in farmacia in questo caso.',
+  },
+  'doctor.canton_healthy_only': {
+    en: 'The canton’s health criteria for pharmacy vaccination are not met.',
+    de: 'Die gesundheitlichen Kriterien des Kantons für die Impfung in der Apotheke sind nicht erfüllt.',
+    fr: 'Les critères de santé du canton pour la vaccination en pharmacie ne sont pas remplis.',
+    it: 'I criteri di salute del cantone per la vaccinazione in farmacia non sono soddisfatti.',
+  },
+
+  // Insurance (basic insurance, from 2027)
+  'ins.rules_not_yet_effective': {
+    en: 'The insurance rules take effect on {as_of}.',
+    de: 'Die Regeln zur Kostenübernahme gelten ab {as_of}.',
+    fr: 'Les règles de remboursement entrent en vigueur le {as_of}.',
+    it: 'Le regole sul rimborso entrano in vigore il {as_of}.',
+  },
+  'ins.under_16': {
+    en: 'Basic insurance covers vaccinations in the pharmacy only from age 16.',
+    de: 'Die Grundversicherung übernimmt Impfungen in der Apotheke erst ab 16 Jahren.',
+    fr: 'L’assurance de base ne prend en charge les vaccinations en pharmacie qu’à partir de 16 ans.',
+    it: 'L’assicurazione di base copre le vaccinazioni in farmacia solo dai 16 anni.',
+  },
+  'ins.medical_order_unknown_status': {
+    en: 'Without a vaccination record, cost coverage requires a doctor’s order.',
+    de: 'Ohne Impfnachweis setzt die Kostenübernahme eine ärztliche Verordnung voraus.',
+    fr: 'Sans carnet de vaccination, le remboursement nécessite une prescription médicale.',
+    it: 'Senza libretto delle vaccinazioni, il rimborso richiede una prescrizione medica.',
+  },
+  'ins.medical_order': {
+    en: 'Covered only with a doctor’s order in this case.',
+    de: 'In diesem Fall nur mit ärztlicher Verordnung übernommen.',
+    fr: 'Pris en charge dans ce cas uniquement sur prescription médicale.',
+    it: 'In questo caso coperto solo con prescrizione medica.',
+  },
+  'ins.work_or_travel': {
+    en: 'Not covered: basic insurance does not pay for work or travel indications.',
+    de: 'Nicht übernommen: Berufliche und reisemedizinische Indikationen zahlt die Grundversicherung nicht.',
+    fr: 'Pas pris en charge : l’assurance de base ne rembourse pas les indications professionnelles ou liées aux voyages.',
+    it: 'Non coperto: l’assicurazione di base non paga le indicazioni professionali o di viaggio.',
+  },
+  'ins.not_indicated': {
+    en: 'Not covered: the vaccination is not indicated for this person.',
+    de: 'Nicht übernommen: Die Impfung ist für diese Person nicht angezeigt.',
+    fr: 'Pas pris en charge : la vaccination n’est pas indiquée pour cette personne.',
+    it: 'Non coperto: la vaccinazione non è indicata per questa persona.',
+  },
+  'ins.influenza_age': {
+    en: 'Covered by basic insurance for this age group.',
+    de: 'Für diese Altersgruppe von der Grundversicherung übernommen.',
+    fr: 'Pris en charge par l’assurance de base pour cette classe d’âge.',
+    it: 'Coperto dall’assicurazione di base per questa fascia d’età.',
+  },
+  'ins.influenza_risk': {
+    en: 'Covered by basic insurance because of the risk factor.',
+    de: 'Wegen des Risikofaktors von der Grundversicherung übernommen.',
+    fr: 'Pris en charge par l’assurance de base en raison du facteur de risque.',
+    it: 'Coperto dall’assicurazione di base a causa del fattore di rischio.',
+  },
+  'ins.influenza_contact_only': {
+    en: 'Not covered: a contact or work indication alone is not listed for cost coverage.',
+    de: 'Nicht übernommen: Eine Kontakt- oder Berufsindikation allein ist für die Kostenübernahme nicht aufgeführt.',
+    fr: 'Pas pris en charge : une indication liée aux contacts ou au travail ne suffit pas pour le remboursement.',
+    it: 'Non coperto: un’indicazione per contatti o lavoro da sola non è prevista per il rimborso.',
+  },
+  'ins.covid_age': {
+    en: 'Covered by basic insurance for this age group.',
+    de: 'Für diese Altersgruppe von der Grundversicherung übernommen.',
+    fr: 'Pris en charge par l’assurance de base pour cette classe d’âge.',
+    it: 'Coperto dall’assicurazione di base per questa fascia d’età.',
+  },
+  'ins.covid_risk': {
+    en: 'Covered by basic insurance because of the risk factor.',
+    de: 'Wegen des Risikofaktors von der Grundversicherung übernommen.',
+    fr: 'Pris en charge par l’assurance de base en raison du facteur de risque.',
+    it: 'Coperto dall’assicurazione di base a causa del fattore di rischio.',
+  },
+  'ins.tbe': {
+    en: 'Covered by basic insurance under the listed age and schedule conditions.',
+    de: 'Unter den aufgeführten Alters- und Schemabedingungen von der Grundversicherung übernommen.',
+    fr: 'Pris en charge par l’assurance de base selon les conditions d’âge et de schéma indiquées.',
+    it: 'Coperto dall’assicurazione di base alle condizioni di età e di schema indicate.',
+  },
+  'ins.zoster_age_product_limited': {
+    en: 'Covered for this age group only when the adjuvanted subunit vaccine is used.',
+    de: 'Für diese Altersgruppe nur bei Verwendung des adjuvantierten Subunit-Impfstoffs übernommen.',
+    fr: 'Pris en charge pour cette classe d’âge uniquement avec le vaccin sous-unitaire adjuvanté.',
+    it: 'Coperto per questa fascia d’età solo se si usa il vaccino a subunità adiuvato.',
+  },
+  'ins.zoster_check_klv_4_17': {
+    en: 'Coverage at this age is not settled by the rules. Check the cited provision (KLV Annex 1, 4.17).',
+    de: 'Die Kostenübernahme in diesem Alter ist durch die Regeln nicht geklärt. Angegebene Bestimmung prüfen (KLV Anhang 1, 4.17).',
+    fr: 'Le remboursement à cet âge n’est pas réglé par les règles. Vérifier la disposition citée (OPAS annexe 1, 4.17).',
+    it: 'Il rimborso a questa età non è chiarito dalle regole. Verificare la disposizione citata (OPre allegato 1, 4.17).',
+  },
+  'ins.dt_booster': {
+    en: 'The booster is covered by basic insurance.',
+    de: 'Die Auffrischung wird von der Grundversicherung übernommen.',
+    fr: 'Le rappel est pris en charge par l’assurance de base.',
+    it: 'Il richiamo è coperto dall’assicurazione di base.',
+  },
+  'ins.dt_catch_up': {
+    en: 'Catching up the primary series is covered only with a doctor’s order.',
+    de: 'Das Nachholen der Grundimmunisierung wird nur mit ärztlicher Verordnung übernommen.',
+    fr: 'Le rattrapage de la primovaccination n’est pris en charge que sur prescription médicale.',
+    it: 'Il recupero della vaccinazione di base è coperto solo con prescrizione medica.',
+  },
+  'ins.pertussis_25': {
+    en: 'The pertussis dose at age 25 is covered by basic insurance.',
+    de: 'Die Pertussis-Dosis im Alter von 25 Jahren wird von der Grundversicherung übernommen.',
+    fr: 'La dose contre la coqueluche à 25 ans est prise en charge par l’assurance de base.',
+    it: 'La dose contro la pertosse a 25 anni è coperta dall’assicurazione di base.',
+  },
+  'ins.pertussis_indirect_protection': {
+    en: 'Not covered: vaccination to protect infants in contact is not listed for cost coverage.',
+    de: 'Nicht übernommen: Die Impfung zum Schutz von Säuglingen im Umfeld ist für die Kostenübernahme nicht aufgeführt.',
+    fr: 'Pas pris en charge : la vaccination visant à protéger des nourrissons de l’entourage n’est pas prévue pour le remboursement.',
+    it: 'Non coperto: la vaccinazione per proteggere i lattanti a contatto non è prevista per il rimborso.',
+  },
+  'ins.pcv_risk': {
+    en: 'Covered for persons at increased risk when a conjugate vaccine is used.',
+    de: 'Bei erhöhtem Risiko bei Verwendung eines Konjugatimpfstoffs übernommen.',
+    fr: 'Pris en charge en cas de risque accru avec un vaccin conjugué.',
+    it: 'Coperto in caso di rischio elevato se si usa un vaccino coniugato.',
+  },
+  'ins.pcv_risk_under_18': {
+    en: 'Not covered: for persons at increased risk, coverage applies only to young children and from age 18.',
+    de: 'Nicht übernommen: Bei erhöhtem Risiko gilt die Kostenübernahme nur für Kleinkinder und ab 18 Jahren.',
+    fr: 'Pas pris en charge : en cas de risque accru, le remboursement ne s’applique qu’aux jeunes enfants et dès 18 ans.',
+    it: 'Non coperto: in caso di rischio elevato il rimborso vale solo per i bambini piccoli e dai 18 anni.',
+  },
+  'ins.pcv_top_up_check': {
+    en: 'Coverage of a further dose after an earlier conjugate dose is not settled by the rules. Check the cited source.',
+    de: 'Die Kostenübernahme einer weiteren Dosis nach einer früheren Konjugatdosis ist durch die Regeln nicht geklärt. Angegebene Quelle prüfen.',
+    fr: 'Le remboursement d’une dose supplémentaire après une dose conjuguée antérieure n’est pas réglé par les règles. Vérifier la source citée.',
+    it: 'Il rimborso di un’altra dose dopo una dose coniugata precedente non è chiarito dalle regole. Verificare la fonte citata.',
+  },
+  'ins.pcv_age_once_conjugate': {
+    en: 'One dose of a conjugate vaccine is covered once for this age group.',
+    de: 'Für diese Altersgruppe wird einmalig eine Dosis eines Konjugatimpfstoffs übernommen.',
+    fr: 'Une dose unique d’un vaccin conjugué est prise en charge pour cette classe d’âge.',
+    it: 'Per questa fascia d’età è coperta una sola dose di un vaccino coniugato.',
+  },
+  'ins.men_teen': {
+    en: 'Covered by basic insurance for this age group.',
+    de: 'Für diese Altersgruppe von der Grundversicherung übernommen.',
+    fr: 'Pris en charge par l’assurance de base pour cette classe d’âge.',
+    it: 'Coperto dall’assicurazione di base per questa fascia d’età.',
+  },
+  'ins.men_not_listed': {
+    en: 'Not covered: this age group is not listed for cost coverage.',
+    de: 'Nicht übernommen: Diese Altersgruppe ist für die Kostenübernahme nicht aufgeführt.',
+    fr: 'Pas pris en charge : cette classe d’âge n’est pas prévue pour le remboursement.',
+    it: 'Non coperto: questa fascia d’età non è prevista per il rimborso.',
+  },
+  'ins.rsv_not_reimbursed': {
+    en: 'Not covered: RSV vaccination is not reimbursed for adults who are not pregnant.',
+    de: 'Nicht übernommen: Die RSV-Impfung wird bei nicht schwangeren Erwachsenen nicht vergütet.',
+    fr: 'Pas pris en charge : la vaccination contre le VRS n’est pas remboursée pour les adultes non enceintes.',
+    it: 'Non coperto: la vaccinazione contro l’RSV non è rimborsata per gli adulti non in gravidanza.',
+  },
+
+  // Points to verify
+  'warn.flu_season_definition': {
+    en: 'The sources name no season start; doses from {season_start} count for this season.',
+    de: 'Die Quellen nennen keinen Saisonbeginn; Dosen ab {season_start} zählen für diese Saison.',
+    fr: 'Les sources ne fixent pas de début de saison ; les doses dès le {season_start} comptent pour cette saison.',
+    it: 'Le fonti non indicano l’inizio della stagione; le dosi dal {season_start} contano per questa stagione.',
+  },
+  'warn.no_plain_dt_vaccine': {
+    en: 'No plain dT vaccine is currently available. Use dTpa, dTpa-IPV or dT-IPV as recommended.',
+    de: 'Ein dT-Impfstoff ist derzeit nicht verfügbar. Gemäss Ersatzempfehlung dTpa, dTpa-IPV oder dT-IPV verwenden.',
+    fr: 'Aucun vaccin dT seul n’est actuellement disponible. Utiliser dTpa, dTpa-IPV ou dT-IPV selon la recommandation de remplacement.',
+    it: 'Al momento non è disponibile un vaccino dT. Usare dTpa, dTpa-IPV o dT-IPV secondo la raccomandazione sostitutiva.',
+  },
+  'warn.one_injection_dtpa': {
+    en: 'If dT and pertussis are both due, check whether one combined dose covers both.',
+    de: 'Wenn dT und Pertussis fällig sind, prüfen, ob eine kombinierte Dosis beide abdeckt.',
+    fr: 'Si le dT et la coqueluche sont tous deux à faire, vérifier si une dose combinée couvre les deux.',
+    it: 'Se sono da fare sia il dT sia la pertosse, verificare se una dose combinata copre entrambi.',
+  },
+  'warn.rsv_timing': {
+    en: 'Ideally given between mid-October and mid-November, if possible before the RSV season starts.',
+    de: 'Idealerweise zwischen Mitte Oktober und Mitte November, wenn möglich vor Beginn der RSV-Saison.',
+    fr: 'Idéalement entre mi-octobre et mi-novembre, si possible avant le début de la saison du VRS.',
+    it: 'Idealmente tra metà ottobre e metà novembre, se possibile prima dell’inizio della stagione dell’RSV.',
+  },
+  'warn.no_ipv_combination_in_canton': {
+    en: '{canton}: check whether a combination with polio (IPV) may be given in the pharmacy.',
+    de: '{canton}: prüfen, ob eine Kombination mit Polio (IPV) in der Apotheke gegeben werden darf.',
+    fr: '{canton} : vérifier si une combinaison avec la polio (IPV) peut être administrée en pharmacie.',
+    it: '{canton}: verificare se una combinazione con la polio (IPV) può essere somministrata in farmacia.',
+  },
+  'warn.canton_single_source': {
+    en: 'Cantonal permission is based on a single source.',
+    de: 'Die kantonale Berechtigung stützt sich auf eine einzige Quelle.',
+    fr: 'L’autorisation cantonale repose sur une seule source.',
+    it: 'L’autorizzazione cantonale si basa su un’unica fonte.',
+  },
+  'warn.canton_outdated_source': {
+    en: 'Verify the older cantonal source.',
+    de: 'Die ältere kantonale Quelle überprüfen.',
+    fr: 'Vérifier la source cantonale ancienne.',
+    it: 'Verificare la fonte cantonale meno recente.',
+  },
+  'warn.ge_prescription_rule_conflict': {
+    en: '{canton}: the cantonal page still requires a prescription for reimbursed vaccines (rule before 2027). Check the current rule.',
+    de: '{canton}: Die kantonale Seite verlangt für vergütete Impfungen noch ein Rezept (Regel vor 2027). Aktuelle Regel prüfen.',
+    fr: '{canton} : la page cantonale exige encore une ordonnance pour les vaccins remboursés (règle d’avant 2027). Vérifier la règle actuelle.',
+    it: '{canton}: la pagina cantonale richiede ancora una ricetta per i vaccini rimborsati (regola precedente al 2027). Verificare la regola attuale.',
+  },
+  'warn.ti_patient_pays_pre2027': {
+    en: '{canton}: the cantonal page states that the patient pays for vaccine and administration (rule before 2027). Check the current rule.',
+    de: '{canton}: Laut kantonaler Seite zahlt die Person Impfstoff und Impfung selbst (Regel vor 2027). Aktuelle Regel prüfen.',
+    fr: '{canton} : selon la page cantonale, le vaccin et l’acte sont à la charge du patient (règle d’avant 2027). Vérifier la règle actuelle.',
+    it: '{canton}: secondo la pagina cantonale vaccino e somministrazione sono a carico del paziente (regola precedente al 2027). Verificare la regola attuale.',
+  },
+
+  // Same visit
+  'coadmin.inactivated_any_interval': {
+    en: 'These vaccinations can be given at the same visit.',
+    de: 'Diese Impfungen können beim gleichen Termin gegeben werden.',
+    fr: 'Ces vaccins peuvent être administrés lors du même rendez-vous.',
+    it: 'Questi vaccini possono essere somministrati nello stesso appuntamento.',
+  },
+  'coadmin.resolve_individual_checks': {
+    en: 'Resolve the individual vaccine checks before assessing a joint visit.',
+    de: 'Für einen gemeinsamen Termin zuerst die offenen Punkte der einzelnen Impfungen klären.',
+    fr: 'Clarifier les points en suspens pour chaque vaccin avant d’évaluer un rendez-vous commun.',
+    it: 'Chiarire i punti ancora aperti per ciascun vaccino prima di valutare un appuntamento comune.',
+  },
 };
 
 export function formatRuleText(text: Text, lang: Lang, fallback: string): string {
   const copy = ENGINE_COPY[lang];
-  const index = lang === 'de' ? 1 : lang === 'fr' ? 2 : 0;
-  const template = messages[text.key]?.[index]
-    ?? (text.params?.due_since ? copy.dueSince : text.params?.next ? copy.until : fallback);
+  const params = text.params ?? {};
+  let template = ENGINE_MESSAGES[text.key]?.[lang]
+    ?? (params.due_since ? copy.dueSince : params.next ? copy.until : fallback);
+  // "Not recommended yet" reasons carry the date from which the recommendation applies.
+  if (params.from && template && !template.includes('{from}')) template = `${template} ${copy.recommendedFrom}`;
   const format = (value: string | number) =>
     typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? formatDate(value) : value;
-  const params = Object.fromEntries(Object.entries(text.params ?? {}).map(([key, value]) => [
+  return fmt(template, Object.fromEntries(Object.entries(params).map(([key, value]) => [
     key, Array.isArray(value) ? value.map(format).join(', ') : format(value),
-  ]));
-  return fmt(template, params);
+  ])));
 }
 
 // The engine uses up_to_date for both a current record and no indication.
