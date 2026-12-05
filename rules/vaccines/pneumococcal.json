@@ -1,0 +1,53 @@
+{
+  "target": "pneumococcal",
+  "entry_vaccines": [
+    "pneumo_pcv13",
+    "pneumo_pcv15",
+    "pneumo_pcv20",
+    "pneumo_pcv21",
+    "pneumo_ppv23"
+  ],
+  "cantonal_key": "pneumococcal",
+  "recommended_from_age": {
+    "value": 65,
+    "source": "IMPFPLAN_1.5D_PCV65"
+  },
+  "risk_group": {
+    "value": "indications.pneumo_risk",
+    "source": "IMPFPLAN_3.1H_PCV_RISK"
+  },
+  "complete_after": {
+    "value": [
+      "pneumo_pcv20",
+      "pneumo_pcv21"
+    ],
+    "source": "IMPFPLAN_1.5D_PCV_HIGHER"
+  },
+  "wait_after_pcv13_years": {
+    "value": 1,
+    "source": "IMPFPLAN_1.5D_PCV13"
+  },
+  "wait_after_pcv15_years": {
+    "value": 1,
+    "source": "IMPFPLAN_1.5D_PCV15"
+  },
+  "wait_after_ppv23_months": {
+    "value": 12,
+    "source": "IMPFPLAN_1.5D_PPV23"
+  },
+  "insurance": {
+    "from_age": {
+      "value": 65,
+      "source": "KLV_4.8_PCV65"
+    },
+    "risk_from_age": {
+      "value": 18,
+      "source": "KLV_4.8_PCV_LIMITS"
+    },
+    "top_up_before_2023": {
+      "value": "unknown",
+      "source": "KLV_4.8_PCV65",
+      "open": "OPEN-11"
+    }
+  }
+}

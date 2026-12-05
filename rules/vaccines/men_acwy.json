@@ -1,0 +1,36 @@
+{
+  "target": "men_acwy",
+  "entry_vaccines": [
+    "men_acwy"
+  ],
+  "cantonal_key": "meningococcal",
+  "catch_up_until_age": {
+    "value": 20,
+    "source": "IMPFPLAN_T1_FN7_MEN_CATCHUP"
+  },
+  "counts_from_age": {
+    "value": 11,
+    "source": "IMPFPLAN_1.3D_MEN_TEEN"
+  },
+  "doses": {
+    "value": 1,
+    "source": "IMPFPLAN_1.3D_MENACWY_SCHEDULE"
+  },
+  "risk_group": {
+    "value": "indications.men_risk",
+    "source": "IMPFPLAN_3.1F_MEN_RISK"
+  },
+  "insurance": {
+    "ages": {
+      "value": [
+        11,
+        19
+      ],
+      "source": "KLV_4.9_MENACWY_TEEN"
+    },
+    "travel": {
+      "value": false,
+      "source": "KLV_4.9_MEN_TRAVEL"
+    }
+  }
+}

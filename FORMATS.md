@@ -1,4 +1,4 @@
-# Entry and verdict formats (draft v0.3)
+# Entry and verdict formats (draft v0.5)
 
 The shared contract between the booklet reader (Person 2), the rules engine (Person 1) and the frontend (Person 3). Agree on this first, then work in parallel. Field names are English. Every text shown to users is a dictionary key with parameters, so DE and FR give the same result.
 
@@ -7,6 +7,21 @@ The shared contract between the booklet reader (Person 2), the rules engine (Per
 v0.2 changes after the GPT and Gemini reviews: separate answers for recommendation, pharmacy permission and insurance; pharmacy canton separate from the patient's address; finer vaccine types; stamp and self-reported flags; calculation steps as dictionary keys; structured "I don't know"; patient explainer fields; B1 example age corrected (34).
 
 v0.3 changes after the second Gemini review: pneumococcal split by vaccine type; no postcode extracted; risk conditions as a fixed checklist; the pharmacist confirms all rows at once; the 4 answers never short-circuit each other; series in progress; full doctor-needed list.
+
+v0.4 changes with the rules engine (see [docs/ENGINE.md](docs/ENGINE.md)):
+- **Question targets** are the case lines, not booklet kinds: `influenza`, `covid_19`, `tbe`, `herpes_zoster`, `dt` (diphtheria-tetanus booster), `pertussis` (dTpa component), `pneumococcal`, `men_acwy`, `men_b`, `rsv`.
+- **Counter input** gains `birth_date` (preferred over `age`: exact birthdays and age at each dose), `today`, and in `conditions`: `autoimmune` (asked only in AR, SG, ZH), `tbe_exposure`, `work_or_travel`, `covid_infection_date` (`"none"`, a date, or `null`) and `indications` (one yes/no per vaccine-specific risk list: `influenza_risk`, `covid_risk`, `pneumo_risk`, `rsv_high_risk`, `rsv_very_high_risk`, `men_risk`). The lists differ per vaccine (e.g. BMI ≥ 40 for flu, ≥ 35 for COVID), so the pharmacist ticks each against the source list. `risk_conditions` keeps `nursing_home`, `infant_contact`, `health_worker` and new `risk_person_contact`.
+- **Entry kinds** gain `herpes_zoster_live` (old live vaccine). Childhood DTPa combinations are entered as `dtpa_ipv` (they count as tetanus and pertussis doses).
+- **Verdict** gains `recommendation.next_dose`, `pharmacy.confidence` (`confirmed`, `single_source`, `outdated_source`), `insurance.reason`, `checks`, `warnings`, and `rules_version` on every result. `pharmacy.permission` gains `below_min_age`. Doctor reasons carry their source id. `unknown` results carry `needs_review`.
+- **Source ids** are the verified ids from the rules inventory (e.g. `IMPFPLAN_3.1A_TBE_BOOSTER`, `KLV_4.11_TBE`), plus one source per cantonal row (`CANTON_ZH_TBE`), per canton (`CANTON_ZH_GENERAL`) and per National_2027 row (`NAT2027_R5`). Sources carry `doc_id` (D01–D05, T01) and `section`. The ids in the examples below (`src-…`) are from v0.3.
+
+v0.5 accuracy safeguards:
+- `conditions.healthy_for_pharmacy` is a pharmacist assessment of the canton's healthy-person conditions (`true`, `false`, or `null`); it is independent of why the vaccine is recommended.
+- `conditions.tbe_series_verified` records whether the pharmacist has checked the documented TBE series against the actual product schedule (`true`, `false`, or `null`). It is not inferred from dose count or entry confirmation.
+- Unclassified, unconfirmed, partially dated and possible duplicate rows require review. Malformed inputs return `unknown` and field paths in the visit's `validation_errors`.
+- The visit result includes `engine_version`, `rules_version`, `evaluated_on`, and optional `rulebook_sha256`. The caller supplies the SHA from `loadRulebook`; it is `null` otherwise.
+- Coverage is `unknown` before the insurance rulebook effective date. The combination of work/travel and other indications remains a clinical-policy review item.
+- `same_visit` is `unknown` while individual results, pharmacy permissions or doctor checks are unresolved.
 
 ## 1. Entry: one vaccination line
 
@@ -152,7 +167,7 @@ Returned once per visit when the question names more than one vaccine (deck slid
 }
 ```
 
-`same_visit` is `allowed`, `interval_needed` (two live vaccines: same day or at least 4 weeks apart) or `unknown`. All 8 case vaccines are non-live, so the normal answer is `allowed`. Source: Impfplan 2026, chapter 5a, PDF page 43: "Die gleichzeitige Verabreichung verschiedener Impfstoffe in einem bestimmten Alter ist aus immunologischer Sicht ohne signifikante Erhöhung der Nebenwirkungsrate möglich." and "Bei inaktivierten Impfstoffen oder sequentieller Gabe von inaktivierten und Lebendimpfstoffen ist ein solcher Abstand nicht nötig". The page is set in two columns, so check the exact wording of the herpes zoster sentence in the PDF before quoting it.
+`same_visit` is `allowed`, `interval_needed` (two live vaccines: same day or at least 4 weeks apart) or `unknown`. The case vaccines are non-live, but the engine returns `unknown` until individual results and pharmacy/doctor checks are resolved. Source: Impfplan 2026, chapter 5a, PDF page 43: "Die gleichzeitige Verabreichung verschiedener Impfstoffe in einem bestimmten Alter ist aus immunologischer Sicht ohne signifikante Erhöhung der Nebenwirkungsrate möglich." and "Bei inaktivierten Impfstoffen oder sequentieller Gabe von inaktivierten und Lebendimpfstoffen ist ein solcher Abstand nicht nötig". The page is set in two columns, so check the exact wording of the herpes zoster sentence in the PDF before quoting it.
 
 ## 4. Source
 

@@ -1,0 +1,54 @@
+{
+  "target": "tbe",
+  "entry_vaccines": [
+    "tbe"
+  ],
+  "cantonal_key": "tbe",
+  "risk_area": {
+    "value": "All of Switzerland except canton Ticino",
+    "source": "IMPFPLAN_3.1A_TBE_AREA"
+  },
+  "recommended_from_age": {
+    "value": 3,
+    "source": "IMPFPLAN_3.1A_TBE_WHO"
+  },
+  "no_exposure": {
+    "value": null,
+    "source": "IMPFPLAN_3.1A_TBE_NO_EXPOSURE"
+  },
+  "basic_doses": {
+    "value": 3,
+    "source": "IMPFPLAN_3.1A_TBE_SCHEDULE"
+  },
+  "dose_offsets_months_from_first": {
+    "value": [
+      0,
+      1,
+      6
+    ],
+    "source": "IMPFPLAN_3.1A_TBE_SCHEDULE"
+  },
+  "booster_interval_years": {
+    "value": 10,
+    "source": "IMPFPLAN_3.1A_TBE_BOOSTER"
+  },
+  "interrupted_series": {
+    "value": "continue",
+    "source": null,
+    "open": "OPEN-5: the plan says 'nicht wieder von vorne' only for dT; for TBE the series is continued and flagged"
+  },
+  "insurance": {
+    "from_age": {
+      "value": 3,
+      "source": "KLV_4.11_TBE"
+    },
+    "schedule": {
+      "value": null,
+      "source": "KLV_4.11_TBE_SCHEDULE"
+    },
+    "work": {
+      "value": false,
+      "source": "KLV_4.11_TBE_WORK"
+    }
+  }
+}
