@@ -6,7 +6,6 @@ import { readBooklet, stampNotice } from '../api/bookletReader';
 import { getRulebook } from '../api/engine';
 import { parseDate } from '../domain/parse';
 import { entryReviewFields } from '../domain/payload';
-import { DISPLAY_CODE } from '../domain/vaccines';
 import { DICTS, fmt, formatDate } from '../i18n';
 import { useStore } from '../store';
 import { VACCINE_CODES, type Dose, type VaccineCode } from '../types';
@@ -154,7 +153,6 @@ export function ScanFlow() {
   const birthLabel = editId ? t.params.birth_date.label : t.ui.scanBirthDate;
   const draftBirthDate = birthBad || !birthInclude ? null : birth?.iso ?? null;
   const impactBirthDate = editId ? draftBirthDate : knownBirthDate ?? draftBirthDate;
-  const vaccineList = new Intl.ListFormat(lang);
 
   function patch(key: string, change: Partial<Row>) {
     setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...change } : r)));
@@ -389,16 +387,21 @@ export function ScanFlow() {
                         entry.date_precision = null;
                       }
                       const impact = entryReviewImpact(entry, TARGETS, today, impactBirthDate, rulebook);
-                      const impactId = 'scan-impact-' + r.key;
+                      const instructionId = 'scan-instruction-' + r.key;
                       const dateNeedsReview = r.dateBad || !r.date || r.date_precision !== 'day' || impact?.reason === 'date' || (uncertain && dateUncertain);
                       const vaccineNeedsReview = entry.vaccine === 'unknown';
                       const productNeedsReview = uncertain && productUncertain;
-                      const needsReview = uncertain || dateNeedsReview || vaccineNeedsReview || productNeedsReview;
+                      const needsReview = uncertain || dateNeedsReview || vaccineNeedsReview;
+                      const instructions = [
+                        vaccineNeedsReview && t.ui.scanCheckVaccine,
+                        dateNeedsReview && t.ui.scanCheckDate,
+                        productNeedsReview && !vaccineNeedsReview && t.ui.scanCheckProduct,
+                      ].filter(Boolean);
                       const canMarkChecked = uncertain && r.reader && !vaccineNeedsReview &&
                         !r.dateBad && !!r.date && r.date_precision === 'day' && impact?.reason !== 'date';
                       const preview = r.reader?.preview;
                       const issues = r.reader?.issues ?? [];
-                      const reviewIssues = issues.filter((issue) => !stampNotice(issue));
+                      const hasReviewIssues = issues.some((issue) => !stampNotice(issue));
                       const stampHint = r.reader && !r.reader.has_stamp
                         ? t.ui[issues.some((issue) => stampNotice(issue) === 'scanSignatureOnly') ? 'scanSignatureOnly' : 'scanNoStamp']
                         : null;
@@ -415,7 +418,7 @@ export function ScanFlow() {
                             value={r.vaccine}
                             onChange={(e) => patch(r.key, { vaccine: e.target.value as VaccineCode })}
                             aria-label={t.ui.stepVaccine}
-                            aria-describedby={impact ? impactId : undefined}
+                            aria-describedby={vaccineNeedsReview ? instructionId : undefined}
                             aria-invalid={vaccineNeedsReview}
                             className={cx('relative z-10 h-9 min-w-0 rounded-xl border border-line bg-bg px-2.5 text-[14px] font-semibold', reviewField)}
                           >
@@ -430,7 +433,7 @@ export function ScanFlow() {
                             onChange={(e) => editDate(r, e.target.value)}
                             placeholder={t.ui.datePlaceholder}
                             aria-label={t.ui.stepDate}
-                            aria-describedby={impact ? impactId : undefined}
+                            aria-describedby={dateNeedsReview ? instructionId : undefined}
                             aria-invalid={dateNeedsReview}
                             className={cx(
                               'relative z-10 col-span-full h-9 min-w-0 rounded-xl border border-line bg-bg px-3 text-[14px] tabular-nums focus:border-fg md:col-span-1',
@@ -445,6 +448,7 @@ export function ScanFlow() {
                             })}
                             placeholder={t.ui.stepProduct}
                             aria-label={t.ui.stepProduct}
+                            aria-describedby={productNeedsReview ? instructionId : undefined}
                             aria-invalid={productNeedsReview}
                             className={cx(
                               'relative z-10 col-span-full h-9 min-w-0 rounded-xl border border-line bg-bg px-3 text-[14px] focus:border-fg md:col-span-1',
@@ -452,14 +456,16 @@ export function ScanFlow() {
                             )}
                           />
                           <div className="col-start-2 row-start-1 flex items-center justify-end gap-1 md:col-start-auto md:row-start-auto">
-                            <span
-                              className={cx(
-                                'rounded-full border px-2.5 py-1 text-[11px] font-semibold',
-                                needsReview ? 'border-scan-review text-scan-review' : 'border-line text-muted',
-                              )}
-                            >
-                              {needsReview ? t.ui.scanNeedsReview : reviewIssues.length ? t.ui.scanChecked : t.ui.confidence[r.confidence]}
-                            </span>
+                            {(needsReview || hasReviewIssues) && (
+                              <span
+                                className={cx(
+                                  'rounded-full border px-2.5 py-1 text-[11px] font-semibold',
+                                  needsReview ? 'border-scan-review text-scan-review' : 'border-line text-muted',
+                                )}
+                              >
+                                {needsReview ? t.ui.scanNeedsReview : t.ui.scanChecked}
+                              </span>
+                            )}
                             {(preview || editId) && (
                               <IconButton
                                 aria-label={preview ? t.ui.scanPhoto : t.ui.scanEntryDetails}
@@ -474,16 +480,12 @@ export function ScanFlow() {
                               </IconButton>
                             )}
                           </div>
-                          {impact && (
+                          {needsReview && (
                             <div className="col-span-full flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                              <p id={impactId} className="min-w-0 text-[13px] font-medium text-scan-review">
-                                {impact.reason === 'vaccine'
-                                  ? t.ui.scanImpactUnknown
-                                  : fmt(impact.reason === 'date' || dateNeedsReview ? t.ui.scanImpactDate : t.ui.scanImpactConfirm, {
-                                      vaccines: vaccineList.format(impact.targets.map((target) => t.vaccines[DISPLAY_CODE[target]].short)),
-                                    })}
+                              <p id={instructionId} className="min-w-0 text-[13px] font-medium text-scan-review">
+                                {instructions.length ? instructions.join(' ') : t.ui.scanCheckEntry}
                               </p>
-                              {impact.reason === 'vaccine' && r.reader && (
+                              {vaccineNeedsReview && r.reader && (
                                 <Button
                                   id={exclusionActionId}
                                   size="sm"
@@ -508,23 +510,6 @@ export function ScanFlow() {
                                   {t.ui.delete}
                                 </button>
                               )}
-                            </div>
-                          )}
-                          {!!reviewIssues.length && (
-                            <div className="col-span-full space-y-1.5">
-                              {reviewIssues.map((issue) => (
-                                <div
-                                  key={issue}
-                                  className={cx(
-                                    'text-[12px]',
-                                    uncertain && (isDateIssue(issue) ? dateNeedsReview : issue !== fuzzyProductIssue || productNeedsReview)
-                                      ? 'text-scan-review'
-                                      : 'text-muted',
-                                  )}
-                                >
-                                  {issue}
-                                </div>
-                              ))}
                             </div>
                           )}
                           {stampHint && (
