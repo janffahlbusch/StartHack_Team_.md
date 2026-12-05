@@ -18,9 +18,12 @@ const DOSE_VACCINE: Partial<Record<VaccineKey, VaccineCode>> = {
   men_b: 'meningococcal_b',
 };
 
-/** Same rule as the reader's review list: anything uncertain needs the pharmacist's eyes. */
+/**
+ * Rows the pharmacist must confirm before the rules may use them. The reader rates notes such as a
+ * missing stamp or an approximate product match `medium`: those count as read and are only highlighted.
+ */
 function needsCheck(e: Entry): boolean {
-  return e.confidence !== 'high' || e.issues.length > 0 || !e.has_stamp || e.self_reported || e.date === null || e.vaccine === 'unknown';
+  return e.confidence === 'low' || e.date === null || e.vaccine === 'unknown';
 }
 
 function toDose(e: Entry, preview: string | undefined): Dose {

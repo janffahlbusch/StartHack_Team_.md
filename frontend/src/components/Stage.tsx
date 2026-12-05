@@ -3,6 +3,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuestionReasons } from '../api/questionReasons';
 import { groupReferenceSources, type ReferenceDocument } from '../domain/referenceDocuments';
 import { formatDose, formatValue } from '../domain/format';
+import { entryReviewFields } from '../domain/payload';
+import { scanBlocker } from '../domain/scanReview';
 import { GROUP_OF, type VaccineGroup } from '../domain/vaccines';
 import { DICTS, fmt, type Dict } from '../i18n';
 import { ENGINE_COPY } from '../i18n/engine';
@@ -523,10 +525,13 @@ function ScanNode({ item }: { item: ScanItem }) {
   const doses = useStore((s) => s.doses);
   const removeDose = useStore((s) => s.removeDose);
   const setScanDialog = useStore((s) => s.setScanDialog);
+  const today = useStore((s) => s.values.consultation_date as string);
+  const birthDate = useStore((s) => s.values.birth_date as string | undefined);
   const [open, setOpen] = useState(false);
   const t = DICTS[lang];
   const mine = doses.filter((d) => item.doseIds.includes(d.id));
-  const missing = mine.filter((d) => d.confidence === 'low').length;
+  // Same rule as "To review" in the booklet review: entries the engine cannot use yet.
+  const missing = mine.filter((d) => scanBlocker(entryReviewFields(d), today, birthDate)).length;
   return (
     <NodeShell>
       <div className="flex items-center pr-3">
@@ -541,7 +546,7 @@ function ScanNode({ item }: { item: ScanItem }) {
             </div>
           </div>
           {missing > 0 && (
-            <span title={fmt(t.ui.scanToReview, { n: missing })} className="hatch flex h-5 shrink-0 items-center rounded-full border border-line px-1.5 text-[10px] font-semibold">
+            <span title={fmt(t.ui.scanToReview, { n: missing })} className="flex h-5 shrink-0 items-center rounded-full border border-review px-1.5 text-[10px] font-semibold text-review">
               ! {missing}
             </span>
           )}

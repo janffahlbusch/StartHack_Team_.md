@@ -53,7 +53,7 @@ Produced by the booklet reader or by manual entry. The rules engine only accepts
 | `page_heading_raw` | text | A hint only |
 | `date` / `date_precision` | ISO date or `null` / `day`, `month`, `year` | `1977` → `year`. Never guess the missing parts |
 | `has_stamp` | bool | No stamp or signature → shown to the pharmacist |
-| `self_reported` | bool | "lt. Pat" (laut Patient), "recopié" (copied) → shown to the pharmacist |
+| `self_reported` | bool | "lt. Pat" (laut Patient), "selon le patient", "dichiarato" → shown to the pharmacist. "recopié" (copied from an earlier record) counts as documented |
 | `confidence` | `high`, `medium`, `low` | `low` or any `issues` → confirmation screen |
 
 ### Booklet page 1
