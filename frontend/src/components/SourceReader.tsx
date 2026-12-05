@@ -152,7 +152,7 @@ export function SourceReader({ selection, lang, onClose }: { selection: ReaderSe
 
 function sourceLocation({ locator }: Source, lang: Lang): string {
   const copy = REFERENCES[lang];
-  return 'pdf_page' in locator
-    ? fmt(copy.page, { page: locator.pdf_page })
-    : fmt(copy.table, { sheet: locator.sheet, row: locator.row });
+  if ('pdf_page' in locator) return fmt(copy.page, { page: locator.pdf_page });
+  if ('sheet' in locator) return fmt(copy.table, { sheet: locator.sheet, row: locator.row });
+  return new URL(locator.url).hostname.replace(/^www\./, ''); // web page (e.g. infovac.ch)
 }

@@ -1,14 +1,20 @@
 {
-  "app.title": "Navigateur vaccinal",
-  "app.new_patient": "Nouvelle personne",
-  "app.today": "Date de référence : {date}",
-  "app.placeholder": "Espace réservé. Ici viendront le comptoir, le lecteur de carnet et l'information patient.",
-  "status.up_to_date": "À jour",
-  "status.booster_due": "Rappel dû",
-  "status.catch_up_needed": "Rattrapage nécessaire",
-  "status.information_missing": "Informations manquantes",
-  "app.rules_version": "Règles {version}",
-  "app.rules_loading": "Chargement des règles …",
-  "app.rules_unavailable": "Règles indisponibles ({error}). Aucune réponse possible : veuillez réessayer plus tard.",
-  "ins.under_16": "Prise en charge OKP des vaccinations en pharmacie seulement dès 16 ans."
+  "app": {
+    "title": "Navigateur vaccinal",
+    "new_patient": "Nouvelle personne",
+    "today": "Date de référence : {date}",
+    "placeholder": "Espace réservé. Ici viendront le comptoir, le lecteur de carnet et l'information patient.",
+    "rules_version": "Règles {version}",
+    "rules_loading": "Chargement des règles …",
+    "rules_unavailable": "Règles indisponibles ({error}). Aucune réponse possible : veuillez réessayer plus tard."
+  },
+  "status": {
+    "up_to_date": "À jour",
+    "booster_due": "Rappel dû",
+    "catch_up_needed": "Rattrapage nécessaire",
+    "information_missing": "Informations manquantes"
+  },
+  "ins": {
+    "under_16": "Prise en charge OKP des vaccinations en pharmacie seulement dès 16 ans."
+  }
 }

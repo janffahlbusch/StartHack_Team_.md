@@ -1,0 +1,59 @@
+{
+  "target": "men_acwy",
+  "disease": {
+    "key": "info.meningococcal.disease",
+    "sources": [
+      "INFOVAC_MEN_DISEASE"
+    ]
+  },
+  "how_it_works": {
+    "key": "info.men_acwy.how",
+    "sources": [
+      "INFOVAC_MEN_VACCINE",
+      "INFOVAC_MEN_ACWY_CONJ"
+    ]
+  },
+  "side_effects": {
+    "common": [
+      "info.side.local_redness_swelling_pain",
+      "info.men_acwy.side.muscle_headache"
+    ],
+    "rare": [
+      "info.meningococcal.side.serious"
+    ],
+    "sources": [
+      "INFOVAC_MEN_ACWY_LOCAL",
+      "INFOVAC_MEN_ACWY_SIDE",
+      "INFOVAC_MEN_SIDE_RARE"
+    ]
+  },
+  "history": {
+    "key": "info.men_acwy.history",
+    "sources": [
+      "INFOVAC_MEN_HISTORY",
+      "INFOVAC_MEN_SINCE_2024"
+    ]
+  },
+  "messages": {
+    "info.meningococcal.disease": {
+      "de": "Meningokokken sind Bakterien. Gelangen sie ins Blut, können sie eine eitrige Hirnhautentzündung oder eine Blutvergiftung auslösen, die rasch zu Schock und Organversagen führen kann. Es gibt fünf wichtige Gruppen: A, B, C, W und Y.",
+      "fr": "Les méningocoques sont des bactéries. S'ils passent dans le sang, ils peuvent provoquer une méningite purulente ou une septicémie, qui peut rapidement entraîner un choc et une défaillance d'organes. Il existe cinq groupes principaux : A, B, C, W et Y."
+    },
+    "info.men_acwy.how": {
+      "de": "Der Impfstoff ist inaktiviert und enthält Bestandteile der Meningokokken-Gruppen A, C, W und Y, gekoppelt an ein Trägereiweiss (Konjugatimpfstoff). Das Immunsystem lernt so, diese vier Gruppen zu erkennen.",
+      "fr": "Le vaccin est inactivé et contient des composants des méningocoques des groupes A, C, W et Y, liés à une protéine porteuse (vaccin conjugué). Le système immunitaire apprend ainsi à reconnaître ces quatre groupes."
+    },
+    "info.men_acwy.side.muscle_headache": {
+      "de": "Muskel- oder Kopfschmerzen (häufig bei Jugendlichen)",
+      "fr": "Douleurs musculaires ou maux de tête (fréquents chez les adolescents)"
+    },
+    "info.meningococcal.side.serious": {
+      "de": "Andere gemeldete Probleme (ausserordentlich selten, 1 pro 100 000 bis 1 pro Million)",
+      "fr": "Autres problèmes signalés (extrêmement rares, 1 sur 100 000 à 1 sur un million)"
+    },
+    "info.men_acwy.history": {
+      "de": "Schwere Meningokokken-Erkrankungen sind in der Schweiz zwischen 2001 und 2020 deutlich seltener geworden. Die heutige Impfempfehlung gilt seit Januar 2024.",
+      "fr": "Les infections graves à méningocoques sont devenues nettement plus rares en Suisse entre 2001 et 2020. La recommandation de vaccination actuelle est en vigueur depuis janvier 2024."
+    }
+  }
+}

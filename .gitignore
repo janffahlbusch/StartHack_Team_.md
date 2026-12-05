@@ -19,3 +19,6 @@ __pycache__/
 build/
 
 GSK_Data_Pack
+
+# Downloaded public reference files (Infovac pages, Swissmedic list): fetched by scripts/build_vaccine_info.py --fetch
+sources_extra/

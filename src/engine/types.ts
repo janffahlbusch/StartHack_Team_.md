@@ -170,6 +170,7 @@ export interface Verdict {
   warnings: Reason[]; // open items, low-confidence sources, imprecise dates
   needs_review: string[]; // entry ids
   rules_version: string;
+  info: VaccineInfo | null; // null only for rulebooks published before the info block existed
 }
 
 export interface FollowUpQuestion {
@@ -177,6 +178,7 @@ export interface FollowUpQuestion {
   result: "follow_up_question";
   question: Text & { field: string; source?: string | null };
   rules_version: string;
+  info: VaccineInfo | null;
 }
 
 export interface Unknown {
@@ -185,6 +187,7 @@ export interface Unknown {
   where_to_check: Text & { url?: string | null; source?: string | null };
   needs_review: string[];
   rules_version: string;
+  info: VaccineInfo | null;
 }
 
 export type VaccineResult = Verdict | FollowUpQuestion | Unknown;
@@ -223,16 +226,23 @@ export interface TableLocator {
   row: number;
 }
 
+/** Web page (Infovac, L01): the quote is cut from the page text retrieved on `retrieved`. */
+export interface WebLocator {
+  url: string;
+  retrieved: string; // ISO date
+}
+
+
 export interface Source {
   id: string;
-  doc_id: string; // D01-D05, T01 (04_Sources_metadata.xlsx)
+  doc_id: string; // D01-D05, T01, L01 (04_Sources_metadata.xlsx); SMC_IBP = Swissmedic list of authorised vaccines
   document: string;
   publisher: string;
   version: string;
   date: string;
   file: string;
   section: string;
-  locator: PdfLocator | TableLocator;
+  locator: PdfLocator | TableLocator | WebLocator;
   quote: string; // exact copy, never paraphrased
   url: string | null;
   pdf_url?: string; // direct URL of the exact cited PDF, same-origin or CORS-enabled
@@ -241,10 +251,51 @@ export interface Source {
   status?: string;
 }
 
-export interface PatientExplainer {
-  vaccine: VaccineKey;
-  protects_against_key: string;
-  why_recommended_key: string;
-  side_effects_key: string;
+// ---------------------------------------------------------------- vaccine info (same for every person)
+
+export type VaccinePlatform =
+  | "inactivated_whole_virus"
+  | "inactivated_split_or_subunit"
+  | "mrna"
+  | "subunit_adjuvanted"
+  | "toxoid"
+  | "toxoid_combination"
+  | "polysaccharide"
+  | "conjugate"
+  | "protein"
+  | "protein_adjuvanted"
+  | "live_attenuated";
+
+/** A text block: message key (rulebook.messages, DE + FR) plus the sources it is based on. */
+export interface InfoBlock extends Text {
   sources: string[];
+}
+
+/** One Swissmedic-authorised product. Listed alphabetically, never rated or ranked. */
+export interface Product {
+  name: string; // exact Swissmedic designation
+  holder: string; // marketing authorisation holder
+  authorisation_number: number;
+  first_authorised: string | null; // ISO date, first authorisation in CH
+  atc: string;
+  vaccine_type: VaccinePlatform;
+  components?: "dT" | "dT-IPV" | "dTpa" | "dTpa-IPV";
+  source: string; // SWISSMEDIC_<authorisation>_<dosage>
+}
+
+/** Background on the vaccine, attached to every result. Does not influence the verdict. */
+export interface VaccineInfo {
+  disease: InfoBlock; // what it protects against
+  vaccine_type: VaccinePlatform[];
+  how_it_works: InfoBlock;
+  side_effects: {
+    common: Text[];
+    rare: Text[];
+    note: Text | null;
+    sources: string[];
+  };
+  history: InfoBlock & { earliest_authorisation_ch: { date: string; source: string } | null };
+  products: Product[];
+  products_note: Text; // "all authorised products, alphabetical, no rating"
+  products_remark: InfoBlock | null; // e.g. dT: no plain dT vaccine available
 }

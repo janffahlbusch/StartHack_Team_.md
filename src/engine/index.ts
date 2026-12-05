@@ -22,6 +22,7 @@ import type {
   Source,
   Target,
   Unknown,
+  VaccineInfo,
   VaccineKey,
   VaccineResult,
   Verdict,
@@ -60,6 +61,11 @@ export function evaluateVisit(input: CounterInput, rulebook: Rulebook, provenanc
 
 export function findSource(id: string, rulebook: Rulebook): Source | undefined {
   return rulebook.sources.find((s) => s.id === id);
+}
+
+/** Background info for a target. Read only from the rulebook; never used to decide anything. */
+export function infoFor(rulebook: Rulebook, target: Target): VaccineInfo | null {
+  return rulebook.vaccine_info?.[target] ?? null;
 }
 
 // ---------------------------------------------------------------- one vaccine line
@@ -159,6 +165,7 @@ function buildVerdict(c: Ctx): Verdict {
     warnings,
     needs_review: [],
     rules_version: c.rulebook.version,
+    info: infoFor(c.rulebook, c.target),
   };
 }
 
@@ -194,6 +201,7 @@ function followUp(input: CounterInput, rulebook: Rulebook, target: Target, fact:
     result: "follow_up_question",
     question: { key: `ask.${fact.replace(":", ".")}`, field, source },
     rules_version: rulebook.version,
+    info: infoFor(rulebook, target),
   };
 }
 
@@ -205,6 +213,7 @@ function unknownResult(rulebook: Rulebook, target: Target, text: { key: string; 
     where_to_check: { key: text.key, params: text.params ?? {}, source, url },
     needs_review: review,
     rules_version: rulebook.version,
+    info: infoFor(rulebook, target),
   };
 }
 
