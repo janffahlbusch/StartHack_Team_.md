@@ -103,7 +103,8 @@ export function SourceReader({ selection, lang, onClose }: { selection: ReaderSe
             </Suspense>
           )}
           <aside className={cx('flex min-h-0 min-w-0 flex-col gap-3 border-line bg-surface p-4', hasPreview
-            ? 'max-h-[42%] shrink-0 border-t md:max-h-none md:w-[min(34%,22rem)] md:border-l md:border-t-0'
+            // Phones: the passages sit above the PDF, which is hard to read at that width.
+            ? 'max-md:order-first max-h-[60%] shrink-0 border-b md:max-h-none md:w-[min(34%,22rem)] md:border-b-0 md:border-l'
             : 'mx-auto w-full max-w-[46rem] flex-1 p-6')}>
             <section aria-label={copy.selectedPassage}
               className="scroll-quiet max-h-36 shrink-0 overflow-y-auto rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 md:max-h-[50%]">
