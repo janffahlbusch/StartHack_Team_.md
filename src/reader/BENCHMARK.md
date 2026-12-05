@@ -9,7 +9,7 @@ Pitch slides with charts: [`benchmark-comparison.html`](benchmark-comparison.htm
 - **Dataset**: 12 booklets in `GSK_Data_Pack/03_Vaccination_booklets/` with golden files in `tests/booklets/`: 10 fictional organizer booklets (B1–B5, B7–B11, 139 rows) and 2 anonymized real cards (R1, R2, 45 rows), 184 rows in total.
 - **On-device reader**: production `readBooklet(..., { backend: "paddle", paddleModel: "v5-latin-mobile" })`, 2-stage PaddleOCR in ONNX, run in Node on a laptop CPU through `scripts/eval-reader.mjs`. Timings are warm, with models cached after the first load.
 - **Cloud models**: `scripts/benchmark-nebius.ts`, run via `scripts/run-nebius-bench.mjs`. Every model gets the same zero-leak prompt, page preprocessing (`maxDim: 1280`, blank-page skipping, 3 pages in parallel), `normalizeExtractions()` and scoring as the on-device reader.
-- **Which cloud models**: the cost-efficient tier a pharmacy chain would actually deploy (GPT-6 Luna, Claude Haiku 5.5, Gemini Flash) plus mid-size open models on Nebius. Flagship models are left out of the comparison because they are not a realistic deployment for this task (see the appendix).
+- **Which cloud models**: the cost-efficient tier a pharmacy chain would actually deploy (GPT-6 Luna, Claude Haiku 5.5, Gemini 3.8 Flash) plus mid-size open models on Nebius. Flagship models are left out of the comparison because they are not a realistic deployment for this task (see the appendix).
 - **Privacy guard**: only B1–B5 and B7–B11 were uploaded. `benchmark-nebius.ts` now refuses any other booklet ID (`Refusing to upload non-fictional booklets to a cloud API`). R1 and R2 never left the laptop.
 
 ### On-device reader, all 12 booklets
@@ -38,7 +38,7 @@ Pitch slides with charts: [`benchmark-comparison.html`](benchmark-comparison.htm
 | Model | Where the photo goes | Strict | Vaccine | Date | Wrong dates (silent) | Silent wrong vaccines | Review TP / FN / FP | DOB* | s / booklet | Tokens / booklet | Cost / 1k booklets** |
 |---|---|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|
 | **Clara (on-device)** | **Stays in browser, 0 bytes** | **131 (94.2%)** | **138 (99.3%)** | **132 (95.0%)** | **0 (0)** | **0** | **18 / 0 / 3** | **10/10** | **6.5** | **0** | **$0** |
-| Gemini Flash (`gemini-flash-latest`) | Google cloud | 134 (96.4%) | 137 (98.6%) | 134 (96.4%) | 0 (0) | 0 | 18 / 0 / 1 | 8/10 | 8.3 | 10,201 | ~$13 |
+| Gemini 3.8 Flash (`gemini-flash-latest`, resolved to `gemini-3.8-flash`) | Google cloud | 134 (96.4%) | 137 (98.6%) | 134 (96.4%) | 0 (0) | 0 | 18 / 0 / 1 | 8/10 | 8.3 | 10,201 | ~$13 |
 | Claude Haiku 5.5 (`claude-haiku-5-5`) | Anthropic cloud | 129 (92.8%) | 136 (97.8%) | 130 (93.5%) | 1 (1) | 0 | 18 / 0 / 11 | 8/10 | 9.5 | 15,341 | ~$3.24 |
 | Nemotron 3.5 Super VL (Nebius) | Nebius cloud (EU) | 126 (90.6%) | 132 (95.0%) | 128 (92.1%) | 3 (3) | 1 | 17 / 1 / 4 | 9/10 | 3.3 | 9,707 | ~$3.92 |
 | GPT-6 Luna (`gpt-6-luna`) | OpenAI cloud | 124 (89.2%) | 133 (95.7%) | 126 (90.6%) | 4 (2) | 0 | 18 / 0 / 2 | 7/10 | 8.3 | 10,922 | ~$2.02 |
@@ -46,7 +46,7 @@ Pitch slides with charts: [`benchmark-comparison.html`](benchmark-comparison.htm
 | Gemma 3 27B (Nebius) | Nebius cloud (EU) | 106 (76.3%) | 119 (85.6%) | 108 (77.7%) | 12 (8) | 2 | 17 / 1 / 15 | 7/10 | 41.2 | 6,775 | ~$1.04 |
 
 \* B8 and B10 print the birth date in a table-page header. The shared cloud prompt reads it only from a dedicated personal-data page, so cloud DOB is capped at 8/10 by the prompt, not by the model.
-\*\* Measured tokens × list price per 1M tokens: Nebius prices from `/v1/models`; OpenAI, Anthropic and Google from list prices as of Dec 2026 (estimates; the Gemini Flash alias price is the least certain).
+\*\* Measured tokens × list price per 1M tokens: Nebius prices from `/v1/models`; OpenAI, Anthropic and Google from list prices as of Dec 2026 (estimates; `gemini-flash-latest` resolved to `gemini-3.8-flash`, priced at $0.75 / $3.75).
 
 The run also included **Meta Muse Spark** (`meta-models/muse-spark-open`, Nebius). It returned invalid JSON (`functionおおお…`) on 8 of 42 pages, scored 97/139 and averaged 64.6 s/booklet, so it is left out of the comparison.
 
@@ -60,9 +60,9 @@ The run also included **Meta Muse Spark** (`meta-models/muse-spark-open`, Nebius
    - Gemma 3 27B invented a full date, **07.06.2013**, from the smudged `?.06.2013` on B4 and also misread the B4 date of birth as 1981-04-23.
 
    Clara either reads a date exactly or leaves it empty and asks the pharmacist.
-2. **Accuracy is in the cloud range.** At 94.2% strict on the fictional slice, our reader beats 5 of the 6 cost-efficient cloud models. Gemini Flash is the exception at 96.4%, 3 rows ahead and also without silent wrong dates.
-3. **Against Gemini Flash the difference is privacy and cost, not accuracy.** Every cloud model needs the booklet photo, with a patient's name and date of birth, uploaded to a third-party cloud. Under the Swiss FADP/nDSG that means a processor contract and a cross-border transfer check (US for OpenAI, Anthropic and Google). Clara uploads 0 bytes and costs $0 per booklet instead of about $2–13 per 1,000. It downloads its open OCR models (~100 MB) once and caches them in the browser, so scans need no network after that. The app itself has no service worker yet, so the page still needs internet to load.
-4. **It is as fast as most cloud APIs.** 6.5 s/booklet on a laptop CPU, compared with 8.3–9.5 s for GPT-6 Luna, Gemini Flash and Claude Haiku. Qwen and Nemotron on Nebius are faster at 2.4–3.3 s but make 3–4 silent date errors.
+2. **Accuracy is in the cloud range.** At 94.2% strict on the fictional slice, our reader beats 5 of the 6 cost-efficient cloud models. Gemini 3.8 Flash is the exception at 96.4%, 3 rows ahead and also without silent wrong dates.
+3. **Against Gemini 3.8 Flash the difference is privacy and cost, not accuracy.** Every cloud model needs the booklet photo, with a patient's name and date of birth, uploaded to a third-party cloud. Under the Swiss FADP/nDSG that means a processor contract and a cross-border transfer check (US for OpenAI, Anthropic and Google). Clara uploads 0 bytes and costs $0 per booklet instead of about $2–13 per 1,000. It downloads its open OCR models (~100 MB) once and caches them in the browser, so scans need no network after that. The app itself has no service worker yet, so the page still needs internet to load.
+4. **It is as fast as most cloud APIs.** 6.5 s/booklet on a laptop CPU, compared with 8.3–9.5 s for GPT-6 Luna, Gemini 3.8 Flash and Claude Haiku. Qwen and Nemotron on Nebius are faster at 2.4–3.3 s but make 3–4 silent date errors.
 5. **120/120 safe clinical verdicts, end to end.** Reader output fed into the rules engine gave 85 verdicts identical to the golden answer, 35 "check with the pharmacist" and 0 wrong, out of 120 (12 booklets × 10 vaccines). Every row the reader was unsure about turned into "check" rather than a wrong answer.
 
 ### Reproduce

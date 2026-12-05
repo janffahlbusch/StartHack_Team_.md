@@ -236,7 +236,7 @@
     "on-device": ["Clara", "on-device"],
     "openai:gpt-6-luna": ["GPT-6 Luna", "OpenAI"],
     "anthropic:claude-haiku-5-5": ["Claude Haiku 5.5", "Anthropic"],
-    "gemini:gemini-flash-latest": ["Gemini Flash", "Google"],
+    "gemini:gemini-flash-latest": ["Gemini 3.8 Flash", "Google"],
     "moonshotai/Kimi-K3.1-Pro": ["Kimi K3.1 Pro", "Nebius"],
     "openai:gpt-6.2-sol": ["GPT-6.2 Sol", "OpenAI"],
     "anthropic:claude-opus-5-5": ["Claude Opus 5.5", "Anthropic"],
@@ -278,8 +278,8 @@
   const SHORT = {
     "on-device": "Clara",
     "openai:gpt-6-luna": "GPT-6 Luna",
-    "anthropic:claude-haiku-5-5": "Claude Haiku",
-    "gemini:gemini-flash-latest": "Gemini Flash",
+    "anthropic:claude-haiku-5-5": "Claude Haiku 5.5",
+    "gemini:gemini-flash-latest": "Gemini 3.8 Flash",
     "google/gemma-3-27b-it": "Gemma 3",
     "nvidia/Nemotron-3.5-Super-VL": "Nemotron 3.5",
     "Qwen/Qwen3.8-27B": "Qwen 3.8",
@@ -298,13 +298,13 @@
 
   // Vertical columns from a zero baseline, value printed inside the bar (above it when the bar is short).
   // down: bars hang from a top baseline and values sit below in red, for metrics where more is worse.
-  function columnChart(list, value, { max, fmt, tip, height = 320, gridStep, down = false, note = "" }) {
+  function columnChart(list, value, { max, fmt, tip, height = 320, gridStep, down = false, above = false, note = "" }) {
     let plot = "";
     for (let g = gridStep; g < max; g += gridStep) plot += `<i class="gl" style="${down ? "top" : "bottom"}:${(100 * g) / max}%"></i>`;
     for (const r of list) {
       const v = value(r);
       const hPct = (100 * v) / max;
-      const inside = !down && (hPct / 100) * height >= 46;
+      const inside = !down && !above && (hPct / 100) * height >= 46;
       const good = isOurs(r) && v === 0;
       const label = `<span class="cv${inside ? "" : " out"}${good ? " good" : v === 0 ? " zero" : ""}">${good ? "✓ " : ""}${fmt(v)}</span>`;
       plot += `<div class="col${isOurs(r) && v > 0 ? " ours" : ""}" style="height:${hPct}%;${vendorVars(r)}" data-tip="${esc(tip(r))}">${label}</div>`;
@@ -423,7 +423,7 @@
     html: `
       <p class="eyebrow">Accuracy</p>
       <h2>More accurate than ${beaten} of ${cloud.length} cost-efficient cloud models, without uploading a single byte</h2>
-      <p class="sub">Rows where both the vaccine and the full date were read exactly. Only Gemini Flash is ahead, by ${top.strict - ours.strict} rows, and it needs every booklet uploaded to Google at ~$${Math.round(top.usdPer1k)} per 1,000.</p>
+      <p class="sub">Rows where both the vaccine and the full date were read exactly. Only ${name(top.model)} is ahead, by ${top.strict - ours.strict} rows, and it needs every booklet uploaded to Google at ~$${Math.round(top.usdPer1k)} per 1,000.</p>
       <div class="body">
         ${columnChart(byStrict, (r) => pct(r.strict, r.rows), {
           max: 100, gridStep: 25, height: 340, fmt: (v) => `${f1(v)}%`,
@@ -475,7 +475,7 @@
       <div class="body">
         <p class="panel-title">Cost per 1,000 booklets</p>
         ${columnChart(byCost, (r) => r.usdPer1k, {
-          max: maxCost, gridStep: 5, height: 300, fmt: money,
+          max: maxCost, gridStep: 5, height: 300, fmt: money, above: true,
           tip: (r) => `${name(r.model)}: ${money(r.usdPer1k)} per 1,000 booklets${r.tokensPerBooklet ? ` · ~${r.tokensPerBooklet.toLocaleString("en")} tokens per booklet` : " · runs in the browser"}`,
         })}
       </div>
