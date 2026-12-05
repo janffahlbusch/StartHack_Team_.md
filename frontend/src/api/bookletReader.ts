@@ -8,9 +8,17 @@ const DOSE_VACCINE: Partial<Record<VaccineKey, VaccineCode>> = {
   men_b: 'meningococcal_b',
 };
 
-/** Same rule as the reader's review list: anything uncertain needs the pharmacist's eyes. */
+export function stampNotice(issue: string) {
+  if (issue === 'no official stamp (signature only)') return 'scanSignatureOnly';
+  if (issue === 'no stamp or signature') return 'scanNoStamp';
+}
+
 function needsCheck(e: Entry): boolean {
-  return e.confidence !== 'high' || e.issues.length > 0 || !e.has_stamp || e.self_reported || e.date === null || e.vaccine === 'unknown';
+  // The reader caps confidence at medium for a missing stamp. Low confidence
+  // may also come from an unclear reading, even if the reader reused the stamp message.
+  if (e.confidence === 'low' || e.self_reported || e.date === null || e.vaccine === 'unknown') return true;
+  if (e.issues.some((issue) => !stampNotice(issue))) return true;
+  return e.confidence === 'medium' && (e.has_stamp || e.issues.length === 0);
 }
 
 function toDose(e: Entry, preview: string | undefined): Dose {
@@ -20,7 +28,7 @@ function toDose(e: Entry, preview: string | undefined): Dose {
     product: e.product_raw,
     date,
     date_precision: date ? (e.date_precision ?? 'unknown') : 'unknown',
-    confidence: needsCheck(e) ? 'low' : e.confidence,
+    confidence: needsCheck(e) ? 'low' : 'high',
     reader: { issues: e.issues, has_stamp: e.has_stamp, self_reported: e.self_reported, source: e.source, preview },
   };
 }

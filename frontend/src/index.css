@@ -11,6 +11,7 @@
   --color-surface: var(--surface);
   --color-raised: var(--raised);
   --color-review: var(--review);
+  --color-scan-review: var(--scan-review);
 }
 
 :root,
@@ -25,6 +26,7 @@
   --surface: #0b0b0b;
   --raised: #171717;
   --review: #ff8585;
+  --scan-review: #e6b966;
   --hatch: rgb(255 255 255 / 0.16);
 }
 :root[data-theme='light'] {
@@ -37,6 +39,7 @@
   --surface: #f7f7f7;
   --raised: #ececec;
   --review: #b42318;
+  --scan-review: #7a4e0d;
   --hatch: rgb(0 0 0 / 0.16);
 }
 
