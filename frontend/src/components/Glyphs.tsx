@@ -146,8 +146,8 @@ export function VaccineGlyph({ group, size }: { group: VaccineGroup; size?: numb
   return <Frame size={size}>{GLYPHS[group]}</Frame>;
 }
 
-/** The mark: a target, or a cell seen from above. Spins while the engine thinks. */
-export function Mark({ size = 22, busy = false }: { size?: number; busy?: boolean }) {
+/** Loading indicator: a ring that spins while the engine thinks. */
+export function Spinner({ size = 22, busy = false }: { size?: number; busy?: boolean }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
       <circle

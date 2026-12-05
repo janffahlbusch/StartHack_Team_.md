@@ -1,7 +1,6 @@
 import { useState, type ReactElement, type SVGProps } from 'react';
 import { DICTS } from '../i18n';
 import { useStore } from '../store';
-import { Mark } from './Glyphs';
 import { BRAND } from './Header';
 import { QrScanner } from './QrScanner';
 import { Icon } from './ui';
@@ -15,9 +14,8 @@ export function Home() {
   return (
     <main className="scroll-quiet grid min-h-0 flex-1 overflow-y-auto px-5 pb-16 pt-8 sm:px-8">
       <div className="mx-auto my-auto w-full max-w-2xl">
-        <div className="mb-10 flex flex-col items-center gap-4 text-center sm:mb-12">
-          <Mark size={58} />
-          <h1 className="display text-6xl sm:text-7xl">{BRAND}</h1>
+        <div className="mb-10 flex flex-col items-center text-center sm:mb-12">
+          <h1 className="wordmark text-7xl sm:text-8xl">{BRAND}</h1>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
           <ActionPanel
