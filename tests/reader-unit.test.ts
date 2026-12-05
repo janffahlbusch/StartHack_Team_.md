@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { VaccineKey } from "../src/engine/types";
 import { readBooklet } from "../src/reader";
-import { findOfficialCardTableCrop, parseOcrBoxesToPage } from "../src/reader/backends/layout-parser";
+import { findOfficialCardTableCrop, normalizeDateRawText, parseOcrBoxesToPage } from "../src/reader/backends/layout-parser";
 import { isSafeStage2DateCandidate, isSafeStage2ProductCandidate } from "../src/reader/backends/paddle";
 import { classifyVaccine } from "../src/reader/catalog";
 import { parseSwissDate } from "../src/reader/dates";
@@ -225,6 +225,8 @@ describe("parseSwissDate (never guesses missing parts)", () => {
     expect(parseSwissDate("15 févr. 2022")).toMatchObject({ date: "2022-02-15", date_precision: "day", confidenceCap: "high" });
     expect(parseSwissDate("10 mag 2023")).toMatchObject({ date: "2023-05-10", date_precision: "day", confidenceCap: "high" });
     expect(parseSwissDate("01 02 1996")).toMatchObject({ date: "1996-02-01", date_precision: "day", confidenceCap: "high" });
+    expect(normalizeDateRawText("14.04 2014")).toBe("14.04.2014");
+    expect(normalizeDateRawText("10.03.2o 2s")).toBe("10.03.2o 2s");
   });
 });
 

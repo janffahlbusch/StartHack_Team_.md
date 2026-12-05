@@ -221,11 +221,16 @@ function normalizeOcrDateTokens(text: string): string {
     (_, lead: string, d1: string, d2: string, rest: string) =>
       `${lead}${d1.replace(/[oO]/g, "0")}${d2.replace(/[oO]/g, "0")}${rest}`,
   );
-  if (/[./]\s*\d\s+\d$/.test(monthFixed) || /[./]\s*\d\s+[./]/.test(monthFixed)) {
-    return monthFixed;
+  // Restore faint dot before a complete 4-digit year (e.g. "14.04 2014" -> "14.04.2014")
+  const dotFixed = monthFixed.replace(
+    /(^|\s)(\d{1,2})([./])(\d{2})\s+((?:19|20)\d{2})(?=\s|$)/g,
+    "$1$2$3$4.$5",
+  );
+  if (/[./]\s*\d\s+\d$/.test(dotFixed) || /[./]\s*\d\s+[./]/.test(dotFixed)) {
+    return dotFixed;
   }
-  return monthFixed.replace(
-    /(^|\s)([\doO?]{1,2}(?:\s+[\doO])?)\s*([./])\s*([\doO]{1,2}(?:\s+[\doO])?)\s*([./])\s*([\doO]{2,4}|[\doO]\s+[\doO]{3})(?=\s|$)/g,
+  return dotFixed.replace(
+    /(^|\s)([\doO?]{1,2}(?:\s+[\doO])?)\s*([./])\s*([\doO]{1,2}(?:\s+[\doO])?)\s*([./])\s*([\doO]{2,4}|[\doO]\s+[\doO]{3})(?!\s+[\doOsS]{1,2}(?:\s|$))(?=\s|$)/g,
     (fullMatch, lead: string, d: string, s1: string, m: string, s2: string, y: string) => {
       const fix = (s: string) => s.replace(/\s+/g, "").replace(/[oO]/g, "0");
       const dy = fix(d);
@@ -243,8 +248,16 @@ export function normalizeDateRawText(text: string): string | null {
   const trimmed = text.trim();
   if (!trimmed) return null;
   const normalized = normalizeOcrDateTokens(trimmed);
+  // Do not match a split-year token (e.g. "10.03.2o 2s") as a 2-digit year "10.03.20"
+  if (/\d{1,2}[./]\d{1,2}[./]\s*(?:19|2[0o])\s+[\doOsS]{1,2}\b/i.test(normalized)) {
+    return normalized;
+  }
   const dateMatch = normalized.match(DATE_TOKEN_RE);
   if (!dateMatch) {
+    return normalized;
+  }
+  // Never discard a preceding D.M prefix to match a bare 4-digit year alone
+  if (/^(?:19|20)\d{2}$/.test(dateMatch[0]) && /\d{1,2}[./]\d{1,2}/.test(normalized)) {
     return normalized;
   }
   const doseMatch = normalized.match(DOSE_TOKEN_RE);
@@ -691,12 +704,12 @@ function parseOfficialCardBoxes(
       OFFICIAL_CARD_BRAND_START_RE.test(box.text) &&
       last !== undefined &&
       last.productBoxes.some((pb) => OFFICIAL_CARD_BRAND_START_RE.test(pb.text));
+    const overlapsVertically = last !== undefined && box.ny0 < last.maxY;
     if (
       last &&
       !startsNewBrand &&
-      box.ny0 - last.maxY < 0.008 &&
-      box.ny1 - last.minY < 0.036 &&
-      box.ny0 - last.minY < 0.024
+      ((box.ny0 - last.maxY < 0.008 && box.ny1 - last.minY < 0.036 && box.ny0 - last.minY < 0.024) ||
+        (overlapsVertically && box.ny1 - last.minY < 0.044))
     ) {
       last.productBoxes.push(box);
       last.minY = Math.min(last.minY, box.ny0);
@@ -796,18 +809,24 @@ function parseOfficialCardBoxes(
         y1: Math.round(b.y1),
       }));
 
-    if (
-      (!productBox || productBox.x1 - productBox.x0 < width * 0.045) &&
-      cluster.dateBoxes.length > 0
-    ) {
-      const rowCy = Math.round(((cluster.minY + cluster.maxY) / 2) * height);
-      const halfH = Math.max(8, Math.round(0.013 * height));
-      productBox = {
-        x0: Math.round((cardX0 + 0.01 * cardW) * width),
-        y0: Math.max(0, rowCy - halfH),
-        x1: Math.round((dateColX0 - 0.005) * width),
-        y1: Math.min(height, rowCy + halfH),
+    const isDegenerateProd =
+      !productBox ||
+      productBox.x1 - productBox.x0 < width * 0.045 ||
+      (productRaw !== null && productRaw.replace(/[^a-z0-9]/gi, "").length <= 2);
+    if (isDegenerateProd && cluster.dateBoxes.length > 0) {
+      const topDateY = Math.min(...cluster.dateBoxes.map((b) => b.y0));
+      const prodStart = cardX0 + 0.01 * cardW;
+      const prodWidth = Math.max(0.08, dateColX0 - prodStart);
+      // Target the upper-left brand-name line of the Official Card cell (avoids right-side sticker barcode)
+      const topBrandBox: PixelBox = {
+        x0: Math.round(prodStart * width),
+        y0: Math.max(0, Math.round(topDateY - 0.011 * height)),
+        x1: Math.round((prodStart + prodWidth * 0.58) * width),
+        y1: Math.min(height, Math.round(topDateY + 0.008 * height)),
       };
+      productBox = topBrandBox;
+      productLineBoxes.length = 0;
+      productLineBoxes.push(topBrandBox);
     }
 
     const rowBox = unionBoxes([...cluster.productBoxes, ...cluster.dateBoxes, ...stampBoxes]);
