@@ -21,7 +21,7 @@ For each rule, record the exact source passage and locator, source version/date,
 
 ## Demo release checks
 
-- The configured Supabase endpoint still serves `2026-12-02+5213ad2071`, without `vaccine_info` or structured dTpa-IPV permissions. The audited build is `2026-12-02+0315d35e60`. The `main` branch's rulebook validator accepts the new build, because the added fields are optional. Publishing requires a dashboard login: run `npm run rules:sql`, paste `build/publish_rulebook.sql` into the Supabase SQL editor, then run `npm run rules:check-hosted`, which exits non-zero until the hosted and local versions match.
+- Supabase now serves `2026-12-02+0315d35e60`, published 2026-12-05 15:07 UTC. It matches the audited build, including `vaccine_info` and the structured dTpa-IPV permissions, and an isolated Chrome page loads it with a valid integrity hash. The previous row, `5213ad2071`, is kept. `main`'s validator accepts the new rulebook, because the added fields are optional. After any rule change, run `npm run rules:sql`, publish the SQL, then run `npm run rules:check-hosted`, which exits non-zero until the hosted and local versions match.
 - Booklet upload to review, all B1 photos, headless Chrome on the development laptop (12 threads, Intel Gen-9 GPU). Before this change: 54.6 s cold. After it, with models preloaded at app start and kept in Cache Storage plus multithreaded WASM under COOP/COEP:
   - 31.8 s for a fresh browser profile that scans 10 s after load. Most of this is the first ~100 MB model download.
   - 16.3 s after a reload, with models served from Cache Storage.
