@@ -1,10 +1,8 @@
-import type { Dose } from '../types';
+import { readBooklet as readPhotos } from '../../../src/reader';
+import type { Entry, VaccineKey } from '../../../src/engine/types';
+import type { Dose, VaccineCode } from '../types';
 
-/**
- * PLACEHOLDER for the booklet reader. It ignores the image and returns the
- * same sample entries every time. Replace the body of `readBooklet` with the
- * real call; the UI only relies on this signature.
- */
+/** Fictional sample for demos without photos. */
 export const SAMPLE_BOOKLET: Dose[] = [
   { vaccine: 'tbe', product: 'Encepur N', date: '2008-04-11', date_precision: 'day', confidence: 'high' },
   { vaccine: 'tbe', product: 'Encepur N', date: '2008-05-16', date_precision: 'day', confidence: 'high' },
@@ -17,18 +15,55 @@ export const SAMPLE_BOOKLET: Dose[] = [
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export const bookletReaderIsSample = true;
+const DOSE_VACCINE: Partial<Record<VaccineKey, VaccineCode>> = {
+  covid_19: 'covid19',
+  men_acwy: 'meningococcal_acwy',
+  men_b: 'meningococcal_b',
+};
 
-/** Reads a booklet photo. `onEntry` fires as each entry is recognised. */
+/** Same rule as the reader's review list: anything uncertain needs the pharmacist's eyes. */
+function needsCheck(e: Entry): boolean {
+  return e.confidence !== 'high' || e.issues.length > 0 || !e.has_stamp || e.self_reported || e.date === null || e.vaccine === 'unknown';
+}
+
+function toDose(e: Entry, preview: string | undefined): Dose {
+  const date = !e.date ? null : e.date_precision === 'year' ? `${e.date}-01-01` : e.date_precision === 'month' ? `${e.date}-01` : e.date;
+  return {
+    vaccine: DOSE_VACCINE[e.vaccine] ?? (e.vaccine as VaccineCode),
+    product: e.product_raw,
+    date,
+    date_precision: date ? (e.date_precision ?? 'unknown') : 'unknown',
+    confidence: needsCheck(e) ? 'low' : e.confidence,
+    reader: { issues: e.issues, has_stamp: e.has_stamp, self_reported: e.self_reported, source: e.source, preview },
+  };
+}
+
+export interface BookletRead {
+  doses: Dose[];
+  /** Page 1 birth date as read, unconfirmed. */
+  birthDate: string | null;
+}
+
+/**
+ * Reads booklet photos on this device (PaddleOCR in the browser). Photos and results stay in memory.
+ * `onEntry` fires as each entry is recognised; `onProgress` reports the reader's stage.
+ */
 export async function readBooklet(
-  _image: File | 'sample',
+  images: File[] | 'sample',
   onEntry?: (dose: Dose, index: number, total: number) => void,
-): Promise<Dose[]> {
-  await wait(700);
-  for (let i = 0; i < SAMPLE_BOOKLET.length; i++) {
-    await wait(330);
-    onEntry?.(SAMPLE_BOOKLET[i], i, SAMPLE_BOOKLET.length);
+  onProgress?: (stage: string) => void,
+): Promise<BookletRead> {
+  if (images === 'sample') {
+    await wait(700);
+    for (let i = 0; i < SAMPLE_BOOKLET.length; i++) {
+      await wait(330);
+      onEntry?.(SAMPLE_BOOKLET[i], i, SAMPLE_BOOKLET.length);
+    }
+    await wait(450);
+    return { doses: SAMPLE_BOOKLET.map((d) => ({ ...d })), birthDate: null };
   }
-  await wait(450);
-  return SAMPLE_BOOKLET.map((d) => ({ ...d }));
+  const result = await readPhotos(images, { backend: 'paddle', includeRowPreviews: true, onProgress });
+  const doses = result.entries.map((e) => toDose(e, result.rowPreviews?.[e.entry_id]));
+  doses.forEach((d, i) => onEntry?.(d, i, doses.length));
+  return { doses, birthDate: result.page1?.birth_date ?? null };
 }

@@ -54,7 +54,8 @@ interface State {
   commit: (param: ParamId, value: unknown) => void;
   removeItem: (itemId: string) => void;
   removeDose: (doseId: string) => void;
-  addScanned: (doses: Dose[]) => void;
+  /** Adds checked booklet doses; a confirmed page-1 birth date fills an empty birth date. */
+  addScanned: (doses: Dose[], birthDate?: string | null) => void;
   reset: () => void;
   loadPreset: (preset: Preset) => void;
   setLang: (lang: Lang) => void;
@@ -297,7 +298,7 @@ export const useStore = create<State>((set, get) => {
       void run();
     },
 
-    addScanned(scanned) {
+    addScanned(scanned, birthDate) {
       const s = get();
       if (scanned.some((dose) => dose.vaccine === 'tbe')) forgetFact('conditions.tbe_series_verified');
       const added: StoredDose[] = scanned.map((d) => ({ ...d, id: uid('d'), origin: 'scan' }));
@@ -307,6 +308,7 @@ export const useStore = create<State>((set, get) => {
         recordStage: 'done',
       });
       if (s.values.history_known !== true) applyCommit('history_known', true);
+      if (birthDate && !s.values.birth_date) applyCommit('birth_date', birthDate);
       set({
         stream: [
           ...get().stream,
