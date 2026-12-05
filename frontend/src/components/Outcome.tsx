@@ -8,14 +8,14 @@ import { isParamId } from '../domain/params';
 import { yearsBetween } from '../domain/parse';
 import { CANTON_BY_CODE, DISPLAY_CODE, GROUP_OF, isDue } from '../domain/vaccines';
 import { DICTS, fmt, formatDate } from '../i18n';
-import { REFERENCES } from '../i18n/references';
+import { VACCINE_DETAIL_COPY } from '../i18n/vaccineDetails';
 import { basicsMissing, screenValue, useStore } from '../store';
 import type { Lang } from '../types';
 import { VaccineGlyph } from './Glyphs';
-import { PatientHandout } from './PatientHandout';
 import { DocumentLinks, type ReaderSelection } from './SourceReader';
+import { TransferSheet } from './TransferSheet';
 import { Icon, cx } from './ui';
-import { VaccineDetails } from './VaccineDetails';
+import { TONE_TEXT, VaccineDetails, type Tone } from './VaccineDetails';
 import { VaccineInfoReader, VaccinePanel } from './VaccineInformation';
 
 type CardState = 'booster_due' | 'catch_up_needed' | 'up_to_date' | 'information_missing' | 'not_recommended' | 'undetermined' | 'unclear' | 'pending';
@@ -39,6 +39,28 @@ function cardState(result: VaccineResult | undefined, questionOpen: boolean): Ca
   return status === 'up_to_date' && isNotIndicated(reason) ? 'not_recommended' : status;
 }
 
+type Group = 'due' | 'review' | 'done' | 'skip';
+
+/**
+ * Section of the list a card sits in. "Not recommended" gets its own section:
+ * the vaccination was not given, so it does not belong with the done ones.
+ * Cards still waiting for the engine get no section.
+ */
+function groupOf(state: CardState): Group | null {
+  if (state === 'booster_due' || state === 'catch_up_needed') return 'due';
+  if (state === 'up_to_date') return 'done';
+  if (state === 'not_recommended') return 'skip';
+  if (state === 'pending') return null;
+  return 'review';
+}
+
+const TONE_OF_GROUP: Record<Group, Tone> = { due: 'due', review: 'warn', done: 'ok', skip: 'none' };
+
+function toneOf(state: CardState): Tone {
+  const group = groupOf(state);
+  return group ? TONE_OF_GROUP[group] : 'none';
+}
+
 export function Outcome({ onOpenSources, dismissDisabled, recommendationsOnly = false }: {
   onOpenSources: (selection: ReaderSelection) => void;
   dismissDisabled: boolean;
@@ -52,11 +74,14 @@ export function Outcome({ onOpenSources, dismissDisabled, recommendationsOnly = 
   const [expanded, setExpanded] = useState<Target[]>([]);
   const [mobileTarget, setMobileTarget] = useState<Target>();
   const [infoTarget, setInfoTarget] = useState<Target>();
+  const [transferOpen, setTransferOpen] = useState(false);
+  // Only the recommended vaccinations start open; the other sections fold away.
+  const [folded, setFolded] = useState<Group[]>(['review', 'done', 'skip']);
   const resultsPanel = useRef<HTMLElement>(null);
   const t = DICTS[lang];
 
   useEffect(() => {
-    if (dismissDisabled || mobileTarget || infoTarget || !expanded.length) return;
+    if (dismissDisabled || mobileTarget || infoTarget || transferOpen || !expanded.length) return;
     const dismiss = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       if (event.target instanceof HTMLElement && resultsPanel.current?.contains(event.target)) {
@@ -66,7 +91,7 @@ export function Outcome({ onOpenSources, dismissDisabled, recommendationsOnly = 
     };
     window.addEventListener('keydown', dismiss);
     return () => window.removeEventListener('keydown', dismiss);
-  }, [dismissDisabled, expanded.length, infoTarget, mobileTarget]);
+  }, [dismissDisabled, expanded.length, infoTarget, mobileTarget, transferOpen]);
 
   const byTarget = new Map(response?.results.map((result) => [result.vaccine, result]));
   const cards = TARGETS.map((target, index) => {
@@ -79,10 +104,11 @@ export function Outcome({ onOpenSources, dismissDisabled, recommendationsOnly = 
   const mobileCard = cards.find((card) => card.target === mobileTarget);
   const due = response?.results.filter(isDue).length ?? 0;
   const order = cards.map((c) => c.target).join();
-  const assessed = cards.filter((c) => c.result?.result === 'answer').length;
   const sameVisit = response?.same_visit;
   const copy = ENGINE_COPY[lang];
+  const labels = VACCINE_DETAIL_COPY[lang];
   const waiting = !recommendationsOnly && basicsMissing(answered).length > 0;
+  const groupSize = (group: Group) => cards.filter((card) => groupOf(card.state) === group).length;
 
   return (
     <aside ref={resultsPanel} className={cx(
@@ -91,44 +117,38 @@ export function Outcome({ onOpenSources, dismissDisabled, recommendationsOnly = 
     )}>
       {!recommendationsOnly && <Patient />}
 
-      <div className="px-7 pb-8">
-        <div className="mb-5 flex items-end justify-between">
-          <div>
-            <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted">{t.ui.vaccines}</div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="display text-[56px] tabular-nums">
-                <Count value={response ? due : null} />
-              </span>
-              <span className="text-[17px] font-medium text-muted">{t.ui.due}</span>
-            </div>
+      <div className="px-5 pb-8 sm:px-7">
+        <div className={cx('px-2 sm:px-0', recommendationsOnly ? 'pt-0' : 'pt-6')}>
+          <div className="display text-[84px] tabular-nums">
+            <Count value={response ? due : null} />
           </div>
-          <div className="pb-2 text-right text-[12px] text-muted">
-            {waiting ? t.ui.waitingBasics : fmt(t.ui.resolved, { n: assessed, total: TARGETS.length })}
-            <div className="mt-2 flex justify-end gap-1" aria-hidden>
-              {cards.map((c) => (
-                <motion.span
-                  key={c.target}
-                  layout
-                  className={cx(
-                    'h-1.5 w-5 rounded-full',
-                    (c.state === 'booster_due' || c.state === 'catch_up_needed') && 'bg-fg',
-                    (c.state === 'up_to_date' || c.state === 'not_recommended' || c.state === 'information_missing' || c.state === 'unclear') && 'bg-faint',
-                    (c.state === 'pending' || c.state === 'undetermined') && 'bg-line',
-                  )}
-                />
-              ))}
-            </div>
+          <div className="mt-1 text-[22px] font-semibold tracking-tight">
+            {labels.dueCount[due === 1 ? 0 : 1]}
           </div>
+          {waiting && <div className="mt-2 text-[13px] text-muted">{t.ui.waitingBasics}</div>}
         </div>
 
-        {response && !waiting && <PatientHandout />}
+        {response && !waiting && (
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); setTransferOpen(true); }}
+            className="mt-6 flex h-12 w-full items-center gap-3 rounded-2xl bg-fg px-4 text-[15px] font-semibold text-bg transition-opacity hover:opacity-85"
+          >
+            <Icon.qr />
+            <span className="flex-1 text-left">{labels.transfer}</span>
+            <Icon.chevron className="-rotate-90" />
+          </button>
+        )}
 
+        <div className="mt-2">
         {sameVisit && sameVisit.same_visit === 'allowed' && (
           <div className="mb-3 rounded-2xl border border-line p-4 text-[13px]">
             <Detail title={copy.sameVisit}>{copy.sameVisitAllowed}</Detail>
             <DocumentLinks documents={referenceDocuments(sameVisit.sources, response.sources)} lang={lang} onOpen={onOpenSources} />
           </div>
         )}
+        </div>
 
         {/*
           Cards slide (a transform) only when their order changes. Size changes
@@ -137,8 +157,33 @@ export function Outcome({ onOpenSources, dismissDisabled, recommendationsOnly = 
           layer, which keeps Safari from leaving stale paint behind a moved card.
         */}
         <div className="flex flex-col gap-2">
-          {cards.map((c) => (
-            <motion.div
+          {cards.map((c, index) => {
+            const group = groupOf(c.state);
+            const heading = group && group !== (index > 0 ? groupOf(cards[index - 1].state) : null);
+            const isFolded = !!group && folded.includes(group);
+            return [
+              heading && (
+                <motion.h3
+                  key={`group-${group}`}
+                  layout="position"
+                  layoutDependency={order}
+                  className="mt-6 first:mt-4"
+                >
+                  <button
+                    type="button"
+                    aria-expanded={!isFolded}
+                    onClick={() => setFolded((current) => current.includes(group) ? current.filter((g) => g !== group) : [...current, group])}
+                    className="flex w-full items-baseline justify-between rounded-lg px-2 text-left text-xl font-bold tracking-tight sm:px-0"
+                  >
+                    {labels.groups[group]}
+                    <span className="flex items-center gap-1 text-[13px] font-medium tracking-normal text-muted">
+                      {groupSize(group)}
+                      <Icon.chevron className={cx('transition-transform', isFolded && '-rotate-90')} />
+                    </span>
+                  </button>
+                </motion.h3>
+              ),
+              !isFolded && <motion.div
               key={c.target}
               layout="position"
               layoutDependency={order}
@@ -160,8 +205,9 @@ export function Outcome({ onOpenSources, dismissDisabled, recommendationsOnly = 
                 emphasis={highlight.length === 0 ? null : highlight.includes(c.group) ? 'on' : 'off'}
                 scrollTo={highlight[0] !== undefined && cards.find((x) => highlight.includes(x.group))?.target === c.target}
               />
-            </motion.div>
-          ))}
+            </motion.div>,
+            ];
+          })}
         </div>
       </div>
       <AnimatePresence>
@@ -177,6 +223,7 @@ export function Outcome({ onOpenSources, dismissDisabled, recommendationsOnly = 
                 target={mobileCard.target}
                 result={mobileCard.result}
                 status={statusLabel(mobileCard.state, lang)}
+                tone={toneOf(mobileCard.state)}
                 onOpenSources={onOpenSources}
                 onOpenInfo={() => setInfoTarget(mobileCard.target)}
               />
@@ -195,6 +242,9 @@ export function Outcome({ onOpenSources, dismissDisabled, recommendationsOnly = 
             onClose={() => setInfoTarget(undefined)}
           />
         )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {transferOpen && <TransferSheet lang={lang} onClose={() => setTransferOpen(false)} />}
       </AnimatePresence>
     </aside>
   );
@@ -221,7 +271,6 @@ function Patient() {
   const lang = useStore((s) => s.lang);
   const values = useStore((s) => s.values);
   const answered = useStore((s) => s.answered);
-  const doses = useStore((s) => s.doses);
   const requestFocus = useStore((s) => s.requestFocus);
   const t = DICTS[lang];
   const dob = values.birth_date as string | undefined;
@@ -239,7 +288,6 @@ function Patient() {
       onClick: () => requestFocus('visit_reason'),
     });
   }
-  if (doses.length) chips.push({ key: 'doses', label: fmt(t.ui.dosesOnRecord, { n: doses.length }) });
   for (const screen of ['risk_screen', 'risk_groups'] as const) {
     const picked = screenValue(screen, values);
     if (picked.length) {
@@ -256,18 +304,12 @@ function Patient() {
   }
 
   return (
-    <div className="px-7 pb-7 pt-8">
-      <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted">{t.ui.patient}</div>
-      <div className="mt-2 flex items-baseline gap-2">
-        <span className="display text-[88px] tabular-nums">
-          <Count value={age} />
-        </span>
-        <span className="text-[17px] font-medium text-muted">
-          {age === null ? t.ui.noPatient : t.ui.years}
-          {dob && <span className="block text-[13px] font-normal">{fmt(t.ui.born, { date: formatDate(dob) })}</span>}
-        </span>
+    <div className="px-7 pt-6">
+      <div className="text-[13px] text-muted">
+        {age === null ? t.ui.noPatient : `${age} ${t.ui.years}`}
+        {dob && ` · ${fmt(t.ui.born, { date: formatDate(dob) })}`}
       </div>
-      <div className="mt-4 flex flex-wrap gap-1.5">
+      <div className="mt-2.5 flex flex-wrap gap-1.5">
         <AnimatePresence initial={false}>
           {chips.map((c) => (
             <motion.button
@@ -335,10 +377,9 @@ function VaccineCard({
   }, [scrollTo]);
   const lang = useStore((s) => s.lang);
   const t = DICTS[lang];
-  const due = result ? isDue(result) : false;
   const group = GROUP_OF[target];
+  const doctor = result?.result === 'answer' && result.doctor_needed.value;
   const title = t.vaccines[DISPLAY_CODE[target]].name;
-  const answer = result?.result === 'answer' ? result : undefined;
 
   return (
     <motion.article
@@ -348,7 +389,6 @@ function VaccineCard({
       transition={{ type: 'tween', duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
       className={cx(
         'overflow-hidden rounded-2xl border border-line bg-surface transition-[opacity,box-shadow] duration-300',
-        due && 'vaccine-card-due',
         emphasis === 'on' && 'shadow-[0_0_0_2px_var(--card-ring-gap,var(--bg)),0_0_0_4px_var(--card-ring,var(--fg))]',
         emphasis === 'off' && 'opacity-30',
         state === 'pending' && 'border-dashed bg-transparent',
@@ -356,14 +396,18 @@ function VaccineCard({
     >
       <div ref={contentRef}>
         <div className={cx('relative transition-colors', !!result && 'hover:bg-raised/45')}>
-          <header className="flex items-center gap-3 px-4 pb-2 pt-3.5">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-raised"><VaccineGlyph group={group} size={26} /></span>
-            <h3 id={`vaccine-${target}-title`} className="min-w-0 flex-1 text-[15px] font-semibold leading-snug">{title}</h3>
-            <StatusPill state={state} busy={busy && (state === 'pending' || state === 'undetermined')} due={due} expanded={open} />
-            <Icon.chevron className={cx('-rotate-90 shrink-0 text-muted transition-transform lg:rotate-0', open && 'lg:rotate-180', !result && 'lg:hidden')} />
+          <header className="flex items-center gap-3 px-4 py-3.5">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-raised"><VaccineGlyph group={group} size={28} /></span>
+            <div className="min-w-0 flex-1">
+              <h3 id={`vaccine-${target}-title`} className="flex items-center gap-1.5 text-[15px] font-semibold leading-snug">
+                <span className="min-w-0">{title}</span>
+                {doctor && <DoctorMark label={VACCINE_DETAIL_COPY[lang].doctorMark} />}
+              </h3>
+              <Verdict state={state} busy={busy && (state === 'pending' || state === 'undetermined')} expanded={open} />
+            </div>
+            <Icon.chevron className={cx('-rotate-90 shrink-0 text-faint transition-transform lg:rotate-0', open && 'lg:rotate-180', !result && 'lg:hidden')} />
           </header>
 
-          {answer && <div className={cx(open && 'lg:hidden')}><VaccineDecisions answer={answer} lang={lang} /></div>}
           {result && (
             <button
               type="button"
@@ -389,6 +433,7 @@ function VaccineCard({
                 target={target}
                 result={result}
                 status={statusLabel(state, lang)}
+                tone={toneOf(state)}
                 onOpenSources={onOpenSources}
                 onOpenInfo={onOpenInfo}
               />
@@ -397,35 +442,6 @@ function VaccineCard({
         </AnimatePresence>
       </div>
     </motion.article>
-  );
-}
-
-function VaccineDecisions({ answer, lang }: { answer: Extract<VaccineResult, { result: 'answer' }>; lang: Lang }) {
-  const t = DICTS[lang];
-  const copy = ENGINE_COPY[lang];
-  const labels = REFERENCES[lang];
-
-  return (
-    <dl className="grid grid-cols-2 gap-x-3 gap-y-2 px-4 pb-3 pt-0.5">
-      {answer.doctor_needed.value && (
-        <div className="col-span-2 flex items-center gap-2 rounded-xl bg-amber-500/10 px-3 py-2">
-          <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded-full border border-amber-500/50 text-xs font-bold">!</span>
-          <dt className="sr-only">{labels.doctor}</dt>
-          <dd className="text-[15px] font-semibold leading-snug">{copy.doctor}</dd>
-        </div>
-      )}
-      <Decision label={t.ui.pharmacy.title} value={labels.pharmacy[answer.pharmacy.permission]} />
-      <Decision label={t.ui.coverage.title} value={labels.coverage[answer.insurance.covered]} />
-    </dl>
-  );
-}
-
-function Decision({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="min-w-0 rounded-xl bg-raised px-3 py-2">
-      <dt className="mb-0.5 text-xs text-muted">{label}</dt>
-      <dd className="text-[15px] font-semibold leading-snug">{value}</dd>
-    </div>
   );
 }
 
@@ -443,29 +459,35 @@ function statusLabel(state: CardState, lang: Lang): string {
   return DICTS[lang].ui.rec[state];
 }
 
-function StatusPill({ state, busy, due, expanded }: { state: CardState; busy: boolean; due: boolean; expanded: boolean }) {
+function DoctorMark({ label }: { label: string }) {
+  return (
+    <span role="img" aria-label={label} title={label} className="grid size-4 shrink-0 place-items-center rounded-full border-[1.5px] border-warn text-[10px] font-extrabold leading-none text-warn">
+      !
+    </span>
+  );
+}
+
+function Verdict({ state, busy, expanded }: { state: CardState; busy: boolean; expanded: boolean }) {
   const lang = useStore((s) => s.lang);
+  const tone = toneOf(state);
   return (
     <AnimatePresence mode="wait" initial={false}>
-      <motion.span
+      <motion.div
         key={state}
-        initial={{ opacity: 0, scale: 0.8 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.8 }}
+        initial={{ opacity: 0, y: 3 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -3 }}
         transition={{ duration: 0.16 }}
         className={cx(
-          'inline-flex max-w-[42%] shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-center text-xs font-semibold leading-tight',
-          due && 'bg-fg text-bg',
-          state === 'up_to_date' && 'bg-raised text-fg',
-          (state === 'undetermined' || state === 'unclear') && 'border border-dashed border-muted text-muted',
-          (state === 'not_recommended' || state === 'pending') && 'text-faint',
+          'mt-0.5 text-[13px] leading-snug',
+          TONE_TEXT[tone],
+          tone !== 'none' && 'font-semibold',
           busy && 'shimmer',
           expanded && 'lg:hidden',
         )}
       >
-        {state === 'up_to_date' && <Icon.check width={12} height={12} />}
         {statusLabel(state, lang)}
-      </motion.span>
+      </motion.div>
     </AnimatePresence>
   );
 }
