@@ -157,6 +157,7 @@ When `result` is `follow_up_question`:
 ### Same visit: several vaccines together
 
 Returned once per visit when the question names more than one vaccine (deck slide 10: "Allowed together?").
+In the full counter dashboard, the summary covers the named doses that are due today and appears when at least two are due.
 
 ```json
 {

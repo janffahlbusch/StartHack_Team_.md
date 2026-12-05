@@ -18,3 +18,8 @@ This is the review queue for the hackathon prototype. The engine uses the frozen
 | Counter timing | The scan dialog recovers after 55 seconds and retains entries reviewed before an attempted page add. | Time the complete counter visit on the jury device, including first model download, OCR, human confirmation and follow-up questions. |
 
 For each rule, record the exact source passage and locator, source version/date, precise condition/action, independent reviewer and review date, decision (approved/blocked), and cases supporting or challenging it. Keep organizer data private. Resolve decision-changing ambiguities with an appropriately qualified reviewer before real-world use.
+
+## Demo release checks
+
+- The configured Supabase endpoint returned `2026-12-02+5213ad2071` with a matching integrity hash. It had no `vaccine_info` or structured dTpa-IPV permissions. The audited build, `2026-12-02+0315d35e60`, has patient information for all ten result lines and the three formulation-specific entries documented in the frozen workbook. Verify the approved hosted rulebook alongside the deployed frontend before the jury demo.
+- A cold Chrome upload of all B1 photos reached review in 54.6 seconds and showed 16 editable rows. This measurement ends before manual verification, questions and the final answer. Repeat the complete workflow on the jury device before making a timing claim.
