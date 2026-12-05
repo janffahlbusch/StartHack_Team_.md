@@ -202,7 +202,7 @@ export const fr: Dict = {
     scanEntryDetails: 'Détails de l’entrée',
     scanEdit: 'Modifier les entrées du carnet',
     scanSave: 'Enregistrer les modifications',
-    scanAdd: 'Ajouter {n} entrées à la consultation',
+    scanAdd: 'Continuer avec {n} entrées',
     scanBack: 'Scanner à nouveau',
     scanBirthDate: 'Date de naissance (page 1)',
     scanMarkChecked: 'Marquer comme vérifié',

@@ -4,15 +4,14 @@ import { LANGS } from '../types';
 import { scanExclusion } from './scanReview';
 
 const row = (over: Partial<Parameters<typeof scanExclusion>[0]>) =>
-  scanExclusion({ scanned: true, editing: false, vaccineUnclear: false, needsReview: false, detailsToggled: false, ...over });
+  scanExclusion({ scanned: true, editing: false, vaccineUnclear: false, needsReview: false, ...over });
 
 describe('scan review exclusion', () => {
   it('lets the pharmacist leave a flagged scanned row uncounted', () => {
     expect(row({ needsReview: true })).toBe('exclude');
   });
 
-  it('offers exclusion for any scanned row whose details are open', () => {
-    expect(row({ detailsToggled: true })).toBe('exclude');
+  it('asks for no decision on rows read cleanly', () => {
     expect(row({})).toBeNull();
   });
 

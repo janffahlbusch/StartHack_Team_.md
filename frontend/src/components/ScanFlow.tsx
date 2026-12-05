@@ -491,7 +491,6 @@ export function ScanFlow() {
                         editing: !!editId,
                         vaccineUnclear: impact?.reason === 'vaccine' || vaccineNeedsReview,
                         needsReview,
-                        detailsToggled: canToggle && r.previewOpen,
                       });
 
                       return (
@@ -548,14 +547,17 @@ export function ScanFlow() {
                             )}
                           />
                           <div className="col-start-2 row-start-1 flex items-center justify-end gap-1 md:col-start-auto md:row-start-auto">
-                            <span
-                              className={cx(
-                                'rounded-full border px-2.5 py-1 text-[11px] font-semibold',
-                                needsReview ? 'border-review text-review' : r.checked ? 'border-ok text-ok' : 'border-line text-muted',
-                              )}
-                            >
-                              {needsReview ? t.ui.scanNeedsReview : r.checked || r.reader?.issues.length ? t.ui.scanChecked : t.ui.confidence[r.confidence]}
-                            </span>
+                            {/* Once checked, the green toggle below shows the state; the pill only summarises a collapsed row. */}
+                            {!(r.checked && detailsOpen && !needsReview) && (
+                              <span
+                                className={cx(
+                                  'rounded-full border px-2.5 py-1 text-[11px] font-semibold',
+                                  needsReview ? 'border-review text-review' : r.checked ? 'border-ok text-ok' : 'border-line text-muted',
+                                )}
+                              >
+                                {needsReview ? t.ui.scanNeedsReview : r.checked || r.reader?.issues.length ? t.ui.scanChecked : t.ui.confidence[r.confidence]}
+                              </span>
+                            )}
                             {canToggle && (
                               <IconButton
                                 aria-label={preview ? t.ui.scanPhoto : t.ui.scanEntryDetails}

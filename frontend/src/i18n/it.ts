@@ -202,7 +202,7 @@ export const it: Dict = {
     scanEntryDetails: 'Dettagli della voce',
     scanEdit: 'Modifica le voci del libretto',
     scanSave: 'Salva le modifiche',
-    scanAdd: 'Aggiungi {n} voci alla consulenza',
+    scanAdd: 'Continua con {n} voci',
     scanBack: 'Scansiona di nuovo',
     scanBirthDate: 'Data di nascita (pagina 1)',
     scanMarkChecked: 'Segna come verificato',

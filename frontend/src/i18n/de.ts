@@ -202,7 +202,7 @@ export const de: Dict = {
     scanEntryDetails: 'Eintragsdetails',
     scanEdit: 'Impfausweiseinträge bearbeiten',
     scanSave: 'Änderungen speichern',
-    scanAdd: '{n} Einträge in die Beratung übernehmen',
+    scanAdd: 'Mit {n} Einträgen weiter',
     scanBack: 'Neu scannen',
     scanBirthDate: 'Geburtsdatum (Seite 1)',
     scanMarkChecked: 'Als geprüft markieren',

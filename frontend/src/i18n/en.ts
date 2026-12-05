@@ -203,7 +203,7 @@ export const en = {
     scanEntryDetails: 'Entry details',
     scanEdit: 'Edit booklet entries',
     scanSave: 'Save changes',
-    scanAdd: 'Add {n} entries to the check',
+    scanAdd: 'Continue with {n} entries',
     scanBack: 'Scan again',
     scanBirthDate: 'Date of birth (page 1)',
     scanMarkChecked: 'Mark as checked',
