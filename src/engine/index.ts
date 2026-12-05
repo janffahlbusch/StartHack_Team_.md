@@ -75,7 +75,8 @@ function evaluateTarget(input: CounterInput, rulebook: Rulebook, target: Target,
   const unclassified = input.entries.filter((e) => e.vaccine === "unknown").map((e) => e.entry_id);
   const unconfirmed = relevant.filter((e) => !e.confirmed_by_pharmacist);
   const imprecise = relevant.filter((e) => !e.date || e.date_precision !== "day");
-  const impossible = relevant.filter((e) => e.date && (e.date > today || (input.birth_date && e.date < input.birth_date)));
+  // Compare only the known parts, so a partial date ("1977") is not read as before a 1977 birth date.
+  const impossible = relevant.filter((e) => e.date && (e.date > today.slice(0, e.date.length) || (input.birth_date && e.date < input.birth_date.slice(0, e.date.length))));
   const review = [...new Set([...unconfirmed, ...imprecise, ...impossible].map((e) => e.entry_id).concat(unclassified))];
 
   if (impossible.length) {

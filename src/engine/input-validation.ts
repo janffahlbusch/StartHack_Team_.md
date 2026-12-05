@@ -6,6 +6,8 @@ const RISKS = ['heart','lung','metabolic','kidney','liver','spleen','neuro_muscu
 const INDICATIONS = ['influenza_risk','covid_risk','pneumo_risk','rsv_high_risk','rsv_very_high_risk','men_risk'];
 const obj = (x: any): x is Record<string, any> => !!x && typeof x === 'object' && !Array.isArray(x);
 const tri = (x: unknown) => x == null || typeof x === 'boolean';
+// FORMATS.md: imprecise booklet dates keep only the known parts ("1977" year, "2013-06" month).
+const partialDate = (d: unknown, p: unknown) => typeof d === 'string' && ((p === 'year' && /^\d{4}$/.test(d)) || (p === 'month' && /^\d{4}-(0[1-9]|1[0-2])$/.test(d)));
 export function requestedTargets(input: any): Target[] {
   return Array.isArray(input?.question?.vaccines) ? [...new Set<Target>(input.question.vaccines.filter((t: any) => TARGETS.includes(t)))] : [];
 }
@@ -45,7 +47,7 @@ export function inputErrors(input: unknown, today: string): string[] {
       check(typeof e.entry_id === 'string' && e.entry_id.length > 0 && !ids.has(e.entry_id), `entries.${i}.entry_id`);
       ids.add(e.entry_id);
       check(VACCINE_KEYS.includes(e.vaccine), `entries.${i}.vaccine`);
-      check(e.date === null || isISODate(e.date), `entries.${i}.date`);
+      check(e.date === null || isISODate(e.date) || partialDate(e.date, e.date_precision), `entries.${i}.date`);
       check([null,'day','month','year'].includes(e.date_precision), `entries.${i}.date_precision`);
       for (const k of ['confirmed_by_pharmacist','has_stamp','self_reported']) check(typeof e[k] === 'boolean', `entries.${i}.${k}`);
       check(['high','medium','low'].includes(e.confidence), `entries.${i}.confidence`);
