@@ -194,6 +194,8 @@ export const en = {
       reading: 'Reading the QR code…',
       importUnavailable: 'QR import is not connected yet.',
       importFailed: 'Could not import this code. Hold a consultation QR code in the frame.',
+      openingLink: 'Opening the consultation…',
+      linkFailed: 'This link does not contain a valid consultation. Please scan the QR code again.',
       consultationCode: 'Consultation QR code',
       exportLoading: 'Preparing the QR code…',
       exportUnavailable: 'QR code export is not connected yet.',

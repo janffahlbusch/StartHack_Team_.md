@@ -1,4 +1,5 @@
 import { preloadBookletReader } from './api/bookletReader';
+import { openConsultationQr, takeHandoffFromUrl } from './api/consultationQr';
 import { isDue } from './domain/vaccines';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
@@ -25,7 +26,30 @@ export default function App() {
   const [reader, setReader] = useState<ReaderSelection>();
   const dismissDisabled = !!reader || scanDialogOpen;
   const [tab, setTab] = useState<'chat' | 'result'>('chat');
+  const [link, setLink] = useState<'idle' | 'opening' | 'failed'>('idle');
   const t = DICTS[lang];
+
+  // A phone camera opens the consultation QR as a link to this app (`#h=<token>`): import it.
+  useEffect(() => {
+    function openLink() {
+      const text = takeHandoffFromUrl();
+      if (!text) return;
+      setLink('opening');
+      const { lang, showImportedResults } = useStore.getState();
+      openConsultationQr(text, lang, new AbortController().signal)
+        .then((opened) => {
+          if (opened) showImportedResults(opened.request, opened.response, opened.warnings);
+          setLink('idle');
+        })
+        .catch((error: unknown) => {
+          console.warn('Consultation link could not be opened', error);
+          setLink('failed');
+        });
+    }
+    openLink();
+    window.addEventListener('hashchange', openLink);
+    return () => window.removeEventListener('hashchange', openLink);
+  }, []);
 
   useEffect(() => {
     preloadBookletReader();
@@ -66,6 +90,17 @@ export default function App() {
             </button>
           ))}
         </nav>
+      )}
+
+      {link !== 'idle' && (
+        <div role="status" className="flex shrink-0 items-center justify-center gap-3 border-b border-line bg-surface px-5 py-2.5 text-center text-[13px] text-muted">
+          <p>{link === 'opening' ? t.ui.qr.openingLink : t.ui.qr.linkFailed}</p>
+          {link === 'failed' && (
+            <button type="button" onClick={() => setLink('idle')} className="font-semibold text-fg underline">
+              {t.ui.close}
+            </button>
+          )}
+        </div>
       )}
 
       {screen === 'results' && <ImportWarnings />}

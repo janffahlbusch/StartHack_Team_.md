@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { createQrReader, importConsultationQr } from '../api/consultationQr';
-import { evaluate } from '../api/engine';
+import { createQrReader, openConsultationQr } from '../api/consultationQr';
 import { DICTS } from '../i18n';
 import { useStore } from '../store';
 import { Button, Icon, IconButton } from './ui';
@@ -109,19 +108,10 @@ export function QrScanner({ onClose }: { onClose: () => void }) {
     pending.current = controller;
     setReading('reading');
     try {
-      const imported = await importConsultationQr(text, signal);
-      if (signal.aborted) return;
-      if (!imported) {
-        rejected.current = text;
-        setReading('unavailable');
-        return;
-      }
-      const request = { input: { ...imported.input, language: lang === 'it' ? 'en' as const : lang } };
-      const response = await evaluate(request);
-      if (signal.aborted) return;
-      if (response.validation_errors?.length) throw new Error('Invalid consultation');
+      const opened = await openConsultationQr(text, lang, signal);
+      if (!opened) return;
       navigator.vibrate?.(40);
-      showImportedResults(request, response, imported.warnings);
+      showImportedResults(opened.request, opened.response, opened.warnings);
     } catch {
       if (!signal.aborted) {
         rejected.current = text;
