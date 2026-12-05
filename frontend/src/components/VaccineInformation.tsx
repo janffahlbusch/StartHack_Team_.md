@@ -1,17 +1,19 @@
 import type { Source, Target, VaccinePlatform } from '../../../src/engine/types';
 import { motion, useReducedMotion } from 'motion/react';
-import { useId, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { explain, patientSideEffects } from '../domain/patientExplainer';
 import { referenceDocuments } from '../domain/referenceDocuments';
 import { vaccineInfoView, type VaccineInfoPayload } from '../domain/vaccineInfo';
 import { DISPLAY_CODE, GROUP_OF } from '../domain/vaccines';
 import { DICTS, fmt, formatDate } from '../i18n';
+import { PATIENT_COPY } from '../i18n/patientExplainer';
 import { INFORMATION_COPY, PLATFORM_LABELS, VACCINE_INFORMATION, VACCINE_INFO_COPY } from '../i18n/vaccineInformation';
 import { useStore } from '../store';
 import type { Lang } from '../types';
 import { VaccineGlyph } from './Glyphs';
 import { DocumentLinks, type ReaderSelection } from './SourceReader';
-import { Icon, IconButton, cx } from './ui';
+import { Button, Icon, IconButton, cx } from './ui';
 
 export function VaccinePanel({ title, lang, reader = false, onClose, children }: {
   title: string;
@@ -112,26 +114,72 @@ export function VaccineInfoReader({ target, info, lang, onOpenSources, onClose }
 }) {
   const messages = useStore((s) => s.response?.infoMessages);
   const sources = useStore((s) => s.response?.sources);
+  const result = useStore((s) => s.response?.results.find((item) => item.vaccine === target));
+  const values = useStore((s) => s.values);
+  const engine = useStore((s) => s.engine);
+  const [showDetails, setShowDetails] = useState(false);
   const details = useMemo(() => info && vaccineInfoView(info, messages, lang), [info, messages, lang]);
+  const why = engine === 'idle' ? explain(result, values, lang) : null;
+  const effects = info && details ? patientSideEffects(info, details, lang) : null;
   const information = VACCINE_INFORMATION[target];
   const [overview, protection] = information[lang];
   const copy = INFORMATION_COPY[lang];
+  const patient = PATIENT_COPY[lang];
+  const infoCopy = VACCINE_INFO_COPY[lang];
   const t = DICTS[lang];
 
   return (
     <VaccinePanel title={copy.title} lang={lang} reader onClose={onClose}>
-      <article className="mx-auto w-full max-w-[46rem] px-5 py-7 lg:px-8 lg:py-9">
-        <span className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-raised">
-          <VaccineGlyph group={GROUP_OF[target]} size={38} />
-        </span>
+      <article className="mx-auto w-full max-w-[46rem] px-5 py-7 lg:px-8 lg:py-9" lang={lang}>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <span className="flex size-14 items-center justify-center rounded-2xl bg-raised">
+            <VaccineGlyph group={GROUP_OF[target]} size={38} />
+          </span>
+          {details && (
+            <Button size="sm" onClick={() => setShowDetails((value) => !value)}>
+              {showDetails ? patient.patientView : patient.fullDetails}
+            </Button>
+          )}
+        </div>
         <h3 className="text-3xl font-semibold leading-tight tracking-tight">{t.vaccines[DISPLAY_CODE[target]].name}</h3>
-        {details ? <EngineInformation details={details} sources={sources} lang={lang} onOpenSources={onOpenSources} /> : (
+        {showDetails && details ? <EngineInformation details={details} sources={sources} lang={lang} onOpenSources={onOpenSources} /> : (
           <>
             <p className="mt-4 text-base leading-relaxed text-muted">{overview}</p>
+            {why ? (
+              <section className="mt-6 rounded-2xl border border-line bg-bg/45 p-4">
+                <h4 className="text-lg font-semibold">{why.due ? patient.why : patient.status}</h4>
+                <p className="mt-2 text-base leading-relaxed">{why.text}</p>
+                {!!why.facts.length && <p className="mt-2 text-sm text-muted">{patient.basedOn} · {why.facts.join(' · ')}</p>}
+                <DocumentLinks compact documents={referenceDocuments(why.sources, sources)} lang={lang} onOpen={onOpenSources} />
+              </section>
+            ) : result && (
+              <section className="mt-6 rounded-2xl border border-line bg-bg/45 p-4">
+                <h4 className="text-lg font-semibold">{patient.status}</h4>
+                <p className="mt-2 text-base leading-relaxed">{patient.unresolved}</p>
+              </section>
+            )}
             <section className="mt-7 border-t border-line pt-6">
               <h4 className="text-lg font-semibold">{copy.protection}</h4>
               <p className="mt-2 text-base leading-relaxed text-muted">{protection}</p>
             </section>
+            <section className="mt-7 border-t border-line pt-6">
+              <h4 className="text-lg font-semibold">{patient.sideEffects}</h4>
+              {effects && (effects.common.length || effects.rare.length || effects.note) ? (
+                <>
+                  <div className="mt-2 space-y-3 text-sm leading-relaxed">
+                    <SideEffectList title={patient.common} items={effects.common} lang={effects.language} />
+                    <SideEffectList title={patient.rare} items={effects.rare} lang={effects.language} />
+                    {effects.note && <p lang={effects.language} className="text-muted">{effects.note}</p>}
+                  </div>
+                  <DocumentLinks compact documents={referenceDocuments(effects.sources, sources)} lang={lang} onOpen={onOpenSources} />
+                  {effects.translated && <p className="mt-2 text-xs text-muted">{patient.translated}</p>}
+                  {effects.language !== lang && (
+                    <p className="mt-2 text-xs text-muted">{fmt(infoCopy.contentLanguage, { language: effects.language === 'fr' ? infoCopy.french : infoCopy.german })}</p>
+                  )}
+                </>
+              ) : <p className="mt-2 text-sm text-muted">{patient.effectsUnavailable}</p>}
+            </section>
+            <p className="mt-7 border-t border-line pt-6 text-sm leading-relaxed text-muted">{patient.decision}</p>
             <section className="mt-7 border-t border-line pt-6">
               <h4 className="text-lg font-semibold">{t.ui.sources}</h4>
               <ul className="mt-2 divide-y divide-line">
