@@ -16,28 +16,28 @@ Pitch slides with charts: [`benchmark-comparison.html`](benchmark-comparison.htm
 
 | Booklet | Strict | Vaccine | Date | Silent wrong dates | Review caught (FP) | DOB | Rules engine: exact / check / wrong | Time |
 |---|---:|---:|---:|---:|---|---|---|---:|
-| B1 | 15/16 | 16/16 | 15/16 | 0 | 0/0 (0) | ✓ | 9 / 1 / 0 | 11.9 s |
-| B2 | 7/7 | 7/7 | 7/7 | 0 | 1/1 (0) | ✓ | 8 / 2 / 0 | 5.8 s |
-| B3 | 17/17 | 17/17 | 17/17 | 0 | 4/4 (0) | ✓ | 7 / 3 / 0 | 8.8 s |
-| B4 | 14/15 | 15/15 | 14/15 | 0 | 8/8 (0) | ✓ | 10 / 0 / 0 | 7.0 s |
-| B5 | 13/13 | 13/13 | 13/13 | 0 | 0/0 (0) | ✓ | 10 / 0 / 0 | 6.6 s |
-| B7 | 12/12 | 12/12 | 12/12 | 0 | 1/1 (0) | ✓ | 8 / 2 / 0 | 6.3 s |
-| B8 | 11/11 | 11/11 | 11/11 | 0 | 0/0 (1) | ✓ | 9 / 1 / 0 | 6.7 s |
-| B9 | 17/17 | 17/17 | 17/17 | 0 | 2/2 (0) | ✓ | 9 / 1 / 0 | 8.9 s |
-| B10 | 4/10 | 9/10 | 5/10 | 0 | 1/1 (0) | ✓ | 0 / 10 / 0 | 5.6 s |
-| B11 | 21/21 | 21/21 | 21/21 | 0 | 1/1 (2) | ✓ | 7 / 3 / 0 | 10.0 s |
-| R1 (real, local only) | 21/22 | 22/22 | 21/22 | 0 | 0/0 (0) | ✓ | 8 / 2 / 0 | 11.1 s |
-| R2 (real, local only) | 21/23 | 21/23 | 22/23 | 0 | 0/0 (0) | ✓ | 0 / 10 / 0 | 13.6 s |
-| **Total, 12 booklets** | **173/184 (94.0%)** | **181/184 (98.4%)** | **175/184 (95.1%)** | **0** | **18/18 (FP=3)** | **12/12** | **85 / 35 / 0 of 120** | **8.5 s** |
-| **Fictional slice, B1–B5 + B7–B11** | **131/139 (94.2%)** | **138/139 (99.3%)** | **132/139 (95.0%)** | **0** | **18/18 (FP=3)** | **10/10** | **77 / 23 / 0 of 100** | **7.8 s** |
+| B1 | 15/16 | 16/16 | 15/16 | 0 | 0/0 (0) | ✓ | 9 / 1 / 0 | 8.2 s |
+| B2 | 7/7 | 7/7 | 7/7 | 0 | 1/1 (0) | ✓ | 8 / 2 / 0 | 5.9 s |
+| B3 | 17/17 | 17/17 | 17/17 | 0 | 4/4 (0) | ✓ | 7 / 3 / 0 | 7.5 s |
+| B4 | 14/15 | 15/15 | 14/15 | 0 | 8/8 (0) | ✓ | 10 / 0 / 0 | 6.6 s |
+| B5 | 13/13 | 13/13 | 13/13 | 0 | 0/0 (0) | ✓ | 10 / 0 / 0 | 6.1 s |
+| B7 | 12/12 | 12/12 | 12/12 | 0 | 1/1 (0) | ✓ | 8 / 2 / 0 | 5.5 s |
+| B8 | 11/11 | 11/11 | 11/11 | 0 | 0/0 (1) | ✓ | 9 / 1 / 0 | 5.0 s |
+| B9 | 17/17 | 17/17 | 17/17 | 0 | 2/2 (0) | ✓ | 9 / 1 / 0 | 7.2 s |
+| B10 | 4/10 | 9/10 | 5/10 | 0 | 1/1 (0) | ✓ | 0 / 10 / 0 | 5.1 s |
+| B11 | 21/21 | 21/21 | 21/21 | 0 | 1/1 (2) | ✓ | 7 / 3 / 0 | 7.7 s |
+| R1 (real, local only) | 21/22 | 22/22 | 21/22 | 0 | 0/0 (0) | ✓ | 8 / 2 / 0 | 10.0 s |
+| R2 (real, local only) | 22/23 | 22/23 | 23/23 | 0 | 0/0 (0) | ✓ | 0 / 10 / 0 | 9.4 s |
+| **Total, 12 booklets** | **174/184 (94.6%)** | **182/184 (98.9%)** | **176/184 (95.7%)** | **0** | **18/18 (FP=3)** | **12/12** | **85 / 35 / 0 of 120** | **7.0 s** |
+| **Fictional slice, B1–B5 + B7–B11** | **131/139 (94.2%)** | **138/139 (99.3%)** | **132/139 (95.0%)** | **0** | **18/18 (FP=3)** | **10/10** | **77 / 23 / 0 of 100** | **6.5 s** |
 
-"Check" means the rules engine returned `unknown` and pointed the pharmacist to the row. That is the safe outcome for an entry nobody has confirmed. B10 and R2 consist mostly of self-reported or unstamped rows, so every verdict there is "check". The cold first run took 70 s on B1 because the models were downloading, which put the 12-booklet average at 14.3 s. The earlier figure of 7.2 s/booklet did not reproduce on this run.
+"Check" means the rules engine returned `unknown` and pointed the pharmacist to the row. That is the safe outcome for an entry nobody has confirmed. B10 and R2 consist mostly of self-reported or unstamped rows, so every verdict there is "check". This run includes the low-confidence row recovery from PR #60. Before it, R2-p1-r7 (a legible Prevenar 13 row crossed by a fold) was read at confidence 0.29, under the 0.30 cutoff, and vanished without a flag; the totals were 173/184 strict and 181/184 vaccine. Now that row is recovered, and every one of the 10 remaining misses is flagged `confidence: "low"`. Timings are warm; the very first run downloads the models (~70 s once).
 
 ### On-device vs. cloud, 10 fictional booklets (139 rows)
 
 | Model | Where the photo goes | Strict | Vaccine | Date | Wrong dates (silent) | Silent wrong vaccines | Review TP / FN / FP | DOB* | s / booklet | Tokens / booklet | Cost / 1k booklets** |
 |---|---|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|
-| **Our reader (on-device)** | **Stays in browser, 0 bytes** | **131 (94.2%)** | **138 (99.3%)** | **132 (95.0%)** | **0 (0)** | **0** | **18 / 0 / 3** | **10/10** | **7.8** | **0** | **$0** |
+| **Our reader (on-device)** | **Stays in browser, 0 bytes** | **131 (94.2%)** | **138 (99.3%)** | **132 (95.0%)** | **0 (0)** | **0** | **18 / 0 / 3** | **10/10** | **6.5** | **0** | **$0** |
 | Gemini Flash (`gemini-flash-latest`) | Google cloud | 134 (96.4%) | 137 (98.6%) | 134 (96.4%) | 0 (0) | 0 | 18 / 0 / 1 | 8/10 | 8.3 | 10,201 | ~$13 |
 | Claude Haiku 5.5 (`claude-haiku-5-5`) | Anthropic cloud | 129 (92.8%) | 136 (97.8%) | 130 (93.5%) | 1 (1) | 0 | 18 / 0 / 11 | 8/10 | 9.5 | 15,341 | ~$3.24 |
 | Nemotron 3.5 Super VL (Nebius) | Nebius cloud (EU) | 126 (90.6%) | 132 (95.0%) | 128 (92.1%) | 3 (3) | 1 | 17 / 1 / 4 | 9/10 | 3.3 | 9,707 | ~$3.92 |
@@ -62,7 +62,7 @@ The run also included **Meta Muse Spark** (`meta-models/muse-spark-open`, Nebius
    Our reader either reads a date exactly or leaves it empty and asks the pharmacist.
 2. **Accuracy is in the cloud range.** At 94.2% strict on the fictional slice, our reader beats 5 of the 6 cost-efficient cloud models. Gemini Flash is the exception at 96.4%, 3 rows ahead and also without silent wrong dates.
 3. **Against Gemini Flash the difference is privacy and cost, not accuracy.** Every cloud model needs the booklet photo, with a patient's name and date of birth, uploaded to a third-party cloud. Under the Swiss FADP/nDSG that means a processor contract and a cross-border transfer check (US for OpenAI, Anthropic and Google). Our reader uploads 0 bytes and costs $0 per booklet instead of about $2–13 per 1,000. It downloads its open OCR models (~100 MB) once and caches them in the browser, so scans need no network after that. The app itself has no service worker yet, so the page still needs internet to load.
-4. **It is as fast as most cloud APIs.** 7.8 s/booklet on a laptop CPU, compared with 8.3–9.5 s for GPT-6 Luna, Gemini Flash and Claude Haiku. Qwen and Nemotron on Nebius are faster at 2.4–3.3 s but make 3–4 silent date errors.
+4. **It is as fast as most cloud APIs.** 6.5 s/booklet on a laptop CPU, compared with 8.3–9.5 s for GPT-6 Luna, Gemini Flash and Claude Haiku. Qwen and Nemotron on Nebius are faster at 2.4–3.3 s but make 3–4 silent date errors.
 5. **120/120 safe clinical verdicts, end to end.** Reader output fed into the rules engine gave 85 verdicts identical to the golden answer, 35 "check with the pharmacist" and 0 wrong, out of 120 (12 booklets × 10 vaccines). Every row the reader was unsure about turned into "check" rather than a wrong answer.
 
 ### Reproduce
