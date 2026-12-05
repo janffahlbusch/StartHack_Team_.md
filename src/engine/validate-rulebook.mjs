@@ -26,7 +26,8 @@ export function validateRulebook(r) {
     if(!obj(s) || !['id','doc_id','document','publisher','version','date','file','section','quote'].every(k => str(s[k])) || ids.has(s.id)) { errors.push('source'); continue; }
     ids.add(s.id);
     const loc = s.locator;
-    if(!obj(loc) || !(Number.isInteger(loc.pdf_page) && loc.pdf_page > 0 || str(loc.file) && str(loc.sheet) && Number.isInteger(loc.row) && loc.row > 0)) errors.push('source locator');
+    if(!obj(loc) || !(Number.isInteger(loc.pdf_page) && loc.pdf_page > 0 || str(loc.file) && str(loc.sheet) && Number.isInteger(loc.row) && loc.row > 0
+      || typeof loc.url === 'string' && /^https?:\/\//.test(loc.url) && date(loc.retrieved))) errors.push('source locator');
     if(s.url !== null && !(typeof s.url === 'string' && /^https?:\/\//.test(s.url))) errors.push('source url');
   }
   for(const id of requiredSources) if(!ids.has(id)) errors.push(`engine source: ${id}`);
@@ -69,6 +70,44 @@ export function validateRulebook(r) {
     if(!obj(r.cantonal?.cantons?.[c]) || !str(r.cantonal.cantons[c].name)) errors.push(`canton: ${c}`);
     if(!obj(cc) || typeof cc.healthy_only!=='boolean' || !Array.isArray(cc.excludes) || !cc.excludes.every(x=>typeof x==='string') || !Array.isArray(cc.warnings) || !cc.warnings.every(str) || !ids.has(cc.source)) errors.push(`canton conditions: ${c}`);
     for(const v of Object.values(r.vaccines ?? {})) if(!pairs.has(`${c}|${v?.cantonal_key}`)) errors.push(`missing row: ${c}`);
+  }
+  if(r.vaccine_info !== undefined) errors.push(...vaccineInfoErrors(r, ids));
+  return errors;
+}
+
+// Vaccine info is optional (older rulebooks have none). When present it must cover every target,
+// cite existing sources, have every text key in DE and FR, and list products neutrally.
+const INFO_TYPES = 'inactivated_whole_virus inactivated_split_or_subunit mrna subunit_adjuvanted toxoid toxoid_combination polysaccharide conjugate protein protein_adjuvanted live_attenuated'.split(' ');
+const FORBIDDEN_PRODUCT_KEYS = ['recommended','preferred','rank','ranking','rating','score','efficacy','price','best','sponsored'];
+function vaccineInfoErrors(r, ids) {
+  const errors = [];
+  if(!obj(r.vaccine_info)) return ['vaccine_info'];
+  const lookup = (lang, key) => key.split('.').reduce((n,k) => obj(n) ? n[k] : undefined, r.messages?.[lang]);
+  const text = (t, path) => {
+    if(!obj(t) || !str(t.key)) { errors.push(`info text: ${path}`); return; }
+    for(const lang of ['de','fr']) if(!str(lookup(lang, t.key))) errors.push(`info message ${lang}: ${t.key}`);
+  };
+  const cited = (list, path) => { if(!Array.isArray(list) || !list.length || !list.every(id => ids.has(id))) errors.push(`info sources: ${path}`); };
+  for(const target of Object.keys(shapes)) {
+    const v = r.vaccine_info[target];
+    if(!obj(v)) { errors.push(`info: ${target}`); continue; }
+    for(const k of ['disease','how_it_works','history']) { text(v[k], `${target}.${k}`); cited(v[k]?.sources, `${target}.${k}`); }
+    const se = v.side_effects;
+    if(!obj(se) || !Array.isArray(se.common) || !Array.isArray(se.rare)) { errors.push(`info side effects: ${target}`); continue; }
+    [...se.common, ...se.rare].forEach((t,i) => text(t, `${target}.side_effects.${i}`));
+    if(se.note !== null) text(se.note, `${target}.side_effects.note`);
+    cited(se.sources, `${target}.side_effects`);
+    if(!Array.isArray(v.vaccine_type) || !v.vaccine_type.every(t => INFO_TYPES.includes(t))) errors.push(`info vaccine_type: ${target}`);
+    text(v.products_note, `${target}.products_note`);
+    if(v.products_remark !== null) { text(v.products_remark, `${target}.products_remark`); cited(v.products_remark?.sources, `${target}.products_remark`); }
+    if(!Array.isArray(v.products) || !v.products.length) { errors.push(`info products: ${target}`); continue; }
+    const names = v.products.map(p => p?.name);
+    const sorted = [...names].sort((a,b) => a.localeCompare(b, 'de', { sensitivity: 'base' }));
+    if(names.some((n,i) => n !== sorted[i])) errors.push(`info products not alphabetical: ${target}`);
+    for(const p of v.products) {
+      if(!obj(p) || !str(p.name) || !str(p.holder) || !str(p.atc) || !INFO_TYPES.includes(p.vaccine_type) || !ids.has(p.source)) errors.push(`info product: ${target}`);
+      if(obj(p) && Object.keys(p).some(k => FORBIDDEN_PRODUCT_KEYS.includes(k))) errors.push(`info product rating field: ${target}`);
+    }
   }
   return errors;
 }

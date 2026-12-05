@@ -4,7 +4,7 @@
 // no answers rather than answering on old rules.
 // Only rule data travels over the network: patient data never leaves the browser.
 import { validateRulebook } from "./validate-rulebook.mjs";
-import type { Source } from "./types";
+import type { Source, Target, VaccineInfo } from "./types";
 
 export const SCHEMA_VERSION = 1;
 
@@ -46,6 +46,13 @@ export interface Rulebook {
   canton_conditions: Record<string, CantonCondition>;
   cantonal: { cantons: Record<string, { name: string; status: string | null; url: string | null }>; rules: CantonalRow[] };
   sources: Source[];
+  // Optional: rulebooks published before the info block have neither. Built from rules/vaccine_info/.
+  vaccine_info?: Record<Target, VaccineInfo>;
+  messages?: Record<"de" | "fr", Messages>; // nested message tree for use-intl, e.g. messages.de.info.tbe.how
+}
+
+export interface Messages {
+  [key: string]: string | Messages;
 }
 
 /** Structural compatibility and referential integrity, not clinical adjudication. */

@@ -1,0 +1,55 @@
+{
+  "target": "pertussis",
+  "disease": {
+    "key": "info.pertussis.disease",
+    "sources": [
+      "INFOVAC_PERT_DISEASE",
+      "INFOVAC_PERT_INFANTS"
+    ]
+  },
+  "how_it_works": {
+    "key": "info.pertussis.how",
+    "sources": [
+      "INFOVAC_PERT_VACCINE",
+      "INFOVAC_PERT_COMBINED",
+      "INFOVAC_PERT_ADULT_COMBINED",
+      "INFOVAC_PERT_NOT_LIFELONG"
+    ]
+  },
+  "side_effects": {
+    "common": [
+      "info.side.local_redness_swelling_pain",
+      "info.side.fever_below_39",
+      "info.side.arm_swelling"
+    ],
+    "rare": [
+      "info.side.allergy_skin_very_rare"
+    ],
+    "note": "info.dt.side.note",
+    "sources": [
+      "INFOVAC_PERT_SIDE",
+      "INFOVAC_PERT_SIDE_RARE"
+    ]
+  },
+  "history": {
+    "key": "info.pertussis.history",
+    "sources": [
+      "INFOVAC_PERT_HISTORY",
+      "INFOVAC_PERT_FAMILY"
+    ]
+  },
+  "messages": {
+    "info.pertussis.disease": {
+      "de": "Keuchhusten ist eine bakterielle Infektion mit Hustenanfällen und Atemproblemen, vor allem beim Einatmen. Für Neugeborene und Säuglinge ist er besonders gefährlich, weil bedrohliche Atempausen auftreten können.",
+      "fr": "La coqueluche est une infection bactérienne avec des quintes de toux et des difficultés respiratoires, surtout à l'inspiration. Elle est particulièrement dangereuse pour les nouveau-nés et les nourrissons, car des pauses respiratoires graves peuvent survenir."
+    },
+    "info.pertussis.how": {
+      "de": "Der Impfstoff enthält einige Oberflächeneiweisse des Bakteriums und ein Aluminiumsalz als Wirkverstärker. Für Jugendliche und Erwachsene gibt es ihn nur kombiniert mit Schutz gegen Diphtherie und Tetanus, teils auch gegen Kinderlähmung. Weder die Impfung noch eine durchgemachte Erkrankung schützen lebenslang; deshalb werden Auffrischimpfungen bis ins Erwachsenenalter empfohlen.",
+      "fr": "Le vaccin contient quelques protéines de surface de la bactérie et un sel d'aluminium qui renforce l'effet. Pour les adolescents et les adultes, il n'existe qu'en combinaison avec une protection contre la diphtérie et le tétanos, parfois aussi contre la poliomyélite. Ni le vaccin ni la maladie ne protègent à vie ; des rappels sont donc recommandés jusqu'à l'âge adulte."
+    },
+    "info.pertussis.history": {
+      "de": "Die Impfung hat Keuchhusten in der Schweiz deutlich verringert, doch für Säuglinge bleibt die Ansteckungsgefahr hoch: Ein Baby ohne seine ersten Impfdosen kann unbemerkt von Eltern oder Geschwistern angesteckt werden. Die Impfung von Erwachsenen schützt deshalb auch Babys in ihrer Umgebung.",
+      "fr": "La vaccination a nettement réduit la coqueluche en Suisse, mais le risque de contagion reste élevé pour les nourrissons : un bébé qui n'a pas encore reçu ses premières doses peut être contaminé sans le savoir par ses parents ou ses frères et sœurs. La vaccination des adultes protège donc aussi les bébés de leur entourage."
+    }
+  }
+}

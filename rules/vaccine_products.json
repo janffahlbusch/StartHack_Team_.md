@@ -1,0 +1,490 @@
+{
+  "as_of": "2026-11-30",
+  "generated_from": {
+    "file": "IBP_HAM_30112026.xlsx",
+    "url": "https://www.swissmedic.ch/de/therapeutic-products-lists-data/listen-und-verzeichnisse/verzeichnisse-impfstoffe-blutprodukte-und-andere-immunologische-humanarzneimittel.html",
+    "retrieved": "2026-12-05"
+  },
+  "rules": {
+    "atc_by_target": {
+      "influenza": {
+        "atc": [
+          "J07BB02"
+        ]
+      },
+      "covid_19": {
+        "atc": [
+          "J07BN01"
+        ]
+      },
+      "tbe": {
+        "atc": [
+          "J07BA01"
+        ]
+      },
+      "herpes_zoster": {
+        "atc": [
+          "J07BK03"
+        ]
+      },
+      "dt": {
+        "atc": [
+          "J07AM51",
+          "J07CA01",
+          "J07AJ52",
+          "J07CA02"
+        ]
+      },
+      "pertussis": {
+        "atc": [
+          "J07AJ52",
+          "J07CA02"
+        ]
+      },
+      "pneumococcal": {
+        "atc": [
+          "J07AL01",
+          "J07AL02"
+        ]
+      },
+      "men_acwy": {
+        "atc": [
+          "J07AH08"
+        ]
+      },
+      "men_b": {
+        "atc": [
+          "J07AH09"
+        ]
+      },
+      "rsv": {
+        "atc": [
+          "J07BX05"
+        ],
+        "authorisations": [
+          69691
+        ]
+      }
+    },
+    "excluded": [
+      {
+        "name": "Celldemic, Injektionssuspension in Fertigspritzen",
+        "authorisation_number": 69948,
+        "atc": "J07BB02",
+        "reason": "zoonotic influenza vaccine (H5N1), not a seasonal vaccine"
+      },
+      {
+        "name": "Foclivia, Injektionssuspension in einer Durchstechflasche",
+        "authorisation_number": 66161,
+        "atc": "J07BB02",
+        "reason": "pandemic influenza vaccine (H5N1), not a seasonal vaccine"
+      },
+      {
+        "name": "Foclivia, Injektionssuspension in einer Fertigspritze",
+        "authorisation_number": 66156,
+        "atc": "J07BB02",
+        "reason": "pandemic influenza vaccine (H5N1), not a seasonal vaccine"
+      },
+      {
+        "name": "Incellipan, Injektionssuspension in Fertigspritzen",
+        "authorisation_number": 69941,
+        "atc": "J07BB02",
+        "reason": "zoonotic influenza vaccine (H5N1), not a seasonal vaccine"
+      },
+      {
+        "name": "Infanrix DTPa-IPV, Injektionssuspension",
+        "authorisation_number": 638,
+        "atc": "J07CA02",
+        "reason": "infant formulation (DTPa-IPV, full antigen dose), not a booster for adolescents or adults"
+      },
+      {
+        "name": "Tetravac, suspension injectable",
+        "authorisation_number": 612,
+        "atc": "J07CA02",
+        "reason": "infant formulation (DTPa-IPV, full antigen dose), not a booster for adolescents or adults"
+      }
+    ]
+  },
+  "products": {
+    "influenza": [
+      {
+        "name": "Efluelda Tetra 0.7 ml, suspension injectable en seringue préremplie",
+        "holder": "Sanofi-Aventis (Suisse) SA",
+        "authorisation_number": 67704,
+        "first_authorised": "2021-07-21",
+        "atc": "J07BB02",
+        "vaccine_type": "inactivated_split_or_subunit",
+        "source": "SWISSMEDIC_67704_5"
+      },
+      {
+        "name": "Efluelda TIV 0.5 mL, suspension injectable en seringue pré-remplie",
+        "holder": "Sanofi-Aventis (Suisse) SA",
+        "authorisation_number": 69863,
+        "first_authorised": "2025-04-07",
+        "atc": "J07BB02",
+        "vaccine_type": "inactivated_split_or_subunit",
+        "source": "SWISSMEDIC_69863_3"
+      },
+      {
+        "name": "Fluarix Tetra 15 µg / 0.5 ml, Injektionssuspension",
+        "holder": "GlaxoSmithKline AG",
+        "authorisation_number": 62961,
+        "first_authorised": "2014-05-28",
+        "atc": "J07BB02",
+        "vaccine_type": "inactivated_split_or_subunit",
+        "source": "SWISSMEDIC_62961_12"
+      },
+      {
+        "name": "Fluarix, Injektionssuspension",
+        "holder": "GlaxoSmithKline AG",
+        "authorisation_number": 70042,
+        "first_authorised": "2025-09-04",
+        "atc": "J07BB02",
+        "vaccine_type": "inactivated_split_or_subunit",
+        "source": "SWISSMEDIC_70042_2"
+      },
+      {
+        "name": "Flucelvax, Injektionssuspension in einer Fertigspritze",
+        "holder": "Vifor (International) Inc.",
+        "authorisation_number": 70144,
+        "first_authorised": "2026-04-29",
+        "atc": "J07BB02",
+        "vaccine_type": "inactivated_split_or_subunit",
+        "source": "SWISSMEDIC_70144_1"
+      },
+      {
+        "name": "Influvac 0.5 ml, Injektionssuspension in einer Fertigspritze",
+        "holder": "Viatris Pharma GmbH",
+        "authorisation_number": 69992,
+        "first_authorised": "2025-10-27",
+        "atc": "J07BB02",
+        "vaccine_type": "inactivated_split_or_subunit",
+        "source": "SWISSMEDIC_69992_2"
+      },
+      {
+        "name": "Influvac Tetra 0.5 ml, Injektionssuspension",
+        "holder": "Viatris Pharma GmbH",
+        "authorisation_number": 68087,
+        "first_authorised": "2020-10-28",
+        "atc": "J07BB02",
+        "vaccine_type": "inactivated_split_or_subunit",
+        "source": "SWISSMEDIC_68087_6"
+      },
+      {
+        "name": "Vaxigrip, suspension injectable",
+        "holder": "Sanofi-Aventis (Suisse) SA",
+        "authorisation_number": 70051,
+        "first_authorised": "2025-05-06",
+        "atc": "J07BB02",
+        "vaccine_type": "inactivated_split_or_subunit",
+        "source": "SWISSMEDIC_70051_3"
+      },
+      {
+        "name": "VaxigripTetra, Suspension pour injection dans une seringue pré-remplie",
+        "holder": "Sanofi-Aventis (Suisse) SA",
+        "authorisation_number": 66427,
+        "first_authorised": "2018-06-12",
+        "atc": "J07BB02",
+        "vaccine_type": "inactivated_split_or_subunit",
+        "source": "SWISSMEDIC_66427_9"
+      }
+    ],
+    "covid_19": [
+      {
+        "name": "Comirnaty LP.8.1 30 Mikrogramm, Injektionsdispersion in einer Fertigspritze",
+        "holder": "Pfizer AG",
+        "authorisation_number": 70403,
+        "first_authorised": "2025-08-06",
+        "atc": "J07BN01",
+        "vaccine_type": "mrna",
+        "source": "SWISSMEDIC_70403_1"
+      },
+      {
+        "name": "Comirnaty XFG (30 Mikrogramm)  Injektionsdispersion in einer Fertigspritze",
+        "holder": "Pfizer AG",
+        "authorisation_number": 70893,
+        "first_authorised": "2026-08-10",
+        "atc": "J07BN01",
+        "vaccine_type": "mrna",
+        "source": "SWISSMEDIC_70893_1"
+      },
+      {
+        "name": "mNEXSPIKE 0.05 mg/mL, Injektionsdispersion",
+        "holder": "Moderna Switzerland GmbH",
+        "authorisation_number": 70272,
+        "first_authorised": "2026-08-03",
+        "atc": "J07BN01",
+        "vaccine_type": "mrna",
+        "source": "SWISSMEDIC_70272_1"
+      },
+      {
+        "name": "Spikevax LP.8.1",
+        "holder": "Moderna Switzerland GmbH",
+        "authorisation_number": 70205,
+        "first_authorised": "2025-08-06",
+        "atc": "J07BN01",
+        "vaccine_type": "mrna",
+        "source": "SWISSMEDIC_70205_1"
+      },
+      {
+        "name": "Spikevax XFG (50 Microgramm) Injektionsdispersion in einer Fertigspritze",
+        "holder": "Moderna Switzerland GmbH",
+        "authorisation_number": 70847,
+        "first_authorised": "2026-08-10",
+        "atc": "J07BN01",
+        "vaccine_type": "mrna",
+        "source": "SWISSMEDIC_70847_1"
+      }
+    ],
+    "tbe": [
+      {
+        "name": "Encepur N Kinder, Injektionssuspension",
+        "holder": "Bavarian Nordic Berna GmbH",
+        "authorisation_number": 628,
+        "first_authorised": "1998-04-20",
+        "atc": "J07BA01",
+        "vaccine_type": "inactivated_whole_virus",
+        "source": "SWISSMEDIC_628_1"
+      },
+      {
+        "name": "Encepur N, Injektionssuspension",
+        "holder": "Bavarian Nordic Berna GmbH",
+        "authorisation_number": 627,
+        "first_authorised": "1999-11-08",
+        "atc": "J07BA01",
+        "vaccine_type": "inactivated_whole_virus",
+        "source": "SWISSMEDIC_627_1"
+      },
+      {
+        "name": "FSME-Immun 0.25 ml Junior, Injektionssuspension in einer Fertigspritze",
+        "holder": "Pfizer AG",
+        "authorisation_number": 683,
+        "first_authorised": "2003-10-10",
+        "atc": "J07BA01",
+        "vaccine_type": "inactivated_whole_virus",
+        "source": "SWISSMEDIC_683_1"
+      },
+      {
+        "name": "FSME-Immun CC, Injektionssuspension in einer Fertigspritze",
+        "holder": "Pfizer AG",
+        "authorisation_number": 450,
+        "first_authorised": "1979-08-06",
+        "atc": "J07BA01",
+        "vaccine_type": "inactivated_whole_virus",
+        "source": "SWISSMEDIC_450_2"
+      }
+    ],
+    "herpes_zoster": [
+      {
+        "name": "Shingrix, Pulver und Suspension zur Herstellung einer Injektionssuspension",
+        "holder": "GlaxoSmithKline AG",
+        "authorisation_number": 67987,
+        "first_authorised": "2021-10-07",
+        "atc": "J07BK03",
+        "vaccine_type": "subunit_adjuvanted",
+        "source": "SWISSMEDIC_67987_1"
+      }
+    ],
+    "dt": [
+      {
+        "name": "Adacel 0.5 ml, suspension injectable en seringue préremplie",
+        "holder": "Sanofi-Aventis (Suisse) SA",
+        "authorisation_number": 68317,
+        "first_authorised": "2022-08-26",
+        "atc": "J07AJ52",
+        "vaccine_type": "toxoid_combination",
+        "source": "SWISSMEDIC_68317_1",
+        "components": "dTpa"
+      },
+      {
+        "name": "Adacel-Polio 0.5 ml, suspension injectable en seringue préremplie",
+        "holder": "Sanofi-Aventis (Suisse) SA",
+        "authorisation_number": 68110,
+        "first_authorised": "2022-08-26",
+        "atc": "J07CA02",
+        "vaccine_type": "toxoid_combination",
+        "source": "SWISSMEDIC_68110_1",
+        "components": "dTpa-IPV"
+      },
+      {
+        "name": "Boostrix Polio, Injektionssuspension",
+        "holder": "GlaxoSmithKline AG",
+        "authorisation_number": 681,
+        "first_authorised": "2004-04-01",
+        "atc": "J07CA02",
+        "vaccine_type": "toxoid_combination",
+        "source": "SWISSMEDIC_681_1",
+        "components": "dTpa-IPV"
+      },
+      {
+        "name": "Boostrix, Injektionssuspension",
+        "holder": "GlaxoSmithKline AG",
+        "authorisation_number": 637,
+        "first_authorised": "2000-08-10",
+        "atc": "J07AJ52",
+        "vaccine_type": "toxoid_combination",
+        "source": "SWISSMEDIC_637_1",
+        "components": "dTpa"
+      },
+      {
+        "name": "Revaxis, suspension injectable",
+        "holder": "Sanofi-Aventis (Suisse) SA",
+        "authorisation_number": 646,
+        "first_authorised": "2000-08-10",
+        "atc": "J07CA01",
+        "vaccine_type": "toxoid_combination",
+        "source": "SWISSMEDIC_646_1",
+        "components": "dT-IPV"
+      }
+    ],
+    "pertussis": [
+      {
+        "name": "Adacel 0.5 ml, suspension injectable en seringue préremplie",
+        "holder": "Sanofi-Aventis (Suisse) SA",
+        "authorisation_number": 68317,
+        "first_authorised": "2022-08-26",
+        "atc": "J07AJ52",
+        "vaccine_type": "toxoid_combination",
+        "source": "SWISSMEDIC_68317_1",
+        "components": "dTpa"
+      },
+      {
+        "name": "Adacel-Polio 0.5 ml, suspension injectable en seringue préremplie",
+        "holder": "Sanofi-Aventis (Suisse) SA",
+        "authorisation_number": 68110,
+        "first_authorised": "2022-08-26",
+        "atc": "J07CA02",
+        "vaccine_type": "toxoid_combination",
+        "source": "SWISSMEDIC_68110_1",
+        "components": "dTpa-IPV"
+      },
+      {
+        "name": "Boostrix Polio, Injektionssuspension",
+        "holder": "GlaxoSmithKline AG",
+        "authorisation_number": 681,
+        "first_authorised": "2004-04-01",
+        "atc": "J07CA02",
+        "vaccine_type": "toxoid_combination",
+        "source": "SWISSMEDIC_681_1",
+        "components": "dTpa-IPV"
+      },
+      {
+        "name": "Boostrix, Injektionssuspension",
+        "holder": "GlaxoSmithKline AG",
+        "authorisation_number": 637,
+        "first_authorised": "2000-08-10",
+        "atc": "J07AJ52",
+        "vaccine_type": "toxoid_combination",
+        "source": "SWISSMEDIC_637_1",
+        "components": "dTpa"
+      }
+    ],
+    "pneumococcal": [
+      {
+        "name": "Capvaxive, Injektionslösung in Fertigspritze",
+        "holder": "MSD Merck Sharp & Dohme AG",
+        "authorisation_number": 69781,
+        "first_authorised": "2025-09-23",
+        "atc": "J07AL02",
+        "vaccine_type": "conjugate",
+        "source": "SWISSMEDIC_69781_1"
+      },
+      {
+        "name": "Pneumovax-23, Injektionslösung in einer Fertigspritze",
+        "holder": "MSD Merck Sharp & Dohme AG",
+        "authorisation_number": 65675,
+        "first_authorised": "2016-02-26",
+        "atc": "J07AL01",
+        "vaccine_type": "polysaccharide",
+        "source": "SWISSMEDIC_65675_1"
+      },
+      {
+        "name": "Prevenar 13, Injektionssuspension in einer Fertigspritze",
+        "holder": "Pfizer AG",
+        "authorisation_number": 60129,
+        "first_authorised": "2010-08-12",
+        "atc": "J07AL02",
+        "vaccine_type": "conjugate",
+        "source": "SWISSMEDIC_60129_1"
+      },
+      {
+        "name": "Prevenar 20, Injektionssuspension in einer Fertigspritze",
+        "holder": "Pfizer AG",
+        "authorisation_number": 69222,
+        "first_authorised": "2024-03-26",
+        "atc": "J07AL02",
+        "vaccine_type": "conjugate",
+        "source": "SWISSMEDIC_69222_1"
+      },
+      {
+        "name": "Vaxneuvance, Injektionssuspension",
+        "holder": "MSD Merck Sharp & Dohme AG",
+        "authorisation_number": 68752,
+        "first_authorised": "2023-02-14",
+        "atc": "J07AL02",
+        "vaccine_type": "conjugate",
+        "source": "SWISSMEDIC_68752_1"
+      }
+    ],
+    "men_acwy": [
+      {
+        "name": "MenQuadfi, solution injectable",
+        "holder": "Sanofi-Aventis (Suisse) SA",
+        "authorisation_number": 68221,
+        "first_authorised": "2022-10-05",
+        "atc": "J07AH08",
+        "vaccine_type": "conjugate",
+        "source": "SWISSMEDIC_68221_1"
+      },
+      {
+        "name": "Menveo, Pulver und Lösung (Durchstechflaschen)",
+        "holder": "GlaxoSmithKline AG",
+        "authorisation_number": 62502,
+        "first_authorised": "2011-11-30",
+        "atc": "J07AH08",
+        "vaccine_type": "conjugate",
+        "source": "SWISSMEDIC_62502_1"
+      }
+    ],
+    "men_b": [
+      {
+        "name": "Bexsero, Injektionssuspension",
+        "holder": "GlaxoSmithKline AG",
+        "authorisation_number": 65730,
+        "first_authorised": "2017-11-23",
+        "atc": "J07AH09",
+        "vaccine_type": "protein",
+        "source": "SWISSMEDIC_65730_1"
+      }
+    ],
+    "rsv": [
+      {
+        "name": "Abrysvo, Pulver und Lösungsmittel zur Herstellung einer Injektionslösung",
+        "holder": "Pfizer AG",
+        "authorisation_number": 69691,
+        "first_authorised": "2024-08-23",
+        "atc": "J07BX",
+        "vaccine_type": "protein",
+        "source": "SWISSMEDIC_69691_1"
+      },
+      {
+        "name": "AREXVY, Pulver und Suspension zur Herstellung einer Injektionssuspension",
+        "holder": "GlaxoSmithKline AG",
+        "authorisation_number": 69310,
+        "first_authorised": "2024-05-02",
+        "atc": "J07BX05",
+        "vaccine_type": "protein_adjuvanted",
+        "source": "SWISSMEDIC_69310_1"
+      },
+      {
+        "name": "mResvia 50µg/0.5ml, Injektionsdispersion",
+        "holder": "Moderna Switzerland GmbH",
+        "authorisation_number": 69995,
+        "first_authorised": "2025-04-17",
+        "atc": "J07BX05",
+        "vaccine_type": "mrna",
+        "source": "SWISSMEDIC_69995_1"
+      }
+    ]
+  }
+}

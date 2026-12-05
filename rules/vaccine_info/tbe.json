@@ -1,0 +1,68 @@
+{
+  "target": "tbe",
+  "disease": {
+    "key": "info.tbe.disease",
+    "sources": [
+      "INFOVAC_TBE_DISEASE",
+      "INFOVAC_TBE_NO_TREATMENT"
+    ]
+  },
+  "how_it_works": {
+    "key": "info.tbe.how",
+    "sources": [
+      "INFOVAC_TBE_VACCINE"
+    ]
+  },
+  "side_effects": {
+    "common": [
+      "info.tbe.side.local",
+      "info.side.headache",
+      "info.side.tiredness",
+      "info.side.muscle_pain",
+      "info.side.nausea",
+      "info.side.joint_pain"
+    ],
+    "rare": [
+      "info.side.fever",
+      "info.tbe.side.allergy",
+      "info.tbe.side.neuro"
+    ],
+    "sources": [
+      "INFOVAC_TBE_SIDE",
+      "INFOVAC_TBE_SIDE_RARE"
+    ]
+  },
+  "history": {
+    "key": "info.tbe.history",
+    "sources": [
+      "INFOVAC_TBE_NO_TREATMENT",
+      "INFOVAC_TBE_AGE_2024"
+    ]
+  },
+  "messages": {
+    "info.tbe.disease": {
+      "de": "Die Frühsommer-Meningoenzephalitis (FSME) ist eine Virusinfektion, die durch Zecken übertragen wird. Bei einem Teil der Erkrankten entzündet sich die Hirnhaut; die Entzündung kann auch auf Gehirn oder Rückenmark übergreifen. Es gibt keine spezifische Behandlung.",
+      "fr": "La méningo-encéphalite à tiques (FSME) est une infection virale transmise par les tiques. Chez une partie des malades, les méninges s'enflamment ; l'inflammation peut aussi toucher le cerveau ou la moelle épinière. Il n'existe pas de traitement spécifique."
+    },
+    "info.tbe.how": {
+      "de": "Der Impfstoff enthält abgetötete FSME-Viren. Das Immunsystem reagiert darauf und baut einen Schutz gegen das Virus auf. Ein Aluminiumsalz verstärkt die Wirkung.",
+      "fr": "Le vaccin contient des virus de la FSME tués. Le système immunitaire y réagit et développe une protection contre le virus. Un sel d'aluminium renforce l'effet."
+    },
+    "info.tbe.side.local": {
+      "de": "Rötung, leichte Schwellung oder Schmerzen an der Einstichstelle (bei etwa einer von drei Personen, nach 1 bis 2 Tagen vorbei)",
+      "fr": "Rougeur, léger gonflement ou douleur au point d'injection (chez environ une personne sur trois, disparaît en 1 à 2 jours)"
+    },
+    "info.tbe.side.allergy": {
+      "de": "Schwere allergische Reaktion (sehr selten, 1 bis 2 pro Million Dosen)",
+      "fr": "Réaction allergique grave (très rare, 1 à 2 par million de doses)"
+    },
+    "info.tbe.side.neuro": {
+      "de": "Schwere neurologische Nebenwirkungen (sehr selten)",
+      "fr": "Effets indésirables neurologiques graves (très rares)"
+    },
+    "info.tbe.history": {
+      "de": "Weil es gegen FSME keine Behandlung gibt, ist die Impfung der einzige wirksame Schutz. Der älteste heute noch zugelassene FSME-Impfstoff ist in der Schweiz seit {year} zugelassen. 2024 hat das BAG das Mindestalter für die Impfempfehlung von 6 auf 3 Jahre gesenkt, weil auch bei Kindern im Vorschulalter sehr selten schwerere Verläufe beobachtet wurden.",
+      "fr": "Comme il n'existe aucun traitement contre la FSME, la vaccination est la seule protection efficace. Le plus ancien vaccin FSME encore autorisé aujourd'hui l'est en Suisse depuis {year}. En 2024, l'OFSP a abaissé l'âge minimal de la recommandation de 6 à 3 ans, car des formes plus graves ont été observées, très rarement, aussi chez des enfants d'âge préscolaire."
+    }
+  }
+}

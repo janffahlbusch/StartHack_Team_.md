@@ -1,0 +1,58 @@
+{
+  "target": "rsv",
+  "disease": {
+    "key": "info.rsv.disease",
+    "sources": [
+      "INFOVAC_RSV_WINTER",
+      "INFOVAC_RSV_DISEASE"
+    ]
+  },
+  "how_it_works": {
+    "key": "info.rsv.how",
+    "sources": [
+      "INFOVAC_RSV_PROTEIN",
+      "INFOVAC_RSV_ADJUVANT",
+      "INFOVAC_RSV_MRNA"
+    ]
+  },
+  "side_effects": {
+    "common": [
+      "info.side.injection_pain",
+      "info.side.tiredness",
+      "info.side.headache",
+      "info.side.muscle_pain",
+      "info.side.joint_pain"
+    ],
+    "rare": [],
+    "note": "info.rsv.side.note",
+    "sources": [
+      "INFOVAC_RSV_SIDE_A",
+      "INFOVAC_RSV_SIDE_B",
+      "INFOVAC_RSV_SIDE_C"
+    ]
+  },
+  "history": {
+    "key": "info.rsv.history",
+    "sources": [
+      "INFOVAC_RSV_PRODUCTS"
+    ]
+  },
+  "messages": {
+    "info.rsv.disease": {
+      "de": "Das Respiratorische Synzytial-Virus (RSV) verursacht im Winterhalbjahr Atemwegsinfektionen. Bei älteren Menschen reicht der Verlauf von einer leichten Erkrankung der oberen Atemwege bis zu schweren, teils lebensbedrohlichen Erkrankungen der unteren Atemwege.",
+      "fr": "Le virus respiratoire syncytial (VRS/RSV) provoque des infections respiratoires pendant la saison froide. Chez les personnes âgées, l'évolution va d'une infection légère des voies respiratoires supérieures à des atteintes graves, parfois mortelles, des voies respiratoires inférieures."
+    },
+    "info.rsv.how": {
+      "de": "Es gibt Eiweiss-Impfstoffe, mit oder ohne Wirkverstärker (Adjuvans), und einen mRNA-Impfstoff. Alle zeigen dem Immunsystem das Oberflächeneiweiss des Virus, damit es das Virus erkennt.",
+      "fr": "Il existe des vaccins à base de protéines, avec ou sans adjuvant, et un vaccin à ARNm. Tous présentent au système immunitaire la protéine de surface du virus pour qu'il puisse le reconnaître."
+    },
+    "info.rsv.side.note": {
+      "de": "Wie häufig die Beschwerden sind, unterscheidet sich je nach Impfstoff.",
+      "fr": "La fréquence des symptômes varie selon le vaccin."
+    },
+    "info.rsv.history": {
+      "de": "RSV-Impfstoffe für Erwachsene sind neu: Der erste wurde in der Schweiz {year} zugelassen. Heute sind drei Impfstoffe zugelassen.",
+      "fr": "Les vaccins contre le RSV pour adultes sont récents : le premier a été autorisé en Suisse en {year}. Aujourd'hui, trois vaccins sont autorisés."
+    }
+  }
+}

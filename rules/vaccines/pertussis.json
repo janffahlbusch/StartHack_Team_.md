@@ -1,0 +1,51 @@
+{
+  "target": "pertussis",
+  "entry_vaccines": [
+    "dtpa",
+    "dtpa_ipv"
+  ],
+  "tetanus_entry_vaccines": [
+    "tetanus",
+    "dt",
+    "dt_ipv",
+    "dtpa",
+    "dtpa_ipv"
+  ],
+  "cantonal_key": "dtpa",
+  "recommended_at_age": {
+    "value": 25,
+    "source": "IMPFPLAN_T1_FN14_PERT"
+  },
+  "no_regular_booster_from_age": {
+    "value": 26,
+    "source": "IMPFPLAN_1.4A_PERT_26"
+  },
+  "min_years_after_last_tetanus_at_25": {
+    "value": 2,
+    "source": "IMPFPLAN_1.4A_PERT_UNVACC25"
+  },
+  "infant_contact_every_years": {
+    "value": 10,
+    "source": "IMPFPLAN_3.1G_PERT_10Y"
+  },
+  "infant_contact_indication": {
+    "value": [
+      "infant_contact"
+    ],
+    "source": "IMPFPLAN_3.1G_PERT_INFANTS"
+  },
+  "min_weeks_after_last_tetanus_infant_contact": {
+    "value": 4,
+    "source": "IMPFPLAN_T4_INFANTS"
+  },
+  "insurance": {
+    "at_25": {
+      "value": true,
+      "source": "KLV_4.2_PERT25"
+    },
+    "indirect": {
+      "value": false,
+      "source": "KLV_4.2_PERT_INDIRECT"
+    }
+  }
+}

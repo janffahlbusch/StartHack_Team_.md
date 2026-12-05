@@ -1,0 +1,53 @@
+{
+  "target": "_common",
+  "messages": {
+    "info.products_note": {
+      "de": "Alle in der Schweiz zugelassenen Produkte (Swissmedic, Stand {date}), alphabetisch. Keine Bewertung und keine Empfehlung.",
+      "fr": "Tous les produits autorisés en Suisse (Swissmedic, état au {date}), par ordre alphabétique. Sans évaluation ni recommandation."
+    },
+    "info.side.local_redness_swelling_pain": {
+      "de": "Rötung, Schwellung oder Schmerzen an der Einstichstelle",
+      "fr": "Rougeur, gonflement ou douleur au point d'injection"
+    },
+    "info.side.injection_pain": {
+      "de": "Schmerzen an der Einstichstelle",
+      "fr": "Douleur au point d'injection"
+    },
+    "info.side.headache": {
+      "de": "Kopfschmerzen",
+      "fr": "Maux de tête"
+    },
+    "info.side.tiredness": {
+      "de": "Müdigkeit",
+      "fr": "Fatigue"
+    },
+    "info.side.muscle_pain": {
+      "de": "Muskel- oder Gliederschmerzen",
+      "fr": "Douleurs musculaires ou dans les membres"
+    },
+    "info.side.joint_pain": {
+      "de": "Gelenkschmerzen",
+      "fr": "Douleurs articulaires"
+    },
+    "info.side.nausea": {
+      "de": "Übelkeit",
+      "fr": "Nausées"
+    },
+    "info.side.fever": {
+      "de": "Fieber",
+      "fr": "Fièvre"
+    },
+    "info.side.fever_below_39": {
+      "de": "Fieber, meist unter 39 °C",
+      "fr": "Fièvre, le plus souvent inférieure à 39 °C"
+    },
+    "info.side.arm_swelling": {
+      "de": "Vorübergehende Schwellung des Arms",
+      "fr": "Gonflement passager du bras"
+    },
+    "info.side.allergy_skin_very_rare": {
+      "de": "Überempfindlichkeit mit Hautrötung oder Juckreiz (sehr selten); stärkere Reaktionen bis zur Kreislaufschwäche extrem selten (weniger als 1 pro Million)",
+      "fr": "Hypersensibilité avec rougeur de la peau ou démangeaisons (très rare) ; réactions plus fortes jusqu'au malaise circulatoire extrêmement rares (moins de 1 sur un million)"
+    }
+  }
+}

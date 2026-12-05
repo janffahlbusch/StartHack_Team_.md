@@ -1,0 +1,59 @@
+{
+  "target": "pneumococcal",
+  "disease": {
+    "key": "info.pneumococcal.disease",
+    "sources": [
+      "INFOVAC_PNEUMO_TYPES",
+      "INFOVAC_PNEUMO_DISEASE"
+    ]
+  },
+  "how_it_works": {
+    "key": "info.pneumococcal.how",
+    "sources": [
+      "INFOVAC_PNEUMO_VACCINE"
+    ]
+  },
+  "side_effects": {
+    "common": [
+      "info.side.local_redness_swelling_pain",
+      "info.side.fever"
+    ],
+    "rare": [
+      "info.pneumococcal.side.serious"
+    ],
+    "note": "info.pneumococcal.side.note",
+    "sources": [
+      "INFOVAC_PNEUMO_SIDE",
+      "INFOVAC_PNEUMO_SIDE_RARE"
+    ]
+  },
+  "history": {
+    "key": "info.pneumococcal.history",
+    "sources": [
+      "INFOVAC_PNEUMO_HISTORY",
+      "INFOVAC_PNEUMO_SEROTYPES"
+    ]
+  },
+  "messages": {
+    "info.pneumococcal.disease": {
+      "de": "Pneumokokken sind Bakterien, die Mittelohr- und Lungenentzündungen bis hin zu lebensbedrohlicher Hirnhautentzündung und Blutvergiftung verursachen können. Besonders gefährdet sind Menschen mit bestimmten chronischen Krankheiten.",
+      "fr": "Les pneumocoques sont des bactéries qui peuvent provoquer des otites et des pneumonies, jusqu'à des méningites et des septicémies mettant la vie en danger. Les personnes atteintes de certaines maladies chroniques sont particulièrement exposées."
+    },
+    "info.pneumococcal.how": {
+      "de": "Die Impfstoffe enthalten Zuckerbausteine aus der Hülle mehrerer Pneumokokken-Typen. Bei Konjugatimpfstoffen sind sie an ein Trägereiweiss gekoppelt, und ein Aluminiumsalz verstärkt die Wirkung. Mehrere Typen werden kombiniert, damit der Impfstoff gegen möglichst viele schützt.",
+      "fr": "Les vaccins contiennent des sucres de l'enveloppe de plusieurs types de pneumocoques. Dans les vaccins conjugués, ils sont liés à une protéine porteuse, et un sel d'aluminium renforce l'effet. Plusieurs types sont combinés pour que le vaccin protège contre le plus grand nombre possible."
+    },
+    "info.pneumococcal.side.serious": {
+      "de": "Schwere Nebenwirkungen (ausserordentlich selten, 1 pro 100 000 bis 1 pro Million)",
+      "fr": "Effets indésirables graves (extrêmement rares, 1 sur 100 000 à 1 sur un million)"
+    },
+    "info.pneumococcal.side.note": {
+      "de": "Der Impfstoff gilt als gut verträglich. Die Angaben zur Häufigkeit stammen vor allem aus der Impfung von Kindern.",
+      "fr": "Le vaccin est considéré comme bien toléré. Les données de fréquence proviennent surtout de la vaccination des enfants."
+    },
+    "info.pneumococcal.history": {
+      "de": "Nachdem die Hib-Impfung eine andere Ursache der Hirnhautentzündung bei Säuglingen zurückgedrängt hatte, wurden Pneumokokken zur Hauptursache bei Kindern unter 5 Jahren. Es gibt viele Pneumokokken-Typen, und neuere Impfstoffe decken mehr davon ab. Wer früher eine ältere Variante erhalten hat, bekommt deshalb unter Umständen einmalig eine zusätzliche Dosis, um mehr Typen abzudecken, nicht als Auffrischung.",
+      "fr": "Après que la vaccination contre le Hib a fait reculer une autre cause de méningite chez les nourrissons, les pneumocoques sont devenus la cause principale chez les enfants de moins de 5 ans. Il existe de nombreux types de pneumocoques, et les vaccins plus récents en couvrent davantage. Une personne vaccinée autrefois avec une ancienne version peut donc recevoir une seule dose supplémentaire pour couvrir plus de types, et non comme rappel."
+    }
+  }
+}
