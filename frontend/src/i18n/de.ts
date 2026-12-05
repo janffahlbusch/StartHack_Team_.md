@@ -112,7 +112,6 @@ export const de: Dict = {
     newPatient: 'Neue Person',
     exportPdf: 'PDF exportieren',
     demoPatients: 'Demo-Fälle',
-    data: 'Daten',
     theme: 'Farbschema wechseln',
     language: 'Sprache',
     demoEngine: 'Demo-Engine',
@@ -179,13 +178,6 @@ export const de: Dict = {
     cantonConditions: 'Allgemeine Bedingungen in {canton}',
     minAge: 'Mindestalter {n}',
 
-    copy: 'Kopieren',
-    copied: 'Kopiert',
-    request: 'Anfrage',
-    response: 'Antwort',
-    requestHint: 'Was das Frontend an die Regel-Engine sendet',
-    responseHint: 'Was die Regel-Engine antwortet',
-    noResponse: 'Noch keine Antwort. Zuerst die Basisangaben erfassen.',
     close: 'Schliessen',
 
     scanTitle: 'Impfausweis scannen',

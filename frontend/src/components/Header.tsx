@@ -18,7 +18,6 @@ export function Header() {
   const requestFocus = useStore((s) => s.requestFocus);
   const reset = useStore((s) => s.reset);
   const goHome = useStore((s) => s.goHome);
-  const setDataOpen = useStore((s) => s.setDataOpen);
   const t = DICTS[lang];
 
   return (
@@ -81,16 +80,7 @@ export function Header() {
         </label>
       )}
 
-      {screen === 'questionnaire' && (
-        <>
-          <DemoMenu />
-          <span className="hidden sm:contents">
-            <IconButton onClick={() => setDataOpen(true)} aria-label={t.ui.data} title={t.ui.data}>
-              <Icon.braces />
-            </IconButton>
-          </span>
-        </>
-      )}
+      {screen === 'questionnaire' && <DemoMenu />}
       <span className={screen === 'home' ? 'contents' : 'hidden sm:contents'}>
         <IconButton onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={t.ui.theme} title={t.ui.theme}>
           {theme === 'dark' ? <Icon.sun /> : <Icon.moon />}
