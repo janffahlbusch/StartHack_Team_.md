@@ -750,6 +750,7 @@ describe("normalizeExtractions & privacy guardrails", () => {
             { row: 4, date_raw: "1968", product_raw: "Tetanus lt. Pat", has_stamp: false },
             { row: 5, date_raw: "1972", product_raw: "Tetanus laut Patient", has_stamp: false },
             { row: 6, date_raw: "1966", product_raw: "Tetano (dichiarato)", has_stamp: false },
+            { row: 7, date_raw: "1970", product_raw: "Tétanos selon le patient", has_stamp: false },
           ],
         },
       },
@@ -760,7 +761,7 @@ describe("normalizeExtractions & privacy guardrails", () => {
     expect(entries[1]).toMatchObject({ self_reported: false, confidence: "high", issues: [] });
     expect(entries[2]).toMatchObject({ self_reported: false, confidence: "high", issues: [] });
 
-    for (const idx of [3, 4, 5]) {
+    for (const idx of [3, 4, 5, 6]) {
       expect(entries[idx].self_reported).toBe(true);
       expect(entries[idx].confidence).toBe("low");
       expect(entries[idx].issue_codes).toContainEqual({ code: "self_reported" });
