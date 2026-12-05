@@ -156,34 +156,16 @@
     .chart > div:first-child { display: none; }
     .chart .name { grid-column: 1 / -1; margin-top: 6px; }
   }
-  .checklist { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(150px, .6fr) minmax(0, 1.25fr); }
-  .checklist > div { padding: 11px 14px 11px 0; border-bottom: 1px solid var(--grid); display: flex; align-items: center; }
-  .checklist .hd { font-size: 11.5px; font-weight: 650; color: var(--text-3); text-transform: uppercase; letter-spacing: .04em; border-bottom-color: var(--rule); padding-top: 0; }
-  .checklist .crit { font-size: 14.5px; color: var(--text-2); gap: 10px; }
-  .checklist .crit b { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: var(--ours-soft); color: var(--ours); }
-  .checklist .num { font-size: clamp(20px, 2.1vw, 28px); font-weight: 800; letter-spacing: -.02em; color: var(--ours); line-height: 1.1; }
-  .checklist .det { font-size: 13.5px; color: var(--text); }
-  @media (max-width: 760px) {
-    .checklist { grid-template-columns: 1fr; }
-    .checklist .hd { display: none; }
-    .checklist > div { border-bottom: 0; padding: 2px 0; }
-    .checklist .det { border-bottom: 1px solid var(--grid); padding-bottom: 12px; margin-bottom: 8px; }
-  }
-  .flow { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; counter-reset: step; }
-  .step { position: relative; background: var(--surface-2); border-radius: 12px; padding: 14px 14px 13px; }
-  .step::before { counter-increment: step; content: counter(step); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ours); color: #fff; font-size: 12px; font-weight: 700; margin-bottom: 9px; }
-  .step:not(:last-child)::after { content: "→"; position: absolute; right: -10px; top: 14px; width: 10px; text-align: center; color: var(--ours); font-size: 16px; font-weight: 700; }
-  .step h3 { margin: 0 0 4px; font-size: 14.5px; font-weight: 700; letter-spacing: -.01em; }
-  .step p { margin: 0; font-size: 12.5px; color: var(--text-2); line-height: 1.4; }
-  .step.key { background: var(--ours-soft); }
-  .examples { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
-  .ex { border: 1px solid var(--rule); border-radius: 10px; padding: 11px 14px; display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 3px; align-items: center; font-size: 13.5px; }
-  .ex .k { font-size: 11px; font-weight: 650; color: var(--text-3); text-transform: uppercase; letter-spacing: .04em; }
-  .ex code { font: 600 13px ui-monospace, "SF Mono", Consolas, monospace; background: var(--surface-2); padding: 1px 6px; border-radius: 5px; }
-  .ex.good { border-left: 4px solid var(--good); }
-  .ex.warn { border-left: 4px solid var(--critical); }
   .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
-  @media (max-width: 960px) { .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } .step::after { display: none; } .examples { grid-template-columns: 1fr; } }
+  .pipeline { width: 100%; height: auto; max-height: 440px; display: block; margin: 0 auto; }
+  .pipeline text { font-family: Inter, -apple-system, "Segoe UI", sans-serif; }
+  .pipeline .lbl { font-size: 19px; font-weight: 700; fill: var(--text); }
+  .pipeline .sub { font-size: 15px; fill: var(--text-3); }
+  .pipeline .big { font-size: 46px; font-weight: 800; fill: #fff; }
+  .pipeline .in { font-size: 18px; font-weight: 700; fill: #fff; }
+  .pipeline .q { font-size: 24px; font-weight: 800; fill: var(--text); }
+  .pipeline .yn { font-size: 15px; font-weight: 700; }
+  .pipeline .out { font-size: 17px; font-weight: 700; }
   .split { display: grid; grid-template-columns: 1.25fr 1fr; gap: 34px; align-items: start; }
   @media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
   .panel-title { font-size: 14px; font-weight: 650; margin: 0 0 12px; }
@@ -324,54 +306,77 @@
     id: "how-it-works",
     html: `
       <p class="eyebrow">How our reader works</p>
-      <h2>From a phone photo to checked vaccination rows, inside the browser</h2>
-      <p class="sub">Specialised text recognition plus explicit Swiss rules. There is no chat AI that could make up an answer.</p>
+      <h2>Two models, fixed rules: same photo, same answer, every time</h2>
       <div class="body">
-        <div class="flow">
-          <div class="step"><h3>Prepare the photo</h3><p>Split two-page spreads, skip blank pages, crop to the vaccination table</p></div>
-          <div class="step"><h3>Read every line</h3><p>PaddleOCR finds and reads each piece of text, printed or handwritten</p></div>
-          <div class="step"><h3>Rebuild the table</h3><p>Sort the text into rows and columns: date, vaccine, stamp. The page heading names the disease</p></div>
-          <div class="step"><h3>Second look</h3><p>Zoom into cells that failed and re-read them with two more recognisers. Accept only confident, consistent results</p></div>
-          <div class="step"><h3>Understand</h3><p>Parse Swiss date formats, map brands to vaccines with the Swissmedic product list, detect stamps and "self-reported" notes</p></div>
-          <div class="step key"><h3>Flag, don't guess</h3><p>Anything unclear stays empty with a reason. The pharmacist confirms before the rules engine answers</p></div>
-        </div>
-        <div class="examples">
-          <div class="ex good"><span class="k">Booklet</span><span><code>Boostrix® dTpa</code> · <code>03.09.2008</code> · stamp</span><span class="k">Reader</span><span>dTpa, 3 Sep 2008, stamp found → <b>read exactly</b></span></div>
-          <div class="ex warn"><span class="k">Booklet</span><span><code>FSME Immun</code> · smudged <code>19/1/16</code></span><span class="k">Reader</span><span>TBE, date left empty → <b>flagged for the pharmacist</b></span></div>
-        </div>
-        <div class="badges">
+        <svg class="pipeline" viewBox="0 0 1200 330" role="img" aria-label="Booklet photo, model 1 fast reader, model 2 zoom reader, confidence check, then either row filled or pharmacist checks">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--text-3)"/></marker>
+          </defs>
+          <!-- photo -->
+          <g transform="translate(40,95)">
+            <rect width="104" height="136" rx="10" fill="var(--surface-2)" stroke="var(--rule)" stroke-width="2"/>
+            <rect x="14" y="16" width="76" height="10" rx="3" fill="var(--text-3)" opacity=".5"/>
+            <g fill="var(--text-3)" opacity=".3">
+              <rect x="14" y="40" width="22" height="7" rx="2"/><rect x="42" y="40" width="48" height="7" rx="2"/>
+              <rect x="14" y="58" width="22" height="7" rx="2"/><rect x="42" y="58" width="40" height="7" rx="2"/>
+              <rect x="14" y="76" width="22" height="7" rx="2"/><rect x="42" y="76" width="46" height="7" rx="2"/>
+              <rect x="14" y="94" width="22" height="7" rx="2"/><rect x="42" y="94" width="34" height="7" rx="2"/>
+            </g>
+            <text x="52" y="168" text-anchor="middle" class="lbl">Booklet photo</text>
+          </g>
+          <line x1="160" y1="163" x2="232" y2="163" stroke="var(--text-3)" stroke-width="2.5" marker-end="url(#arr)"/>
+          <!-- model 1 -->
+          <g transform="translate(320,163)">
+            <circle r="80" fill="var(--ours)"/>
+            <text y="-14" text-anchor="middle" class="big">1</text>
+            <text y="22" text-anchor="middle" class="in">Fast reader</text>
+            <text y="122" text-anchor="middle" class="lbl">Reads every line</text>
+            <text y="146" text-anchor="middle" class="sub">PP-OCRv5</text>
+          </g>
+          <line x1="408" y1="163" x2="502" y2="163" stroke="var(--text-3)" stroke-width="2.5" marker-end="url(#arr)"/>
+          <!-- model 2 -->
+          <g transform="translate(590,163)">
+            <circle r="80" fill="var(--ours)"/>
+            <text y="-14" text-anchor="middle" class="big">2</text>
+            <text y="22" text-anchor="middle" class="in">Zoom reader</text>
+            <g transform="translate(58,-58)">
+              <circle r="24" fill="var(--surface)" stroke="var(--ours)" stroke-width="3"/>
+              <circle cx="-3" cy="-3" r="8" fill="none" stroke="var(--ours)" stroke-width="3"/>
+              <line x1="3" y1="3" x2="10" y2="10" stroke="var(--ours)" stroke-width="3.5" stroke-linecap="round"/>
+            </g>
+            <text y="122" text-anchor="middle" class="lbl">Re-reads hard cells</text>
+            <text y="146" text-anchor="middle" class="sub">PP-OCRv6</text>
+          </g>
+          <line x1="678" y1="163" x2="770" y2="163" stroke="var(--text-3)" stroke-width="2.5" marker-end="url(#arr)"/>
+          <!-- decision -->
+          <g transform="translate(850,163)">
+            <rect x="-62" y="-62" width="124" height="124" rx="16" transform="rotate(45)" fill="var(--surface)" stroke="var(--text)" stroke-width="3"/>
+            <text y="8" text-anchor="middle" class="q">Sure?</text>
+            <text y="122" text-anchor="middle" class="lbl">Fixed thresholds</text>
+            <text y="146" text-anchor="middle" class="sub">no guessing</text>
+          </g>
+          <!-- branches -->
+          <path d="M 912 120 C 960 70, 990 66, 1010 66" fill="none" stroke="var(--good)" stroke-width="2.5" marker-end="url(#arr)"/>
+          <path d="M 912 206 C 960 256, 990 260, 1010 260" fill="none" stroke="var(--critical)" stroke-width="2.5" marker-end="url(#arr)"/>
+          <text x="944" y="78" class="yn" fill="var(--good)">yes</text>
+          <text x="944" y="262" class="yn" fill="var(--critical)">no</text>
+          <g transform="translate(1016,40)">
+            <rect width="168" height="52" rx="26" fill="var(--good-soft)"/>
+            <text x="84" y="33" text-anchor="middle" class="out" fill="var(--good)">✓ Row filled</text>
+          </g>
+          <g transform="translate(1016,234)">
+            <rect width="168" height="52" rx="26" fill="var(--critical-soft)"/>
+            <text x="84" y="22" text-anchor="middle" class="out" fill="var(--critical)">⚠ Pharmacist</text>
+            <text x="84" y="42" text-anchor="middle" class="out" fill="var(--critical)">checks</text>
+          </g>
+        </svg>
+        <div class="badges" style="justify-content:center">
+          <span class="pill good">✓ Deterministic: same photo, same result</span>
+          <span class="pill good">✓ No chat AI, nothing to make up</span>
           <span class="pill good">✓ Runs in the browser · 0 bytes uploaded</span>
-          <span class="pill good">✓ Nothing stored</span>
-          <span class="pill good">✓ Page 1: only birth date, allergies, remarks. Never name or address</span>
-          <span class="pill neutral">Every entry unconfirmed until the pharmacist checks it</span>
         </div>
       </div>
-      ${foot("Code: <code>src/reader/</code>: preprocess.ts (photo prep), backends/paddle.ts (2-stage PP-OCRv5/v6 in ONNX), backends/layout-parser.ts (table), dates.ts + catalog.ts + normalize.ts (understanding and confidence).")}`,
-  });
-
-  // 1b — The judges' accuracy checklist, line by line
-  const fr = full.perBooklet.filter((b) => ["B2", "B5"].includes(b.booklet));
-  const frRows = fr.reduce((a, b) => { const [n, d] = b.strict.split("/").map(Number); return [a[0] + n, a[1] + d]; }, [0, 0]);
-  const CHECK = [
-    ["Every answer is correct for the person's age, health situation, vaccination history and canton", "250 tests", "All passing: age limits to the day, cantonal permissions, pregnancy and immunodeficiency → doctor, same booklet in two cantons"],
-    ["Every answer shows its source: the exact passage, the document, its version and date", "450 sources", "Each with document, publisher, version, date, section and the exact quoted passage"],
-    ["The booklet reader extracts vaccines and dates correctly and gives the right status per vaccine", `${f1(pct(full.strict, full.rows))}% exact`, `${full.strict}/${full.rows} rows across 12 booklets incl. 2 real cards; ${full.e2eTargets - full.e2eWrong}/${full.e2eTargets} safe verdicts from reader to rules engine`],
-    ["“Show calculation” explains clearly how the next dose date was calculated", "Step by step", "Last TBE dose 19.01.2016 + 10 years = 19.01.2026 → booster due, with the rule it comes from"],
-    ["When the data does not answer the question, the tool says “I don't know” and points to where to check", `${full.silentWrongDates} guesses`, `0 silent wrong dates; ${full.reviewTP}/${full.reviewTP + full.reviewFN} unclear rows flagged; ${full.e2eSafeUnknown} verdicts say “check” and point to the row. ${cloudWithSilent} of ${cloud.length} cloud models guessed`],
-    ["The same correct answer comes out in German and in French", "3,000 / 3,000", `Random patients get identical verdicts in DE and FR; French booklets read ${frRows[0]}/${frRows[1]}`],
-  ];
-  slides.push({
-    id: "accuracy-checklist",
-    html: `
-      <p class="eyebrow">Accuracy & sourcing · line by line</p>
-      <h2>Every line of the accuracy brief, with the number behind it</h2>
-      <div class="body">
-        <div class="checklist">
-          <div class="hd">What good looks like</div><div class="hd">Our result</div><div class="hd">Evidence</div>
-          ${CHECK.map(([c, n, d], i) => `<div class="crit"><b>${i + 1}</b><span>${esc(c)}</span></div><div class="num">${esc(n)}</div><div class="det">${esc(d)}</div>`).join("")}
-        </div>
-      </div>
-      ${foot("Tests: <code>npx vitest run</code> (250 passed, 2026-12-05) incl. golden cases per booklet and a 3,000-patient DE/FR invariant. Sources: <code>rules/sources.json</code>. Reader: <code>scripts/eval-reader.mjs</code>.")}`,
+      ${foot(`Two full runs of all 12 booklets gave identical results (${full.strict}/${full.rows}). Model 2 is PaddleOCR PP-OCRv6 medium, backed by a small PP-OCRv5 recogniser; a re-read is accepted only above a fixed confidence (≥ 0.88 for dates) and if it is consistent with the row. Code: <code>src/reader/backends/paddle.ts</code>.`)}`,
   });
 
   // 2 — Accuracy (dot plot, non-zero axis is legitimate for dots)
@@ -472,56 +477,6 @@
       ${foot(SCOPE + ". Cloud cost = measured tokens × list price per 1M tokens (Nebius /v1/models pricing; OpenAI, Anthropic and Google list prices as of Dec 2026, estimates). Our reader downloads its open OCR models (~100 MB) once and caches them in the browser; scans then need no network. Only the fictional booklets were uploaded; R1/R2 never left the laptop.")}`,
   });
 
-  // 6 — Full 12-booklet on-device breakdown
-  const pb = full.perBooklet;
-  slides.push({
-    id: "on-device-12",
-    html: `
-      <p class="eyebrow">On-device detail · all 12 booklets</p>
-      <h2>${full.strict}/${full.rows} rows exact, ${full.silentWrongDates} silent wrong dates, ${full.e2eTargets - full.e2eWrong}/${full.e2eTargets} safe verdicts</h2>
-      <p class="sub">R1 and R2 are anonymized real cards. They were tested only on-device and never sent to a cloud API.</p>
-      <div class="body">
-        <div class="tbl-wrap"><table>
-          <thead><tr><th>Booklet</th><th class="n">Strict</th><th class="n">Vaccine</th><th class="n">Date</th><th class="n">Silent wrong dates</th><th class="n">Review caught</th><th>DOB</th><th class="n">Rules engine (exact · check · wrong)</th><th class="n">Time</th></tr></thead>
-          <tbody>${pb.map((b) => {
-            const e = b.e2e.match(/(\d+)\/(\d+) \(unk=(\d+), wrong=(\d+)\)/);
-            return `<tr>
-              <td>${b.booklet}${b.booklet.startsWith("R") ? ` <span class="pill neutral">real · local only</span>` : ""}</td>
-              <td class="n">${b.strict}</td><td class="n">${b.vac}</td><td class="n">${b.date}</td>
-              <td class="n">${b.silentWrongDates}</td><td class="n">${b.rev}</td><td>${b.dob ? "✓" : "✗"}</td>
-              <td class="n">${e[1]} · ${e[3]} · ${e[4]}</td><td class="n">${(b.ms / 1000).toFixed(1)} s</td></tr>`;
-          }).join("")}
-            <tr class="ours"><td>Total</td><td class="n">${full.strict}/${full.rows}</td><td class="n">${full.vac}/${full.rows}</td><td class="n">${full.date}/${full.rows}</td><td class="n">${full.silentWrongDates}</td><td class="n">${full.reviewTP}/${full.reviewTP + full.reviewFN} (FP=${full.reviewFP})</td><td>${full.dob}/12</td><td class="n">${full.e2eExact} · ${full.e2eSafeUnknown} · ${full.e2eWrong}</td><td class="n">${f1(full.sPerBooklet)} s</td></tr>
-          </tbody>
-        </table></div>
-      </div>
-      ${foot("“Check” means the rules engine returned unknown and pointed the pharmacist to the row, which is the safe outcome for an unconfirmed entry. B10 and R2 have mostly self-reported or unstamped rows, so every verdict there is “check”.")}`,
-  });
-
-  // 7 — Full matrix
-  slides.push({
-    id: "matrix",
-    html: `
-      <p class="eyebrow">Full results · 10 fictional booklets</p>
-      <h2>Every model, every metric</h2>
-      <div class="body">
-        <div class="tbl-wrap"><table>
-          <thead><tr><th>Model</th><th class="n">Strict</th><th class="n">Vaccine</th><th class="n">Date</th><th class="n">Wrong dates (silent)</th><th class="n">Silent wrong vaccines</th><th class="n">Review TP / FN / FP</th><th class="n">DOB*</th><th class="n">s / booklet</th><th class="n">Tokens / booklet</th></tr></thead>
-          <tbody>${[...rows].sort((a, b) => b.strict - a.strict).map((r) => `
-            <tr class="${isOurs(r) ? "ours" : ""}">
-              <td>${esc(name(r.model))} <span style="color:var(--text-3);font-weight:400">${esc(org(r.model))}</span></td>
-              <td class="n">${r.strict}/${r.rows} (${f1(pct(r.strict, r.rows))}%)</td>
-              <td class="n">${r.vac}/${r.rows}</td><td class="n">${r.date}/${r.rows}</td>
-              <td class="n">${r.wrongDates} (${r.silentWrongDates})</td><td class="n">${r.silentWrongVac}</td>
-              <td class="n">${r.reviewTP} / ${r.reviewFN} / ${r.reviewFP}</td><td class="n">${r.dob}/10</td>
-              <td class="n">${f1(r.sPerBooklet)}</td><td class="n">${r.tokensPerBooklet ? r.tokensPerBooklet.toLocaleString("en") : "0"}</td>
-            </tr>`).join("")}
-          </tbody>
-        </table></div>
-      </div>
-      ${foot(SCOPE + ". *B8 and B10 print the birth date in a table-page header; the shared cloud prompt reads it only from a dedicated personal-data page, so cloud DOB is capped at 8/10 by the prompt, not the model.")}`,
-  });
-
   // 8 — Backup: flagship models
   const flag = [...DATA.flagship].sort((a, b) => b.strict - a.strict);
   const flagWithSilent = flag.filter((r) => r.silentWrongDates > 0).length;
@@ -563,11 +518,11 @@
   });
 
   // Main flow is accuracy; speed, privacy/cost and flagships are backup slides for Q&A.
-  const ORDER = ["headline", "how-it-works", "accuracy-checklist", "accuracy", "safety", "on-device-12", "matrix", "backup-flagship", "speed", "privacy-cost"];
-  slides.sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
+  const ORDER = ["headline", "how-it-works", "accuracy", "safety", "backup-flagship", "speed", "privacy-cost"];
+  const deckSlides = [...slides].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
 
   const deck = document.getElementById("deck");
-  deck.innerHTML = slides.map((s) => `<section class="slide" id="${s.id}" aria-label="${s.id}"><button class="png" type="button" data-export="${s.id}">PNG</button>${s.html}</section>`).join("");
+  deck.innerHTML = deckSlides.map((s) => `<section class="slide" id="${s.id}" aria-label="${s.id}"><button class="png" type="button" data-export="${s.id}">PNG</button>${s.html}</section>`).join("");
 
   // Tooltips
   const tip = document.getElementById("tip");
