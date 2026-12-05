@@ -11,20 +11,30 @@ import type { Dose, Lang, VaccineCode } from '../types';
 import { CantonMap } from './CantonMap';
 import { DatePicker } from './DatePicker';
 import { Mark } from './Glyphs';
-import { Button, Icon, Kbd, cx } from './ui';
+import { Button, Icon, Kbd, cx, prefersTyping } from './ui';
 
 /* ------------------------------------------------------------------ */
 /* Shell                                                               */
 /* ------------------------------------------------------------------ */
 
-export function CardShell({ layoutId, children, className }: { layoutId: string; children: ReactNode; className?: string }) {
+/**
+ * The big card. It is deliberately not a shared-layout morph into the small
+ * answer box: stretching a card full of content down to one line distorts
+ * the text. Instead the old card lifts away and fades while the next one
+ * rises in just behind it.
+ */
+export function CardShell({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <motion.div
-      layoutId={layoutId}
-      initial={{ opacity: 0, scale: 0.9, y: 28 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.15 } }}
-      transition={{ type: 'spring', stiffness: 260, damping: 30 }}
+      initial={{ opacity: 0, y: 24, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1, transition: { ...cardSpring, delay: 0.1, opacity: { duration: 0.22, delay: 0.1 } } }}
+      exit={{
+        opacity: 0,
+        y: -24,
+        scale: 0.96,
+        // Fade fast so the old and new card barely overlap; the lift can take a little longer.
+        transition: { duration: 0.2, ease: [0.4, 0, 1, 1], opacity: { duration: 0.12, ease: 'easeOut' } },
+      }}
       className={cx(
         'w-full max-w-[580px] rounded-[32px] border border-line bg-surface p-8 shadow-[0_30px_80px_-30px_rgb(0_0_0/0.45)]',
         className,
@@ -34,6 +44,8 @@ export function CardShell({ layoutId, children, className }: { layoutId: string;
     </motion.div>
   );
 }
+
+const cardSpring = { type: 'spring', stiffness: 300, damping: 32 } as const;
 
 function CardHeader({ label, question, onCancel }: { label: string; question: string; onCancel?: () => void }) {
   const lang = useStore((s) => s.lang);
@@ -66,7 +78,7 @@ function shake(el: HTMLElement | null) {
 /* One question                                                        */
 /* ------------------------------------------------------------------ */
 
-export function QuestionCard({ param, layoutId, editing }: { param: ParamId; layoutId: string; editing: boolean }) {
+export function QuestionCard({ param, editing }: { param: ParamId; editing: boolean }) {
   const lang = useStore((s) => s.lang);
   const values = useStore((s) => s.values);
   const commit = useStore((s) => s.commit);
@@ -101,7 +113,7 @@ export function QuestionCard({ param, layoutId, editing }: { param: ParamId; lay
   }
 
   return (
-    <CardShell layoutId={layoutId}>
+    <CardShell>
       <CardHeader
         label={editing ? `${t.ui.card.change} · ${t.params[param].label}` : t.params[param].label}
         question={t.params[param].q}
@@ -199,7 +211,11 @@ function MultiChoice({ def, lang, initial, onDone }: { def: ParamDef; lang: Lang
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Enter' && (document.activeElement?.tagName ?? 'BODY') !== 'BUTTON') onDone(picked);
+      if (e.key === 'Enter' && (document.activeElement?.tagName ?? 'BODY') !== 'BUTTON') {
+        // Without this the same Enter also "clicks" the first option of a follow-up card (RSV risk level).
+        e.preventDefault();
+        onDone(picked);
+      }
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -289,34 +305,100 @@ function CantonChoice({ lang, current, onPick }: { lang: Lang; current: string |
 
   return (
     <div ref={box}>
-      <input
-        autoFocus
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') submit();
-        }}
-        placeholder={t.ui.card.searchCanton}
-        className="mb-4 h-12 w-full rounded-2xl border border-line bg-bg px-4 text-[16px] placeholder:text-faint focus:border-fg"
-      />
-      <CantonMap
-        selected={current}
-        suggested={suggested}
-        active={active}
-        matches={searching ? new Set(list.map((o) => o.key)) : null}
-        onPick={onPick}
-        onHover={setHover}
-      />
-      <div className="mt-3 flex h-6 items-center gap-2 text-[14px]">
-        {shown ? (
-          <>
-            <span className="font-mono text-[12px] text-muted">{shown}</span>
-            <span className="font-medium">{CANTON_BY_CODE[shown]?.name}</span>
-            {shown === suggested && !active && <span className="text-faint">· {t.ui.card.lastCanton}</span>}
-          </>
-        ) : (
-          <span className="text-faint">{searching ? t.ui.card.noCanton : t.ui.card.mapHint}</span>
-        )}
+      <CantonSelect lang={lang} current={current} suggested={suggested} onPick={onPick} />
+      <div className="hidden sm:block">
+        <input
+          autoFocus={prefersTyping()}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') submit();
+          }}
+          placeholder={t.ui.card.searchCanton}
+          className="mb-4 h-12 w-full rounded-2xl border border-line bg-bg px-4 text-[16px] placeholder:text-faint focus:border-fg"
+        />
+        <CantonMap
+          selected={current}
+          suggested={suggested}
+          active={active}
+          matches={searching ? new Set(list.map((o) => o.key)) : null}
+          onPick={onPick}
+          onHover={setHover}
+        />
+        <div className="mt-3 flex h-6 items-center gap-2 text-[14px]">
+          {shown ? (
+            <>
+              <span className="font-mono text-[12px] text-muted">{shown}</span>
+              <span className="font-medium">{CANTON_BY_CODE[shown]?.name}</span>
+              {shown === suggested && !active && <span className="text-faint">· {t.ui.card.lastCanton}</span>}
+            </>
+          ) : (
+            <span className="text-faint">{searching ? t.ui.card.noCanton : t.ui.card.mapHint}</span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * On phones the map is too small to tap, so the canton is picked from the
+ * native list instead (the iOS / Android picker wheel).
+ */
+function CantonSelect({
+  lang,
+  current,
+  suggested,
+  onPick,
+}: {
+  lang: Lang;
+  current: string | null;
+  suggested: string | null;
+  onPick: (v: string) => void;
+}) {
+  const t = DICTS[lang];
+  const [value, setValue] = useState(current ?? suggested ?? '');
+  const options = optionsFor(PARAM_BY_ID.canton, lang)
+    .slice()
+    .sort((a, b) => a.label.localeCompare(b.label, lang));
+
+  return (
+    <div className="sm:hidden">
+      <div className="relative">
+        <select
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          aria-label={t.params.canton.label}
+          className={cx(
+            'h-14 w-full appearance-none rounded-2xl border border-line bg-bg pl-5 pr-12 text-[17px] font-medium focus:border-fg',
+            !value && 'text-faint',
+          )}
+        >
+          <option value="" disabled>
+            {t.params.canton.label}
+          </option>
+          {suggested && (
+            <optgroup label={t.ui.card.lastCanton}>
+              <option value={suggested}>
+                {CANTON_BY_CODE[suggested]?.name} ({suggested})
+              </option>
+            </optgroup>
+          )}
+          <optgroup label={t.params.canton.label}>
+            {options.map((o) => (
+              <option key={o.key} value={o.key}>
+                {o.label} ({o.key})
+              </option>
+            ))}
+          </optgroup>
+        </select>
+        <Icon.chevron width={14} height={14} className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 text-muted" />
+      </div>
+      <div className="mt-5 flex justify-end">
+        <Button variant="solid" onClick={() => value && onPick(value)} disabled={!value} className="h-12 px-7 text-[15px]">
+          {t.ui.card.continue}
+          <Icon.arrow width={14} height={14} />
+        </Button>
       </div>
     </div>
   );
@@ -412,7 +494,7 @@ export function RecordCard() {
   const t = DICTS[lang];
 
   return (
-    <CardShell layoutId="record-step">
+    <CardShell>
       {stage === 'manual' ? (
         <>
           <CardHeader label={t.params.history_known.label} question={t.ui.card.doseTitle} />
@@ -560,7 +642,7 @@ function DoseForm() {
             <div>
               <div className="mb-3 text-[16px] font-medium">{t.ui.card.doseProduct}</div>
               <input
-                autoFocus
+                autoFocus={prefersTyping()}
                 value={product}
                 onChange={(e) => setProduct(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && save()}
@@ -594,7 +676,7 @@ export function StatusCard({ kind }: { kind: 'loading' | 'done' | 'error' }) {
 
   if (kind === 'loading') {
     return (
-      <CardShell layoutId="status-loading" className="flex items-center justify-center gap-3 !p-6 text-muted">
+      <CardShell className="flex items-center justify-center gap-3 !p-6 text-muted">
         <Mark size={20} busy />
         <span className="shimmer text-[16px] font-medium">{t.ui.card.checking}</span>
       </CardShell>
@@ -602,7 +684,7 @@ export function StatusCard({ kind }: { kind: 'loading' | 'done' | 'error' }) {
   }
   if (kind === 'error') {
     return (
-      <CardShell layoutId="status-error">
+      <CardShell>
         <p className="text-[17px] font-medium">{t.ui.engineError}</p>
         <Button variant="solid" onClick={retry} className="mt-6 h-11 px-6">
           {t.ui.retry}
@@ -611,7 +693,7 @@ export function StatusCard({ kind }: { kind: 'loading' | 'done' | 'error' }) {
     );
   }
   return (
-    <CardShell layoutId="status-done" className="text-center">
+    <CardShell className="text-center">
       <div className="flex justify-center">
         <span className="flex h-14 w-14 items-center justify-center rounded-full bg-fg text-bg">
           <Icon.check width={24} height={24} />

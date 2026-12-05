@@ -29,7 +29,15 @@ export function formatValue(param: ParamId, value: unknown, lang: Lang, values: 
       return optionsFor(def, lang).find((o) => o.value === value)?.label ?? String(value);
     case 'multi': {
       const options = optionsFor(def, lang);
-      const list = (value as string[]).map((v) => options.find((o) => o.value === v)?.label ?? v);
+      const groupLabels = t.options.risk_groups as Record<string, string>;
+      const label = (v: string) => {
+        // "RSV" alone reads as the level once the follow-up is answered: "RSV: very high risk".
+        if (param === 'risk_groups' && v === 'rsv_risk' && typeof values.rsv_risk_level === 'string') {
+          return groupLabels[`rsv_${values.rsv_risk_level}_risk`] ?? groupLabels.rsv_risk;
+        }
+        return options.find((o) => o.value === v)?.label ?? v;
+      };
+      const list = (value as string[]).map(label);
       return list.length ? list.join(', ') : t.none;
     }
     default:

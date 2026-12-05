@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { evaluate } from './api/engine';
-import { BASICS, SCREENS, isParamId, isScreen, visitReasonFields, type ParamId, type ScreenId } from './domain/params';
+import { BASICS, RSV_LEVELS, RSV_LEVEL_FIELD, SCREENS, isParamId, isScreen, visitReasonFields, type ParamId, type ScreenId } from './domain/params';
 import { TODAY } from '../../src/settings';
 import { buildPayload, type StoredDose, type Values } from './domain/payload';
 import type { VaccineGroup } from './domain/vaccines';
@@ -232,8 +232,22 @@ export const useStore = create<State>((set, get) => {
       for (const [option, field] of Object.entries(SCREENS[param])) fill(field as ParamId, picked.includes(option));
       answered[param] = true;
       stream = upsertEntry(stream, param);
+      if (param === 'risk_groups') {
+        if (values.rsv_risk !== true) {
+          // No RSV risk: both levels are false and the follow-up is skipped.
+          for (const level of RSV_LEVELS) fill(RSV_LEVEL_FIELD[level], false);
+          fill('rsv_risk_level', null);
+          stream = stream.filter((i) => !(i.type === 'entry' && i.param === 'rsv_risk_level' && !i.refId));
+        } else if (!values.rsv_risk_level) {
+          // RSV ticked: ask whether the risk is high or very high before the engine runs.
+          delete answered.rsv_risk_level;
+        }
+      }
     } else {
       fill(param, value);
+      if (param === 'rsv_risk_level') {
+        for (const level of RSV_LEVELS) fill(RSV_LEVEL_FIELD[level], value === level);
+      }
       if (param === 'visit_reason') {
         const f = visitReasonFields(value as string);
         fill('conditions.post_exposure', f.post_exposure);

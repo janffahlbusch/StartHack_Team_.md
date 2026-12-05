@@ -27,6 +27,8 @@ export const it: Dict = {
     entries: { label: "Dose di vaccino", q: "Registrare una dose di vaccino documentata." },
     risk_screen: { label: "Fattori di rischio", q: "Uno di questi punti riguarda la persona?" },
     risk_groups: { label: "Gruppi a rischio", q: "La persona appartiene a un gruppo a rischio per una di queste vaccinazioni?" },
+    rsv_risk: { label: "Gruppo a rischio: l’RSV", q: "La persona appartiene a un gruppo a rischio per l’RSV?" },
+    rsv_risk_level: { label: "Rischio RSV", q: "Il rischio legato all’RSV è elevato o molto elevato?" },
     'conditions.pregnant': { label: "Gravidanza", q: "La paziente è incinta?" },
     'conditions.immunodeficient': { label: "Immunodeficienza", q: "È presente un’immunodeficienza?" },
     'conditions.autoimmune': { label: "Malattia autoimmune", q: "È presente una malattia autoimmune?" },
@@ -47,7 +49,8 @@ export const it: Dict = {
     'conditions.risk_conditions': { nursing_home: "Residente in casa di cura", infant_contact: "Contatti regolari con lattanti sotto i 6 mesi", risk_person_contact: "Contatti regolari con persone a rischio di influenza", health_worker: "Operatore sanitario" },
     visit_reason: { routine: "Controllo di routine", injury: "Ferita", travel: "Viaggio", occupational: "Professionale", patient_request: "Richiesta della persona" },
     risk_screen: { pregnant: "Incinta", autoimmune: "Malattia autoimmune", contraindication_or_allergy_noted: "Controindicazione o allergia nota a un vaccino" },
-    risk_groups: { influenza_risk: "Influenza", covid_risk: "COVID-19", pneumo_risk: "Pneumococchi", rsv_high_risk: "RSV: rischio elevato", rsv_very_high_risk: "RSV: rischio molto elevato", men_risk: "Meningococchi" },
+    risk_groups: { influenza_risk: "Influenza", covid_risk: "COVID-19", pneumo_risk: "Pneumococchi", rsv_risk: "RSV", rsv_high_risk: "RSV: rischio elevato", rsv_very_high_risk: "RSV: rischio molto elevato", men_risk: "Meningococchi" },
+    rsv_risk_level: { high: "Rischio elevato", very_high: "Rischio molto elevato" },
   },
 
   vaccines: {
