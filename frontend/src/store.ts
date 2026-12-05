@@ -23,14 +23,6 @@ export type StreamItem =
     }
   | { id: string; type: 'scan'; doseIds: string[] };
 
-export interface Preset {
-  id: string;
-  canton: string;
-  date: string;
-  steps: [ParamId, unknown][];
-  scanned?: Dose[];
-}
-
 interface State {
   screen: 'home' | 'questionnaire' | 'results';
   lang: Lang;
@@ -66,7 +58,6 @@ interface State {
   /** Set when the shown results come from a scanned QR made with other rules. Cleared by a new consultation. */
   importWarnings: HandoffWarning[];
   showImportedResults: (request: ConsultationRequest, response: EngineResponse, warnings?: HandoffWarning[]) => void;
-  loadPreset: (preset: Preset) => void;
   setLang: (lang: Lang) => void;
   setAudience: (audience: Audience) => void;
   setTheme: (theme: Theme) => void;
@@ -135,7 +126,6 @@ export function displayValue(param: ParamId, values: Values): unknown {
 }
 
 let evalSeq = 0;
-let presetSeq = 0;
 
 export const useStore = create<State>((set, get) => {
   const initialLang = stored<Lang>('clara.lang', (x) => LANGS.includes(x as Lang), browserLang());
@@ -262,7 +252,6 @@ export const useStore = create<State>((set, get) => {
   }
 
   function clearConsultation(screen: State['screen']) {
-    presetSeq++;
     evalSeq++;
     const values = freshValues();
     set({
@@ -417,32 +406,6 @@ export const useStore = create<State>((set, get) => {
 
     showImportedResults(request, response, warnings = []) {
       set({ screen: 'results', request, response, importWarnings: warnings });
-    },
-
-    loadPreset(preset) {
-      get().reset();
-      const seq = presetSeq;
-      set({
-        values: { ...get().values, canton: preset.canton, consultation_date: preset.date },
-        answered: { ...get().answered, canton: true },
-      });
-      void run();
-      const actions: (() => void)[] = [];
-      for (const [param, value] of preset.steps) {
-        actions.push(() => get().commit(param, value));
-        if (param === 'history_known' && preset.scanned) {
-          const scanned = preset.scanned;
-          actions.push(() => get().addScanned(scanned));
-        }
-      }
-      if (!preset.scanned && preset.steps.some(([param, value]) => param === 'history_known' && value === true)) {
-        actions.push(() => get().setRecordStage('done'));
-      }
-      actions.forEach((action, i) =>
-        setTimeout(() => {
-          if (seq === presetSeq) action();
-        }, 260 * (i + 1)),
-      );
     },
 
     setLang(lang) {

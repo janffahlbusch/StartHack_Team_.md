@@ -207,7 +207,6 @@ export const en = {
       patient: 'New check',
     },
     exportPdf: 'Export PDF',
-    demoPatients: 'Demo patients',
     theme: 'Switch theme',
     language: 'Language',
     demoEngine: 'Demo engine',
@@ -428,11 +427,6 @@ export const en = {
       required: 'Needed to finish the assessment',
       optional: 'Optional: makes the result more precise',
       basics: 'Basic information, asked for every patient',
-    },
-    presets: {
-      senior: 'Routine check, age 68, with booklet',
-      pregnant: 'Pregnant, age 31, canton Aargau',
-      student: 'Injury, age 19, no record',
     },
   },
 

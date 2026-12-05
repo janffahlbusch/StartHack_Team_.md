@@ -206,7 +206,6 @@ export const de: Dict = {
       patient: 'Neuer Check',
     },
     exportPdf: 'PDF exportieren',
-    demoPatients: 'Demo-Fälle',
     theme: 'Farbschema wechseln',
     language: 'Sprache',
     demoEngine: 'Demo-Engine',
@@ -427,11 +426,6 @@ export const de: Dict = {
       required: 'Nötig, um die Beurteilung abzuschliessen',
       optional: 'Optional: macht das Resultat genauer',
       basics: 'Basisangabe, bei jeder Person erfragt',
-    },
-    presets: {
-      senior: 'Routinekontrolle, 68 Jahre, mit Impfausweis',
-      pregnant: 'Schwanger, 31 Jahre, Kanton Aargau',
-      student: 'Verletzung, 19 Jahre, ohne Impfausweis',
     },
   },
 
