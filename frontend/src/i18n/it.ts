@@ -206,7 +206,6 @@ export const it: Dict = {
       patient: 'Nuovo controllo',
     },
     exportPdf: 'Esporta PDF',
-    demoPatients: 'Casi dimostrativi',
     theme: 'Cambia tema',
     language: 'Lingua',
     demoEngine: 'Motore demo',
@@ -419,11 +418,6 @@ export const it: Dict = {
       required: 'Necessario per concludere la valutazione',
       optional: 'Facoltativo: rende il risultato più preciso',
       basics: 'Dato di base, chiesto per ogni persona',
-    },
-    presets: {
-      senior: 'Controllo di routine, 68 anni, con libretto',
-      pregnant: 'Incinta, 31 anni, cantone Argovia',
-      student: 'Ferita, 19 anni, senza libretto',
     },
   },
 

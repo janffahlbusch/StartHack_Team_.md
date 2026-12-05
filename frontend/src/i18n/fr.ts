@@ -206,7 +206,6 @@ export const fr: Dict = {
       patient: 'Nouveau contrôle',
     },
     exportPdf: 'Exporter en PDF',
-    demoPatients: 'Cas de démonstration',
     theme: 'Changer de thème',
     language: 'Langue',
     demoEngine: 'Moteur de démo',
@@ -419,11 +418,6 @@ export const fr: Dict = {
       required: 'Nécessaire pour terminer l’évaluation',
       optional: 'Facultatif : rend le résultat plus précis',
       basics: 'Donnée de base, demandée pour chaque personne',
-    },
-    presets: {
-      senior: 'Contrôle de routine, 68 ans, avec carnet',
-      pregnant: 'Enceinte, 31 ans, canton d’Argovie',
-      student: 'Blessure, 19 ans, sans carnet',
     },
   },
 
