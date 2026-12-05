@@ -6,6 +6,7 @@ import { readBooklet } from '../api/bookletReader';
 import { getRulebook } from '../api/engine';
 import { parseDate } from '../domain/parse';
 import { entryReviewFields } from '../domain/payload';
+import { scanExclusion } from '../domain/scanReview';
 import { DISPLAY_CODE } from '../domain/vaccines';
 import { DICTS, fmt, formatDate } from '../i18n';
 import { useStore } from '../store';
@@ -438,7 +439,7 @@ export function ScanFlow() {
                         return (
                           <li key={r.key} className="flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-line p-3">
                             <div className="min-w-0 flex-1 break-words text-[13px]">
-                              <p className="font-semibold">{t.ui.scanNotVaccination}</p>
+                              <p className="font-semibold">{r.vaccine === 'unknown' ? t.ui.scanNotVaccination : t.ui.scanExcluded}</p>
                               <p className="text-muted">{[r.product || t.vaccines[r.vaccine].short, r.dateText].filter(Boolean).join(' · ')}</p>
                             </div>
                             <Button id={exclusionActionId} size="sm" onClick={() => toggleExclusion(r)}>{t.ui.scanRestoreEntry}</Button>
@@ -465,6 +466,13 @@ export function ScanFlow() {
                       const canToggle = !!(preview || editId);
                       const detailsOpen = r.previewOpen || !canToggle;
                       const describedBy = impact && detailsOpen ? impactId : undefined;
+                      const exclusion = scanExclusion({
+                        scanned: !!r.reader,
+                        editing: !!editId,
+                        vaccineUnclear: impact?.reason === 'vaccine' || vaccineNeedsReview,
+                        needsReview: !!needsReview,
+                        detailsToggled: canToggle && r.previewOpen,
+                      });
 
                       return (
                         <li
@@ -552,24 +560,26 @@ export function ScanFlow() {
                               </IconButton>
                             )}
                           </div>
-                          {impact && detailsOpen && (
+                          {detailsOpen && (impact || exclusion) && (
                             <div className="col-span-full flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                              <p id={impactId} className="min-w-0 text-[13px] font-medium text-review">
-                                {impact.reason === 'vaccine'
-                                  ? t.ui.scanImpactUnknown
-                                  : fmt(impact.reason === 'date' || dateNeedsReview ? t.ui.scanImpactDate : t.ui.scanImpactConfirm, {
-                                      vaccines: vaccineList.format(impact.targets.map((target) => t.vaccines[DISPLAY_CODE[target]].short)),
-                                    })}
-                              </p>
-                              {impact.reason === 'vaccine' && r.reader && (
+                              {impact && (
+                                <p id={impactId} className="min-w-0 text-[13px] font-medium text-review">
+                                  {impact.reason === 'vaccine'
+                                    ? t.ui.scanImpactUnknown
+                                    : fmt(impact.reason === 'date' || dateNeedsReview ? t.ui.scanImpactDate : t.ui.scanImpactConfirm, {
+                                        vaccines: vaccineList.format(impact.targets.map((target) => t.vaccines[DISPLAY_CODE[target]].short)),
+                                      })}
+                                </p>
+                              )}
+                              {exclusion && (
                                 <Button
                                   id={exclusionActionId}
                                   size="sm"
                                   variant="ghost"
-                                  className="relative z-10"
+                                  className="relative z-10 ml-auto"
                                   onClick={() => toggleExclusion(r)}
                                 >
-                                  {t.ui.scanNotVaccination}
+                                  {exclusion === 'notVaccination' ? t.ui.scanNotVaccination : t.ui.scanExclude}
                                 </Button>
                               )}
                             </div>
