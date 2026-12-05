@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/reference-pdfs/D01",
-      "destination": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf"
+      "destination": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20%283%29.pdf"
     },
     {
       "source": "/reference-pdfs/D02",
