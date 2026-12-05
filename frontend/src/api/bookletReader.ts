@@ -1,4 +1,4 @@
-import { readBooklet as readPhotos } from '../../../src/reader';
+import { preloadReader, readBooklet as readPhotos } from '../../../src/reader';
 import type { Entry, VaccineKey } from '../../../src/engine/types';
 import type { Dose, VaccineCode } from '../types';
 
@@ -12,6 +12,16 @@ export const SAMPLE_BOOKLET: Dose[] = [
   { vaccine: 'covid19', product: 'Comirnaty', date: '2023-11-01', date_precision: 'month', confidence: 'medium' },
   { vaccine: 'influenza', product: 'Fluarix Tetra', date: '2025-10-28', date_precision: 'day', confidence: 'high' },
 ];
+
+/**
+ * Downloads and compiles the reader models while the pharmacist sets up the visit, so the first
+ * scan does not start with a ~100 MB download. Runs once, when the browser is idle.
+ */
+export function preloadBookletReader(): void {
+  const start = () => void preloadReader();
+  if ('requestIdleCallback' in window) window.requestIdleCallback(start, { timeout: 3000 });
+  else setTimeout(start, 1000);
+}
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
