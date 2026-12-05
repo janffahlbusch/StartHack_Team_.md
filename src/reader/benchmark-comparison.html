@@ -233,7 +233,7 @@
   const full = DATA.full12;
 
   const LABEL = {
-    "on-device": ["Our reader (on-device)", "browser"],
+    "on-device": ["Clara", "on-device"],
     "openai:gpt-6-luna": ["GPT-6 Luna", "OpenAI"],
     "anthropic:claude-haiku-5-5": ["Claude Haiku 5.5", "Anthropic"],
     "gemini:gemini-flash-latest": ["Gemini Flash", "Google"],
@@ -276,7 +276,7 @@
     "Qwen/Qwen3.8-27B": "qwen",
   };
   const SHORT = {
-    "on-device": "Our reader",
+    "on-device": "Clara",
     "openai:gpt-6-luna": "GPT-6 Luna",
     "anthropic:claude-haiku-5-5": "Claude Haiku",
     "gemini:gemini-flash-latest": "Gemini Flash",
@@ -324,7 +324,7 @@
     html: `
       <p class="eyebrow">Vaccination booklet reader · GSK case · START Hack League Zurich</p>
       <h1>Cloud-level accuracy. No silent errors. Nothing leaves the pharmacy.</h1>
-      <p class="sub">Our reader runs entirely in the pharmacist's browser, with no generative AI that could make things up. When a row is unclear, it asks the pharmacist to check.</p>
+      <p class="sub">Clara runs entirely in the pharmacist's browser, with no generative AI that could make things up. When a row is unclear, it asks the pharmacist to check.</p>
       <div class="body">
         <div class="kpis">
           <div class="kpi"><div class="v ours">${f1(pct(full.strict, full.rows))}%</div><div class="l">Rows read exactly</div><div class="d">${full.strict}/${full.rows} rows · 12 booklets incl. 2 real cards</div></div>
@@ -340,7 +340,7 @@
   slides.push({
     id: "how-it-works",
     html: `
-      <p class="eyebrow">How our reader works</p>
+      <p class="eyebrow">How Clara reads a booklet</p>
       <h2>Two models, fixed rules: same photo, same answer, every time</h2>
       <div class="body">
         <svg class="pipeline" viewBox="0 0 1200 330" role="img" aria-label="Booklet photo, model 1 fast reader, model 2 zoom reader, confidence check, then either row filled or pharmacist checks">
@@ -456,7 +456,7 @@
             <div class="case"><div class="m">Claude Haiku 5.5 · B1 TBE</div><div class="t">Handwritten <code>19/1/16</code> → <code class="x">19.11.2016</code><br>10 months off, not flagged</div></div>
             <div class="case"><div class="m">GPT-6 Luna · B3 influenza</div><div class="t"><code>21.10.25</code> → <code class="x">24.10.2025</code><br>not flagged</div></div>
             <div class="case"><div class="m">Gemma 3 27B · B4 travel vaccine</div><div class="t">Smudged <code>?.06.2013</code> → invented <code class="x">07.06.2013</code><br>made-up day, not flagged</div></div>
-            <div class="case ok"><div class="m">Our reader · same rows</div><div class="t">Read exactly, or left empty and sent to pharmacist review</div></div>
+            <div class="case ok"><div class="m">Clara · same rows</div><div class="t">Read exactly, or left empty and sent to pharmacist review</div></div>
           </div>
         </div>
       </div>
@@ -503,7 +503,7 @@
           </tbody>
         </table></div>
       </div>
-      ${foot(SCOPE + ". Cloud cost = measured tokens × list price per 1M tokens (Nebius /v1/models pricing; OpenAI, Anthropic and Google list prices as of Dec 2026, estimates). Our reader downloads its open OCR models (~100 MB) once and caches them in the browser; scans then need no network. Only the fictional booklets were uploaded; R1/R2 never left the laptop.")}`,
+      ${foot(SCOPE + ". Cloud cost = measured tokens × list price per 1M tokens (Nebius /v1/models pricing; OpenAI, Anthropic and Google list prices as of Dec 2026, estimates). Clara downloads its open OCR models (~100 MB) once and caches them in the browser; scans then need no network. Only the fictional booklets were uploaded; R1/R2 never left the laptop.")}`,
   });
 
   // 8 — Backup: flagship models
@@ -515,7 +515,7 @@
     html: `
       <p class="eyebrow">Backup · Why not just use the best AI?</p>
       <h2>${flagWithSilent === flag.length ? "Every flagship model" : flagWithSilent + " of " + flag.length + " flagship models"} still wrote a wrong date with no warning</h2>
-      <p class="sub">They read slightly more rows exactly, at $${Math.round(Math.min(...flagCost))}–${Math.round(Math.max(...flagCost))} per 1,000 booklets. Our reader makes mistakes too, but it sends every one of them to the pharmacist.</p>
+      <p class="sub">They read slightly more rows exactly, at $${Math.round(Math.min(...flagCost))}–${Math.round(Math.max(...flagCost))} per 1,000 booklets. Clara makes mistakes too, but it sends every one of them to the pharmacist.</p>
       <div class="body">
         <div class="split">
           <div class="tbl-wrap"><table>
@@ -538,8 +538,8 @@
           <div class="cases">
             <p class="panel-title">Same smudged handwriting, B1 TBE dose: <code>19/1/16</code></p>
             <div class="case"><div class="m">GPT-6.2 Sol · Gemini Pro</div><div class="t">Wrote <code class="x">19.11.2016</code><br>10 months off, no warning</div></div>
-            <div class="case ok"><div class="m">Our reader</div><div class="t">Read <code>19/16</code>, so it left the date empty<br>and asked the pharmacist to check</div></div>
-            <div class="case"><div class="m">Also silent · our reader read both exactly</div><div class="t">Claude Opus 5.5: <code>4.11.2002</code> → <code class="x">9.11.2002</code><br>Gemini Pro: <code>08.11.25</code> → <code class="x">08.11.2023</code></div></div>
+            <div class="case ok"><div class="m">Clara</div><div class="t">Read <code>19/16</code>, so it left the date empty<br>and asked the pharmacist to check</div></div>
+            <div class="case"><div class="m">Also silent · Clara read both exactly</div><div class="t">Claude Opus 5.5: <code>4.11.2002</code> → <code class="x">9.11.2002</code><br>Gemini Pro: <code>08.11.25</code> → <code class="x">08.11.2023</code></div></div>
           </div>
         </div>
       </div>
