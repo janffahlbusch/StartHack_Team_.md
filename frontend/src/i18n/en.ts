@@ -246,8 +246,11 @@ export const en = {
       noCanton: 'No canton matches',
       prevMonth: 'Previous month',
       nextMonth: 'Next month',
-      chooseMonth: 'Choose month',
-      chooseYear: 'Choose year',
+      year: 'Year',
+      month: 'Month',
+      monthOnly: 'Month only',
+      yearOnly: 'Year only',
+      openCalendar: 'Open calendar',
     },
     path: {
       why: 'Why this question?',
