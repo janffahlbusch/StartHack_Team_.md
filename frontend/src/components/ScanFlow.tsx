@@ -31,6 +31,8 @@ interface Row extends Dose {
   dateBad: boolean;
   previewOpen: boolean;
   excluded?: boolean;
+  /** Pharmacist confirmed the entry against the booklet. Reversible; counts the dose as checked. */
+  checked?: boolean;
 }
 
 const isDateIssue = (issue: string) => /\b(?:date|year)\b/.test(issue);
@@ -224,10 +226,9 @@ export function ScanFlow() {
     patch(row.key, { excluded: !row.excluded });
   }
 
-  function markChecked(row: Row) {
-    // The button disappears once checked; keep focus in the row.
-    exclusionActionFocus.current = 'scan-exclusion-' + row.key;
-    patch(row.key, { confidence: 'high' });
+  function toggleChecked(row: Row) {
+    exclusionActionFocus.current = 'scan-check-' + row.key;
+    patch(row.key, { checked: !row.checked });
   }
 
   function deleteRow({ key, storedId }: Row) {
@@ -236,20 +237,23 @@ export function ScanFlow() {
   }
 
   function review(r: Row) {
-    const uncertain = r.confidence !== 'high';
+    const uncertain = !r.checked && r.confidence !== 'high';
     const dateUncertain = !r.reader?.correctedDate && r.reader?.issues.some(isDateIssue);
     const productUncertain = !r.reader?.correctedProduct && r.reader?.issues.includes(fuzzyProductIssue);
-    const entry = entryReviewFields(r);
+    const entry = entryReviewFields(r.checked ? { ...r, confidence: 'high' } : r);
     if (r.dateBad) {
       entry.date = null;
       entry.date_precision = null;
     }
-    const impact = entryReviewImpact(entry, TARGETS, today, impactBirthDate, rulebook);
-    const dateNeedsReview = r.dateBad || !r.date || r.date_precision !== 'day' || impact?.reason === 'date' || !!(uncertain && dateUncertain);
+    // A confirmed year-only date is enough: the engine checks both ends of the year.
+    const yearOnly = !!r.checked && !r.dateBad && !!r.date && r.date_precision === 'year';
+    const rawImpact = entryReviewImpact(entry, TARGETS, today, impactBirthDate, rulebook);
+    const impact = yearOnly && rawImpact?.reason === 'date' ? null : rawImpact;
+    const dateNeedsReview = !yearOnly && (r.dateBad || !r.date || r.date_precision !== 'day' || impact?.reason === 'date' || !!(uncertain && dateUncertain));
     const vaccineNeedsReview = entry.vaccine === 'unknown';
     const productNeedsReview = !r.product?.trim() || vaccineNeedsReview || !!(uncertain && productUncertain);
     const needsReview = uncertain || dateNeedsReview || vaccineNeedsReview || productNeedsReview;
-    return { uncertain, impact, dateNeedsReview, vaccineNeedsReview, productNeedsReview, needsReview };
+    return { uncertain, impact, yearOnly, dateNeedsReview, vaccineNeedsReview, productNeedsReview, needsReview };
   }
 
   const activeRows = rows.filter((row) => !row.excluded);
@@ -262,8 +266,8 @@ export function ScanFlow() {
     if (!canConfirm) return;
     const additions: Dose[] = [];
     const edits: (Dose & { id: string })[] = [];
-    for (const { storedId, vaccine, product, date, date_precision, confidence, reader } of activeRows) {
-      const dose = { vaccine, product: product || null, date, date_precision, confidence, reader };
+    for (const { storedId, vaccine, product, date, date_precision, confidence, checked, reader } of activeRows) {
+      const dose = { vaccine, product: product || null, date, date_precision, confidence: checked ? 'high' as const : confidence, reader };
       if (storedId) edits.push({ ...dose, id: storedId });
       else additions.push(dose);
     }
@@ -472,11 +476,13 @@ export function ScanFlow() {
                           </li>
                         );
                       }
-                      const { uncertain, impact, dateNeedsReview, vaccineNeedsReview, productNeedsReview, needsReview } = reviews.get(r.key)!;
+                      const { uncertain, impact, yearOnly, dateNeedsReview, vaccineNeedsReview, productNeedsReview, needsReview } = reviews.get(r.key)!;
                       const impactId = 'scan-impact-' + r.key;
-                      const canMarkChecked = uncertain && !!r.reader && !vaccineNeedsReview;
+                      const canMarkChecked = (uncertain || !!r.checked) && !!r.reader && !vaccineNeedsReview;
                       const preview = r.reader?.preview;
                       const issues = [...new Set(r.reader?.issues.map(issueLabel))];
+                      // The engine never counts a self-reported dose, so checking it only keeps it as declared.
+                      const selfReported = !!r.reader?.self_reported || issues.includes('selfReported');
                       const canToggle = !!(preview || editId);
                       const detailsOpen = r.previewOpen || !canToggle;
                       const describedBy = impact && detailsOpen ? impactId : undefined;
@@ -545,10 +551,10 @@ export function ScanFlow() {
                             <span
                               className={cx(
                                 'rounded-full border px-2.5 py-1 text-[11px] font-semibold',
-                                needsReview ? 'border-review text-review' : 'border-line text-muted',
+                                needsReview ? 'border-review text-review' : r.checked ? 'border-ok text-ok' : 'border-line text-muted',
                               )}
                             >
-                              {needsReview ? t.ui.scanNeedsReview : r.reader?.issues.length ? t.ui.scanChecked : t.ui.confidence[r.confidence]}
+                              {needsReview ? t.ui.scanNeedsReview : r.checked || r.reader?.issues.length ? t.ui.scanChecked : t.ui.confidence[r.confidence]}
                             </span>
                             {canToggle && (
                               <IconButton
@@ -599,25 +605,34 @@ export function ScanFlow() {
                                       : 'text-muted',
                                   )}
                                 >
-                                  {t.ui.scanIssue[issue]}
+                                  {yearOnly && issue === 'date' ? t.ui.scanYearOnly : t.ui.scanIssue[issue]}
                                 </div>
                               ))}
                             </div>
                           )}
-                          {detailsOpen && (exclusion || canMarkChecked) && (
+                          {detailsOpen && ((exclusion && !r.checked) || canMarkChecked) && (
                             <div className="col-span-full flex flex-wrap justify-end gap-2">
-                              {exclusion && (
+                              {exclusion && !r.checked && (
                                 <Button id={exclusionActionId} size="sm" className="relative z-10" onClick={() => toggleExclusion(r)}>
+                                  <Icon.cross width={13} height={13} />
                                   {exclusion === 'notVaccination' ? t.ui.scanNotVaccination : t.ui.scanExclude}
                                 </Button>
                               )}
                               {canMarkChecked && (
                                 <button
+                                  id={'scan-check-' + r.key}
                                   type="button"
-                                  onClick={() => markChecked(r)}
-                                  className="relative z-10 inline-flex h-8 shrink-0 items-center rounded-full bg-review px-3.5 text-[13px] font-medium text-bg transition-[opacity,transform] duration-150 hover:opacity-85 active:scale-[0.97]"
+                                  aria-pressed={!!r.checked}
+                                  onClick={() => toggleChecked(r)}
+                                  className={cx(
+                                    'relative z-10 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium text-bg transition-[background-color,opacity,transform] duration-150 hover:opacity-85 active:scale-[0.97]',
+                                    r.checked ? 'bg-ok' : 'bg-review',
+                                  )}
                                 >
-                                  {t.ui.scanMarkChecked}
+                                  {r.checked && <Icon.check width={13} height={13} />}
+                                  {selfReported
+                                    ? r.checked ? t.ui.scanKeptDeclared : t.ui.scanKeepDeclared
+                                    : r.checked ? t.ui.scanChecked : t.ui.scanMarkChecked}
                                 </button>
                               )}
                             </div>

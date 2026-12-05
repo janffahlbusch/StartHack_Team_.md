@@ -32,7 +32,7 @@ describe('scan review exclusion', () => {
   it('has distinct exclusion wording in every language', () => {
     for (const lang of LANGS) {
       const ui = DICTS[lang].ui;
-      for (const key of ['scanExclude', 'scanExcluded', 'scanNotVaccination', 'scanRestoreEntry', 'scanToReview'] as const) {
+      for (const key of ['scanExclude', 'scanExcluded', 'scanNotVaccination', 'scanRestoreEntry', 'scanToReview', 'scanYearOnly', 'scanKeepDeclared', 'scanKeptDeclared'] as const) {
         expect(ui[key], `${lang}.${key}`).toBeTruthy();
       }
       expect(ui.scanExclude, lang).not.toBe(ui.scanNotVaccination);
