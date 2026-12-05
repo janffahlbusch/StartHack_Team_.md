@@ -1,3 +1,24 @@
+const STAMP_ISSUES = new Set(['stamp_missing', 'stamp_signature_only']);
+
+/**
+ * Whether a booklet row must be confirmed by the pharmacist before the rules may use it. A missing
+ * stamp alone does not need it: the row counts as read and is only highlighted. Any other reader
+ * finding (approximate product, ambiguous date, self-reported, ...) does.
+ */
+export function readerNeedsConfirmation(e: {
+  confidence: string;
+  date: string | null;
+  vaccine: string;
+  self_reported: boolean;
+  issues: string[];
+  issue_codes?: { code: string }[];
+}): boolean {
+  if (e.confidence === 'low' || e.date === null || e.vaccine === 'unknown' || e.self_reported) return true;
+  // Rows without codes (older data) cannot be told apart: any finding needs confirmation.
+  if (!e.issue_codes) return e.issues.length > 0;
+  return e.issue_codes.some(({ code }) => !STAMP_ISSUES.has(code));
+}
+
 /**
  * What stops the engine from using an entry, mirroring `entryReviewFlags` in src/engine: an unknown
  * vaccine, no date, a date in the future or before the date of birth, or an unconfirmed entry.

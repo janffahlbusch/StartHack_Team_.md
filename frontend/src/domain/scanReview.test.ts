@@ -1,7 +1,37 @@
 import { describe, expect, it } from 'vitest';
 import { DICTS } from '../i18n';
 import { LANGS } from '../types';
-import { scanBlocker, scanExclusion, scanTier } from './scanReview';
+import { readerNeedsConfirmation, scanBlocker, scanExclusion, scanTier } from './scanReview';
+
+const read = (codes: string[], over: Partial<Parameters<typeof readerNeedsConfirmation>[0]> = {}) => ({
+  confidence: 'medium', date: '2021-04-28', vaccine: 'covid_19', self_reported: false,
+  issues: codes, issue_codes: codes.map((code) => ({ code })), ...over,
+});
+
+describe('reader rows the pharmacist must confirm', () => {
+  it('counts a row whose only finding is the stamp as read', () => {
+    expect(readerNeedsConfirmation(read(['stamp_missing']))).toBe(false);
+    expect(readerNeedsConfirmation(read(['stamp_signature_only']))).toBe(false);
+    expect(readerNeedsConfirmation(read([], { confidence: 'high' }))).toBe(false);
+  });
+
+  it('asks for confirmation when any other finding could change the vaccine or the date', () => {
+    expect(readerNeedsConfirmation(read(['product_fuzzy']))).toBe(true);
+    expect(readerNeedsConfirmation(read(['date_slash', 'stamp_missing']))).toBe(true);
+    expect(readerNeedsConfirmation(read(['date_year_only', 'stamp_missing']))).toBe(true);
+  });
+
+  it('asks for confirmation of self-reported, low, undated or unclassified rows', () => {
+    expect(readerNeedsConfirmation(read([], { self_reported: true }))).toBe(true);
+    expect(readerNeedsConfirmation(read([], { confidence: 'low' }))).toBe(true);
+    expect(readerNeedsConfirmation(read([], { date: null }))).toBe(true);
+    expect(readerNeedsConfirmation(read([], { vaccine: 'unknown' }))).toBe(true);
+  });
+
+  it('treats any finding as needing confirmation when codes are missing', () => {
+    expect(readerNeedsConfirmation(read([], { issues: ['no stamp or signature'], issue_codes: undefined }))).toBe(true);
+  });
+});
 
 const TODAY = '2026-12-05';
 const entry = (over: Partial<Parameters<typeof scanBlocker>[0]>) =>
