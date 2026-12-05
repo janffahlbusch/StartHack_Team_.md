@@ -209,6 +209,7 @@ export const en = {
     scanChecked: 'Checked',
     scanImpactUnknown: 'Vaccine or type unclear. All requested vaccine statuses may stay unresolved.',
     scanImpactDate: 'Status unresolved for {vaccines}. Check the date in the booklet.',
+    scanImpactBeforeBirth: 'Status unresolved for {vaccines}. This date is before the date of birth ({birth}): check the date or the date of birth.',
     scanImpactConfirm: 'Status unresolved for {vaccines} until you decide below.',
     scanNotVaccination: 'Not a vaccination',
     scanExclude: 'Don’t count',

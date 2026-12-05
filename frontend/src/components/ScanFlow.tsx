@@ -253,7 +253,9 @@ export function ScanFlow() {
     const vaccineNeedsReview = entry.vaccine === 'unknown';
     const productNeedsReview = !r.product?.trim() || vaccineNeedsReview || !!(uncertain && productUncertain);
     const needsReview = uncertain || dateNeedsReview || vaccineNeedsReview || productNeedsReview;
-    return { uncertain, impact, yearOnly, dateNeedsReview, vaccineNeedsReview, productNeedsReview, needsReview };
+    // The engine treats a dose before the date of birth as impossible; say so, since the birth date may not be shown here.
+    const beforeBirth = !!r.date && !!impactBirthDate && r.date < impactBirthDate.slice(0, r.date.length);
+    return { uncertain, impact, yearOnly, beforeBirth, dateNeedsReview, vaccineNeedsReview, productNeedsReview, needsReview };
   }
 
   const activeRows = rows.filter((row) => !row.excluded);
@@ -476,7 +478,7 @@ export function ScanFlow() {
                           </li>
                         );
                       }
-                      const { uncertain, impact, yearOnly, dateNeedsReview, vaccineNeedsReview, productNeedsReview, needsReview } = reviews.get(r.key)!;
+                      const { uncertain, impact, yearOnly, beforeBirth, dateNeedsReview, vaccineNeedsReview, productNeedsReview, needsReview } = reviews.get(r.key)!;
                       const impactId = 'scan-impact-' + r.key;
                       const canMarkChecked = (uncertain || !!r.checked) && !!r.reader && !vaccineNeedsReview;
                       const preview = r.reader?.preview;
@@ -576,8 +578,9 @@ export function ScanFlow() {
                             <p id={impactId} className="col-span-full min-w-0 text-[13px] font-medium text-review">
                               {impact.reason === 'vaccine'
                                 ? t.ui.scanImpactUnknown
-                                : fmt(impact.reason === 'date' || dateNeedsReview ? t.ui.scanImpactDate : t.ui.scanImpactConfirm, {
+                                : fmt(beforeBirth ? t.ui.scanImpactBeforeBirth : impact.reason === 'date' || dateNeedsReview ? t.ui.scanImpactDate : t.ui.scanImpactConfirm, {
                                     vaccines: vaccineList.format(impact.targets.map((target) => t.vaccines[DISPLAY_CODE[target]].short)),
+                                    birth: formatDate(impactBirthDate ?? undefined),
                                   })}
                             </p>
                           )}
