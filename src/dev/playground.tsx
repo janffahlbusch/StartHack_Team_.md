@@ -3,7 +3,8 @@
 // Fictional data only. Nothing is stored: state lives in React and is lost on reload.
 import { StrictMode, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { evaluateVisit, findSource, loadRulebook, type LoadResult, type Rulebook } from "../engine";
+import { evaluateVisit, findSource, loadLocalRulebook, loadRulebook, type LoadResult, type Rulebook } from "../engine";
+import { SourceChip } from "../evidence";
 import { TARGETS, type CounterInput, type Entry, type RiskCondition, type VaccineKey, type VaccineResult } from "../engine/types";
 
 type Tri = boolean | null;
@@ -84,7 +85,10 @@ function Playground() {
   const [visit, setVisit] = useState(0);
   useEffect(() => {
     let active = true;
-    loadRulebook().then(result => { if (active) setLoad(result); });
+    loadRulebook().then(async result => {
+      if (!result.ok && import.meta.env.DEV) result = await loadLocalRulebook();
+      if (active) setLoad(result);
+    });
     return () => { active = false; };
   }, [visit]);
 
@@ -129,7 +133,7 @@ function Playground() {
       <div>
         <h2 style={{ margin: "0 0 8px" }}>Engine playground <small style={{ color: "#888", fontWeight: 400 }}>dev only · fictional data</small></h2>
         <div style={{ ...box, background: load?.ok ? "#e8f5e9" : "#fff7d6" }}>
-          Rulebook: {load === null ? "loading…" : load.ok ? <><b>{load.rulebook.version}</b> from Supabase ({load.published_at})</> : <b>unavailable: {load.error}</b>}
+          Rulebook: {load === null ? "loading…" : load.ok ? <><b>{load.rulebook.version}</b> {load.published_at ? <>from Supabase ({load.published_at})</> : "(local build, dev fallback)"}</> : <b>unavailable: {load.error}</b>}
           <div><button onClick={() => { setLoad(null); setPreset("Empty (everything unknown)"); setInput(blank()); setVisit(v => v + 1); }}>New person and refresh rules</button></div>
         </div>
 
@@ -318,25 +322,11 @@ function ResultCard({ r, rulebook, onAnswer }: { r: VaccineResult; rulebook: Rul
 
 function Sources({ ids, rulebook, inline }: { ids: string[]; rulebook: Rulebook; inline?: boolean }) {
   const list = [...new Set(ids)].map((id) => ({ id, s: findSource(id, rulebook) }));
-  if (inline) return <>{list.map(({ id, s }) => <span key={id} title={s ? `${s.document} (${s.version}), ${s.section}: "${s.quote}"` : "missing!"} style={{ color: s ? "#1565c0" : "red", cursor: "help" }}>[{id}]</span>)}</>;
-  return (
-    <ul style={{ margin: "4px 0 8px", paddingLeft: 18 }}>
-      {list.map(({ id, s }) => (
-        <li key={id} style={{ marginBottom: 4 }}>
-          {s ? (
-            <>
-              <code>{id}</code>: <i>"{s.quote}"</i>
-              <div style={{ color: "#666", fontSize: 12 }}>
-                {s.document}, {s.version}, {s.section}
-                {"pdf_page" in s.locator ? `, p. ${s.locator.pdf_page}` : `, ${s.locator.sheet} row ${s.locator.row}`}
-                {s.url && <> · <a href={s.url} target="_blank" rel="noreferrer">link</a></>}
-              </div>
-            </>
-          ) : <span style={{ color: "red" }}>{id}: missing source!</span>}
-        </li>
-      ))}
-    </ul>
+  const items = list.map(({ id, s }) =>
+    s ? <SourceChip key={id} source={s} all={rulebook.sources} /> : <span key={id} style={{ color: "red", fontSize: 12 }}>[{id}: missing]</span>,
   );
+  if (inline) return <>{items}</>;
+  return <div style={{ display: "flex", flexWrap: "wrap", gap: 4, margin: "4px 0 8px" }}>{items}</div>;
 }
 
 createRoot(document.getElementById("root")!).render(<StrictMode><Playground /></StrictMode>);

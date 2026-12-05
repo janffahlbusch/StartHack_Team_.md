@@ -32,6 +32,7 @@ Everyone first: do the setup below, read [FORMATS.md](FORMATS.md) and the three 
 3. Get the organizer data pack from the Drive link and put it at `GSK_Data_Pack/` in this folder. It is git-ignored and must never be committed.
 4. `npm run dev` and open the printed link.
 5. `npm test` runs all tests.
+6. Local test without Supabase: `npm run rules:evidence` builds the local rulebook; in `npm run dev` the app and the dev pages fall back to it (dev only, production keeps requiring Supabase). Verdicts with citation chips: `/playground.html`. All sources: `/evidence.html`.
 
 Optional: copy `.env.example` to `.env.local` to change "today" (default `2026-12-05`). The rulebook comes only from Supabase: set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (publishable key), otherwise the app gives no answers.
 
