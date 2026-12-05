@@ -156,6 +156,19 @@
     .chart > div:first-child { display: none; }
     .chart .name { grid-column: 1 / -1; margin-top: 6px; }
   }
+  .checklist { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(150px, .6fr) minmax(0, 1.25fr); }
+  .checklist > div { padding: 11px 14px 11px 0; border-bottom: 1px solid var(--grid); display: flex; align-items: center; }
+  .checklist .hd { font-size: 11.5px; font-weight: 650; color: var(--text-3); text-transform: uppercase; letter-spacing: .04em; border-bottom-color: var(--rule); padding-top: 0; }
+  .checklist .crit { font-size: 14.5px; color: var(--text-2); gap: 10px; }
+  .checklist .crit b { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: var(--ours-soft); color: var(--ours); }
+  .checklist .num { font-size: clamp(20px, 2.1vw, 28px); font-weight: 800; letter-spacing: -.02em; color: var(--ours); line-height: 1.1; }
+  .checklist .det { font-size: 13.5px; color: var(--text); }
+  @media (max-width: 760px) {
+    .checklist { grid-template-columns: 1fr; }
+    .checklist .hd { display: none; }
+    .checklist > div { border-bottom: 0; padding: 2px 0; }
+    .checklist .det { border-bottom: 1px solid var(--grid); padding-bottom: 12px; margin-bottom: 8px; }
+  }
   .split { display: grid; grid-template-columns: 1.25fr 1fr; gap: 34px; align-items: start; }
   @media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
   .panel-title { font-size: 14px; font-weight: 650; margin: 0 0 12px; }
@@ -289,6 +302,31 @@
         </div>
       </div>
       ${foot(`On-device: <code>node scripts/eval-reader.mjs --models v5-latin-mobile</code>, 12 booklets (B1–B5, B7–B11 fictional + R1–R2 anonymized real cards, kept local), ${f1(full.sPerBooklet)} s/booklet warm on a laptop CPU.`)}`,
+  });
+
+  // 1b — The judges' accuracy checklist, line by line
+  const fr = full.perBooklet.filter((b) => ["B2", "B5"].includes(b.booklet));
+  const frRows = fr.reduce((a, b) => { const [n, d] = b.strict.split("/").map(Number); return [a[0] + n, a[1] + d]; }, [0, 0]);
+  const CHECK = [
+    ["Every answer is correct for the person's age, health situation, vaccination history and canton", "250 tests", "All passing: age limits to the day, cantonal permissions, pregnancy and immunodeficiency → doctor, same booklet in two cantons"],
+    ["Every answer shows its source: the exact passage, the document, its version and date", "450 sources", "Each with document, publisher, version, date, section and the exact quoted passage"],
+    ["The booklet reader extracts vaccines and dates correctly and gives the right status per vaccine", `${f1(pct(full.strict, full.rows))}% exact`, `${full.strict}/${full.rows} rows across 12 booklets incl. 2 real cards; ${full.e2eTargets - full.e2eWrong}/${full.e2eTargets} safe verdicts from reader to rules engine`],
+    ["“Show calculation” explains clearly how the next dose date was calculated", "Step by step", "Last TBE dose 19.01.2016 + 10 years = 19.01.2026 → booster due, with the rule it comes from"],
+    ["When the data does not answer the question, the tool says “I don't know” and points to where to check", `${full.silentWrongDates} guesses`, `0 silent wrong dates; ${full.reviewTP}/${full.reviewTP + full.reviewFN} unclear rows flagged; ${full.e2eSafeUnknown} verdicts say “check” and point to the row. ${cloudWithSilent} of ${cloud.length} cloud models guessed`],
+    ["The same correct answer comes out in German and in French", "3,000 / 3,000", `Random patients get identical verdicts in DE and FR; French booklets read ${frRows[0]}/${frRows[1]}`],
+  ];
+  slides.push({
+    id: "accuracy-checklist",
+    html: `
+      <p class="eyebrow">Accuracy & sourcing · line by line</p>
+      <h2>Every line of the accuracy brief, with the number behind it</h2>
+      <div class="body">
+        <div class="checklist">
+          <div class="hd">What good looks like</div><div class="hd">Our result</div><div class="hd">Evidence</div>
+          ${CHECK.map(([c, n, d], i) => `<div class="crit"><b>${i + 1}</b><span>${esc(c)}</span></div><div class="num">${esc(n)}</div><div class="det">${esc(d)}</div>`).join("")}
+        </div>
+      </div>
+      ${foot("Tests: <code>npx vitest run</code> (250 passed, 2026-12-05) incl. golden cases per booklet and a 3,000-patient DE/FR invariant. Sources: <code>rules/sources.json</code>. Reader: <code>scripts/eval-reader.mjs</code>.")}`,
   });
 
   // 2 — Accuracy (dot plot, non-zero axis is legitimate for dots)
