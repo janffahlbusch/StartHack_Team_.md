@@ -12,7 +12,6 @@ export function Header() {
   const screen = useStore((s) => s.screen);
   const lang = useStore((s) => s.lang);
   const theme = useStore((s) => s.theme);
-  const canton = useStore((s) => s.request.input.pharmacy_canton);
   const date = useStore((s) => s.request.input.today ?? s.response?.evaluated_on);
   const setLang = useStore((s) => s.setLang);
   const setTheme = useStore((s) => s.setTheme);
@@ -31,28 +30,17 @@ export function Header() {
       )}
 
       {screen === 'questionnaire' && (
-        <>
-          <button
-            type="button"
-            onClick={() => requestFocus('canton')}
-            title={t.params.canton.label}
-            className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-line px-3.5 text-[13px] font-semibold transition-colors hover:border-fg"
-          >
-            {canton || <span className="font-medium text-muted">{t.params.canton.label}</span>}
-            <Icon.chevron width={12} height={12} className="text-muted" />
-          </button>
-          <button
-            type="button"
-            onClick={() => requestFocus('consultation_date')}
-            title={t.params.consultation_date.label}
-            className="hidden h-9 items-center rounded-full border border-line px-3.5 text-[13px] font-medium tabular-nums transition-colors hover:border-fg sm:flex"
-          >
-            {formatDate(date)}
-          </button>
-        </>
+        <button
+          type="button"
+          onClick={() => requestFocus('consultation_date')}
+          title={t.params.consultation_date.label}
+          className="hidden h-9 items-center rounded-full border border-line px-3.5 text-[13px] font-medium tabular-nums transition-colors hover:border-fg sm:flex"
+        >
+          {formatDate(date)}
+        </button>
       )}
       {screen === 'results' && (
-        <span className="text-[13px] tabular-nums text-muted">{canton} · {formatDate(date)}</span>
+        <span className="text-[13px] tabular-nums text-muted">{formatDate(date)}</span>
       )}
       <div className="flex-1" />
 
