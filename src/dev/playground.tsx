@@ -86,7 +86,10 @@ function Playground() {
   useEffect(() => {
     let active = true;
     loadRulebook().then(async result => {
-      if (!result.ok && import.meta.env.DEV) result = await loadLocalRulebook();
+      if (!result.ok && import.meta.env.DEV) {
+        const local = await loadLocalRulebook();
+        if (local.ok) result = local;
+      }
       if (active) setLoad(result);
     });
     return () => { active = false; };

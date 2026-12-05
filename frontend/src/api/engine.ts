@@ -8,7 +8,11 @@ function getRulebook(): Promise<LoadResult> {
   pendingRulebook ??= loadRulebook().then(async (result) => {
     // Local development without Supabase keys: fall back to the local rulebook build
     // (npm run rules:evidence). Production keeps requiring a verified published rulebook.
-    if (!result.ok && import.meta.env.DEV) result = await loadLocalRulebook();
+    // If the local build is missing too, keep the original error (e.g. 'unreachable').
+    if (!result.ok && import.meta.env.DEV) {
+      const local = await loadLocalRulebook();
+      if (local.ok) result = local;
+    }
     if (!result.ok) pendingRulebook = undefined;
     return result;
   });

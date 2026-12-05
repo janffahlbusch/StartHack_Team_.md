@@ -10,7 +10,11 @@ export default function App() {
     let active = true;
     loadRulebook().then(async result => {
       // Local development without Supabase keys: fall back to the local rulebook build.
-      if (!result.ok && import.meta.env.DEV) result = await loadLocalRulebook();
+      // If the local build is missing too, keep the original error.
+      if (!result.ok && import.meta.env.DEV) {
+        const local = await loadLocalRulebook();
+        if (local.ok) result = local;
+      }
       if (active) setRulebook(result);
     });
     return () => { active = false; };
