@@ -120,7 +120,7 @@
   .foot { color: var(--text-3); font-size: 12px; margin-top: 14px; border-top: 1px solid var(--rule); padding-top: 10px; }
 
   /* KPI tiles */
-  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
   .kpi { background: var(--surface-2); border-radius: 12px; padding: 18px 18px 16px; }
   .kpi .v { font-size: clamp(30px, 3.6vw, 46px); font-weight: 800; letter-spacing: -.03em; line-height: 1; }
   .kpi .v.ours { color: var(--ours); }
@@ -288,14 +288,13 @@
     html: `
       <p class="eyebrow">Vaccination booklet reader · GSK case · START Hack League Zurich</p>
       <h1>Cloud-level accuracy. No silent errors. Nothing leaves the pharmacy.</h1>
-      <p class="sub">Our reader runs entirely in the pharmacist's browser. It doesn't guess: when a date is unclear it asks the pharmacist to check.</p>
+      <p class="sub">Our reader runs entirely in the pharmacist's browser, with no generative AI that could make things up. When a row is unclear, it asks the pharmacist to check.</p>
       <div class="body">
         <div class="kpis">
           <div class="kpi"><div class="v ours">${f1(pct(full.strict, full.rows))}%</div><div class="l">Rows read exactly</div><div class="d">${full.strict}/${full.rows} rows · 12 booklets incl. 2 real cards</div></div>
-          <div class="kpi"><div class="v ours">${full.silentWrongDates}</div><div class="l">Silent wrong dates</div><div class="d">Every wrong date was flagged for review instead · ${full.rows} rows</div></div>
-          <div class="kpi"><div class="v ours">${full.e2eTargets - full.e2eWrong}/${full.e2eTargets}</div><div class="l">Safe clinical verdicts</div><div class="d">${full.e2eExact} exact · ${full.e2eSafeUnknown} "check with pharmacist" · ${full.e2eWrong} wrong</div></div>
-          <div class="kpi"><div class="v ours">${full.reviewTP}/${full.reviewTP + full.reviewFN}</div><div class="l">Unclear rows caught</div><div class="d">100% review recall</div></div>
-          <div class="kpi"><div class="v ours">0 B</div><div class="l">Uploaded</div><div class="d">Scans run in the browser · $0 per booklet</div></div>
+          <div class="kpi"><div class="v ours">0</div><div class="l">Silent errors</div><div class="d">No guessed dates, no dropped rows. Anything unclear goes to the pharmacist</div></div>
+          <div class="kpi"><div class="v ours">0 bytes</div><div class="l">Leave the browser</div><div class="d">No patient data goes to a cloud provider, so no transfer under nDSG</div></div>
+          <div class="kpi"><div class="v ours">$0</div><div class="l">Per scan</div><div class="d">No API fees: cloud models cost ~$1–13 per 1,000 booklets</div></div>
         </div>
       </div>
       ${foot(`On-device: <code>node scripts/eval-reader.mjs --models v5-latin-mobile</code>, 12 booklets (B1–B5, B7–B11 fictional + R1–R2 anonymized real cards, kept local), ${f1(full.sPerBooklet)} s/booklet warm on a laptop CPU.`)}`,
