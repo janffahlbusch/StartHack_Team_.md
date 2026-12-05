@@ -49,7 +49,7 @@ Everyone first: do the setup below, read [FORMATS.md](FORMATS.md) and the three 
 | `rules/canton_conditions.json` | Jan | Hand-written reading of each canton's general conditions (exclusions, "healthy only") |
 | `build/rulebook.json` | generated, not committed | Everything above in one versioned file. `npm run rules:build`; `npm run rules:sql` writes the SQL to paste into the Supabase SQL editor, where the app loads it from |
 | `src/engine/` | Jan | Rules engine: `CounterInput` → verdicts. Pure TypeScript, no AI, no network. See [docs/ENGINE.md](docs/ENGINE.md) |
-| `supabase/migrations/` | Jan | Table `rulebooks` (rule data only, public read). The vaccine info and its DE/FR texts are part of the same rulebook document, so no extra table |
+| `supabase/migrations/` | Jan | Table `rulebooks` (rule data only, public read). The vaccine info and its DE/FR texts are part of the same rulebook document, so no extra table. Table `question_reasons` holds the "Why this question?" text: one row per question field (`birth_date`, `conditions.tbe_exposure`, …) and language, public read; edit the rows to change the copy without a deploy |
 | `src/reader/` | Maxi | Booklet photo → unconfirmed entries |
 | `src/` (UI), `src/i18n/` | Nils | Counter screen, confirmation screen, DE/FR texts (`use-intl`) |
 | `tests/` | Maxi | Expected outputs for B1–B5, counter cases, DE = FR parity |

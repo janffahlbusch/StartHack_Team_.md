@@ -217,13 +217,6 @@ export const it: Dict = {
       optional: 'Facoltativo: rende il risultato più preciso',
       basics: 'Dato di base, chiesto per ogni persona',
     },
-    basicsWhy: {
-      birth_date: "L’età determina quasi tutte le raccomandazioni, l’età minima cantonale per la vaccinazione in farmacia e la copertura AOMS dai 16 anni.",
-      visit_reason: "Una ferita richiede un controllo del tetano (post-esposizione). Lavoro e viaggio aprono altre indicazioni.",
-      history_known: "Senza libretto lo stato vaccinale è sconosciuto; l’AOMS richiede allora una prescrizione medica per la vaccinazione in farmacia.",
-      risk_screen: "Gravidanza, malattie autoimmuni e allergie note determinano quali vaccini può somministrare la farmacia.",
-      risk_groups: "I gruppi a rischio determinano quali vaccinazioni sono raccomandate e pagate dall’AOMS.",
-    },
     presets: {
       senior: 'Controllo di routine, 68 anni, con libretto',
       pregnant: 'Incinta, 31 anni, cantone Argovia',

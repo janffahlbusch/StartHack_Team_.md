@@ -1,5 +1,6 @@
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useQuestionReasons } from '../api/questionReasons';
 import { groupReferenceSources, type ReferenceDocument } from '../domain/referenceDocuments';
 import { formatDose, formatValue } from '../domain/format';
 import { GROUP_OF, type VaccineGroup } from '../domain/vaccines';
@@ -34,20 +35,18 @@ interface EdgeInfo {
 
 const spring = { type: 'spring', stiffness: 260, damping: 30 } as const;
 
-function edgeFor(item: PathItem, lang: Lang): EdgeInfo {
-  const t = DICTS[lang];
+function edgeFor(item: PathItem, lang: Lang, reasons: Record<string, string>): EdgeInfo {
   const base: EdgeInfo = { kind: 'entered', reason: null, explanation: null, documents: [], affects: [], blocking: true, basics: false };
   if (item.type === 'scan') return { ...base, kind: 'scanned' };
   if (item.refId || !item.asked) return base;
-  if (item.asked === 'basics') {
-    const why = (t.ui.basicsWhy as Record<string, string>)[item.param] ?? null;
-    return { ...base, kind: 'why', reason: why, basics: true };
-  }
+  // The reason text is a Supabase row per question field (table question_reasons).
+  const reason = reasons[item.param] ?? null;
+  if (item.asked === 'basics') return { ...base, kind: 'why', reason, basics: true };
   const input = item.input;
   return {
     ...base,
     kind: 'why',
-    reason: input ? fmt(ENGINE_COPY[lang].followUp, { n: input.affects.length }) : null,
+    reason: reason ?? (input ? fmt(ENGINE_COPY[lang].followUp, { n: input.affects.length }) : null),
     documents: groupReferenceSources(input?.sources ?? []),
     affects: [...new Set((input?.affects ?? []).map((v) => GROUP_OF[v]))],
     blocking: input?.blocking ?? true,
@@ -73,6 +72,7 @@ export function Stage({ onOpenSources, dismissDisabled }: {
   const engine = useStore((s) => s.engine);
   const hasResponse = useStore((s) => !!s.response);
   const setHighlight = useStore((s) => s.setHighlight);
+  const reasons = useQuestionReasons(lang);
   const t = DICTS[lang];
   const scroller = useRef<HTMLDivElement>(null);
   const [openEdge, setOpenEdge] = useState<string | null>(null);
@@ -111,9 +111,9 @@ export function Stage({ onOpenSources, dismissDisabled }: {
     (i): i is PathItem =>
       i.id !== editingId && (i.type === 'scan' || (i.type === 'entry' && (!!i.refId || !!answered[i.param]))),
   );
-  const edges = new Map(items.map((i) => [i.id, edgeFor(i, lang)]));
+  const edges = new Map(items.map((i) => [i.id, edgeFor(i, lang, reasons)]));
   const cardItem = current.kind === 'question' && !current.editing ? current.item : undefined;
-  const cardEdge = cardItem?.asked ? edgeFor(cardItem, lang) : null;
+  const cardEdge = cardItem?.asked ? edgeFor(cardItem, lang, reasons) : null;
   if (cardItem && cardEdge) edges.set(cardItem.id, cardEdge);
 
   const focusEdge = hoverEdge ?? openEdge;
