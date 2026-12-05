@@ -35,6 +35,19 @@ interface EdgeInfo {
 
 const spring = { type: 'spring', stiffness: 260, damping: 30 } as const;
 
+/** Phones have no room beside the arrow, so the why-card opens on top of it there. */
+const PHONE_QUERY = '(max-width: 639px)';
+function useIsPhone() {
+  const [phone, setPhone] = useState(() => window.matchMedia(PHONE_QUERY).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(PHONE_QUERY);
+    const update = () => setPhone(mq.matches);
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+  return phone;
+}
+
 function edgeFor(item: PathItem, lang: Lang, reasons: Record<string, string>): EdgeInfo {
   const base: EdgeInfo = { kind: 'entered', reason: null, explanation: null, documents: [], affects: [], blocking: true, basics: false };
   if (item.type === 'scan') return { ...base, kind: 'scanned' };
@@ -77,6 +90,22 @@ export function Stage({ onOpenSources, dismissDisabled }: {
   const scroller = useRef<HTMLDivElement>(null);
   const [openEdge, setOpenEdge] = useState<string | null>(null);
   const [hoverEdge, setHoverEdge] = useState<string | null>(null);
+  const phone = useIsPhone();
+
+  // On a phone the card covers the path, so a tap anywhere else closes it.
+  useEffect(() => {
+    if (!phone || !openEdge) return;
+    const close = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (document.getElementById(`why-${openEdge}`)?.contains(target)) return;
+      if (document.getElementById(`why-toggle-${openEdge}`)?.contains(target)) return;
+      setOpenEdge(null);
+      setHoverEdge(null);
+    };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [phone, openEdge]);
 
   useEffect(() => {
     if (dismissDisabled) return;
@@ -158,7 +187,13 @@ export function Stage({ onOpenSources, dismissDisabled }: {
     target,
     pending,
     open: openEdge === id,
+    overlay: phone,
     onToggle: () => setOpenEdge((e) => (e === id ? null : id)),
+    onClose: () => {
+      setOpenEdge(null);
+      setHoverEdge(null);
+      document.getElementById(`why-toggle-${id}`)?.focus({ preventScroll: true });
+    },
     onOpenSources,
     onHover: (on: boolean) => setHoverEdge(on ? id : null),
   });
@@ -175,7 +210,7 @@ export function Stage({ onOpenSources, dismissDisabled }: {
                 layout="position"
                 exit={{ opacity: 0, height: 0, transition: { duration: 0.18 } }}
                 transition={spring}
-                className="flex w-full shrink-0 flex-col items-center"
+                className={cx('flex w-full shrink-0 flex-col items-center', phone && openEdge === item.id && 'relative z-30')}
               >
                 {i > 0 && <Edge {...edgeProps(item.id, targetLabel(item, t))} />}
                 {item.type === 'scan' ? <ScanNode item={item} /> : <AnswerNode item={item} />}
@@ -184,7 +219,12 @@ export function Stage({ onOpenSources, dismissDisabled }: {
           </AnimatePresence>
 
           {items.length > 0 && (
-            <motion.div layout="position" transition={spring} data-path-item className="flex w-full shrink-0 flex-col items-center">
+            <motion.div
+              layout="position"
+              transition={spring}
+              data-path-item
+              className={cx('flex w-full shrink-0 flex-col items-center', phone && cardItem && openEdge === cardItem.id && 'relative z-30')}
+            >
               {cardItem && cardEdge ? (
                 <Edge {...edgeProps(cardItem.id, t.params[cardItem.param].label, true)} />
               ) : (
@@ -252,8 +292,10 @@ function Edge({
   info,
   target,
   open,
+  overlay,
   pending,
   onToggle,
+  onClose,
   onHover,
   onOpenSources,
 }: {
@@ -261,8 +303,10 @@ function Edge({
   info: EdgeInfo;
   target: string;
   open: boolean;
+  overlay: boolean;
   pending: boolean;
   onToggle: () => void;
+  onClose: () => void;
   onHover: (on: boolean) => void;
   onOpenSources: (selection: ReaderSelection) => void;
 }) {
@@ -272,7 +316,7 @@ function Edge({
   const dashed = !info.blocking || pending;
 
   return (
-    <div className="grid min-h-[52px] w-full grid-cols-[1fr_auto_1fr]">
+    <div className={cx('relative grid min-h-[52px] w-full grid-cols-[1fr_auto_1fr]', open && overlay && 'z-20')}>
       <div className="flex items-center justify-end gap-1 pr-4">
         {info.affects.slice(0, 4).map((g) => (
           <span key={g} title={t.groups[g]} className={cx('transition-opacity', open ? 'opacity-90' : 'opacity-35')}>
@@ -311,7 +355,7 @@ function Edge({
 
       <div className="flex min-w-0 items-center py-2 pl-4">
         <AnimatePresence initial={false} mode="wait">
-          {open && clickable ? (
+          {open && clickable && !overlay ? (
             <WhyCard key="card" id={id} info={info} target={target} onOpenSources={onOpenSources} />
           ) : info.kind !== 'why' ? (
             <span key="tag" className="text-[11px] text-faint">
@@ -320,15 +364,26 @@ function Edge({
           ) : null}
         </AnimatePresence>
       </div>
+
+      {/* Phone: the card lies on top of the arrow instead of beside it. */}
+      <AnimatePresence initial={false}>
+        {open && clickable && overlay && (
+          <div className="absolute inset-x-0 top-0 flex justify-center">
+            <WhyCard key="overlay" id={id} info={info} target={target} onOpenSources={onOpenSources} overlay onClose={onClose} />
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
 
-function WhyCard({ id, info, target, onOpenSources }: {
+function WhyCard({ id, info, target, onOpenSources, overlay = false, onClose }: {
   id: string;
   info: EdgeInfo;
   target: string;
   onOpenSources: (selection: ReaderSelection) => void;
+  overlay?: boolean;
+  onClose?: () => void;
 }) {
   const lang = useStore((s) => s.lang);
   const t = DICTS[lang];
@@ -340,17 +395,37 @@ function WhyCard({ id, info, target, onOpenSources }: {
       id={`why-${id}`}
       // Once the card has its full height, bring it and the question it explains into view.
       onAnimationComplete={() =>
-        (ref.current?.closest('[data-path-item]') ?? ref.current)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+        (overlay ? ref.current : (ref.current?.closest('[data-path-item]') ?? ref.current))?.scrollIntoView({
+          block: 'nearest',
+          behavior: 'smooth',
+        })
       }
-      initial={{ opacity: 0, x: -10, height: 0 }}
-      animate={{ opacity: 1, x: 0, height: 'auto' }}
-      exit={{ opacity: 0, x: -6, height: 0 }}
+      initial={overlay ? { opacity: 0, y: -6, scale: 0.97 } : { opacity: 0, x: -10, height: 0 }}
+      animate={overlay ? { opacity: 1, y: 0, scale: 1 } : { opacity: 1, x: 0, height: 'auto' }}
+      exit={overlay ? { opacity: 0, y: -4, scale: 0.98 } : { opacity: 0, x: -6, height: 0 }}
       transition={{ duration: 0.22, ease: [0.4, 0, 0.2, 1] }}
-      className="w-full max-w-[340px] overflow-hidden"
+      role={overlay ? 'dialog' : undefined}
+      aria-label={overlay ? target : undefined}
+      className={cx('w-full max-w-[340px]', !overlay && 'overflow-hidden')}
     >
-      <div className="rounded-2xl border border-line bg-surface p-4 text-[13px] leading-relaxed">
-        <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">{t.ui.path.why}</div>
-        <div className="mt-0.5 text-[15px] font-semibold leading-snug">{target}</div>
+      <div
+        className={cx(
+          'relative rounded-2xl border border-line bg-surface p-4 text-[13px] leading-relaxed',
+          overlay && 'shadow-[0_12px_40px_-12px_rgba(0,0,0,0.35)]',
+        )}
+      >
+        {overlay && onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t.ui.close}
+            className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-raised hover:text-fg"
+          >
+            <Icon.cross width={12} height={12} />
+          </button>
+        )}
+        <div className={cx('text-[10px] font-semibold uppercase tracking-[0.14em] text-muted', overlay && 'pr-8')}>{t.ui.path.why}</div>
+        <div className={cx('mt-0.5 text-[15px] font-semibold leading-snug', overlay && 'pr-8')}>{target}</div>
         {info.reason && <p className="mt-2 text-[14px] leading-snug">{info.reason}</p>}
         {info.explanation && <p className="mt-2 text-muted">{info.explanation}</p>}
         {info.affects.length > 0 && (
