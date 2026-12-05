@@ -27,6 +27,8 @@ export const fr: Dict = {
     entries: { label: "Dose de vaccin", q: "Saisir une dose de vaccin documentée." },
     risk_screen: { label: "Facteurs de risque", q: "L’un de ces points concerne-t-il la personne ?" },
     risk_groups: { label: "Groupes à risque", q: "La personne fait-elle partie d’un groupe à risque pour l’une de ces vaccinations ?" },
+    rsv_risk: { label: "Groupe à risque : le VRS", q: "La personne fait-elle partie d’un groupe à risque pour le VRS ?" },
+    rsv_risk_level: { label: "Risque VRS", q: "Le risque lié au VRS est-il élevé ou très élevé ?" },
     'conditions.pregnant': { label: "Grossesse", q: "La patiente est-elle enceinte ?" },
     'conditions.immunodeficient': { label: "Immunodéficience", q: "Y a-t-il une immunodéficience ?" },
     'conditions.autoimmune': { label: "Maladie auto-immune", q: "Y a-t-il une maladie auto-immune ?" },
@@ -47,7 +49,8 @@ export const fr: Dict = {
     'conditions.risk_conditions': { nursing_home: "Réside en établissement médico-social", infant_contact: "Contacts réguliers avec des nourrissons de moins de 6 mois", risk_person_contact: "Contacts réguliers avec des personnes à risque de grippe", health_worker: "Professionnel·le de santé" },
     visit_reason: { routine: "Contrôle de routine", injury: "Blessure", travel: "Voyage", occupational: "Professionnel", patient_request: "Demande de la personne" },
     risk_screen: { pregnant: "Enceinte", autoimmune: "Maladie auto-immune", contraindication_or_allergy_noted: "Contre-indication ou allergie connue à un vaccin" },
-    risk_groups: { influenza_risk: "Grippe", covid_risk: "COVID-19", pneumo_risk: "Pneumocoques", rsv_high_risk: "VRS : risque élevé", rsv_very_high_risk: "VRS : risque très élevé", men_risk: "Méningocoques" },
+    risk_groups: { influenza_risk: "Grippe", covid_risk: "COVID-19", pneumo_risk: "Pneumocoques", rsv_risk: "VRS", rsv_high_risk: "VRS : risque élevé", rsv_very_high_risk: "VRS : risque très élevé", men_risk: "Méningocoques" },
+    rsv_risk_level: { high: "Risque élevé", very_high: "Risque très élevé" },
   },
 
   vaccines: {

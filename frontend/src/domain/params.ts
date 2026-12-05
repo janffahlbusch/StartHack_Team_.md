@@ -25,6 +25,17 @@ export interface ParamDef {
 
 export const VISIT_REASONS = ['routine', 'injury', 'travel', 'occupational', 'patient_request'] as const;
 
+/** RSV is one tick in the risk groups; a follow-up asks for the level, which fills the two backend flags. */
+export const RSV_LEVELS = ['high', 'very_high'] as const;
+export type RsvLevel = (typeof RSV_LEVELS)[number];
+export const RSV_LEVEL_FIELD: Record<RsvLevel, ParamId> = {
+  high: 'conditions.indications.rsv_high_risk',
+  very_high: 'conditions.indications.rsv_very_high_risk',
+};
+const NON_RSV_INDICATIONS = INDICATIONS.filter((k) => k !== 'rsv_high_risk' && k !== 'rsv_very_high_risk');
+/** Options of the risk-group screen, in order: RSV sits where its two levels used to be. */
+export const RISK_GROUP_OPTIONS = ['influenza_risk', 'covid_risk', 'pneumo_risk', 'rsv_risk', 'men_risk'] as const;
+
 /**
  * Questions that fill several backend fields in one step. The option keys of
  * a screen are ticked (true) or not (false) once the card is answered.
@@ -35,7 +46,10 @@ export const SCREENS = {
     autoimmune: 'conditions.autoimmune',
     contraindication_or_allergy_noted: 'conditions.contraindication_or_allergy_noted',
   },
-  risk_groups: Object.fromEntries(INDICATIONS.map((k) => [k, `conditions.indications.${k}`])),
+  risk_groups: {
+    ...Object.fromEntries(NON_RSV_INDICATIONS.map((k) => [k, `conditions.indications.${k}`])),
+    rsv_risk: 'rsv_risk',
+  },
 } as const satisfies Record<string, Record<string, string>>;
 export type ScreenId = keyof typeof SCREENS;
 
@@ -54,7 +68,9 @@ export const PARAMS: ParamDef[] = [
   { id: 'history_known', kind: 'bool' },
   { id: 'entries', kind: 'dose', list: true },
   { id: 'risk_screen', kind: 'multi', options: Object.keys(SCREENS.risk_screen) },
-  { id: 'risk_groups', kind: 'multi', options: INDICATIONS },
+  { id: 'risk_groups', kind: 'multi', options: RISK_GROUP_OPTIONS },
+  { id: 'rsv_risk', kind: 'bool' },
+  { id: 'rsv_risk_level', kind: 'enum', options: RSV_LEVELS },
   { id: 'conditions.pregnant', kind: 'bool', nullable: true },
   { id: 'conditions.immunodeficient', kind: 'bool', nullable: true },
   { id: 'conditions.autoimmune', kind: 'bool', nullable: true },
@@ -73,8 +89,11 @@ export const PARAMS: ParamDef[] = [
 
 export const PARAM_BY_ID = Object.fromEntries(PARAMS.map((p) => [p.id, p])) as Record<ParamId, ParamDef>;
 
-/** Asked by the frontend itself before the engine is called. The canton comes first: its rules apply to everything after. */
-export const BASICS: ParamId[] = ['canton', 'birth_date', 'visit_reason', 'history_known', 'risk_screen', 'risk_groups'];
+/**
+ * Asked by the frontend itself before the engine is called. The canton comes first: its rules apply to everything after.
+ * `rsv_risk_level` is only asked when RSV is ticked in the risk groups; otherwise it counts as answered.
+ */
+export const BASICS: ParamId[] = ['canton', 'birth_date', 'visit_reason', 'history_known', 'risk_screen', 'risk_groups', 'rsv_risk_level'];
 
 export function isParamId(x: string): x is ParamId {
   return x in PARAM_BY_ID;
