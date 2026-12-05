@@ -17,6 +17,7 @@ export function citationIds(result: VaccineResult): (string | null | undefined)[
     ...result.pharmacy.sources,
     ...result.doctor_needed.reasons.map((reason) => reason.source),
     ...result.insurance.sources,
+    ...(result.insurance.upcoming?.sources ?? []),
     ...result.checks.map((check) => check.source),
     ...result.warnings.map((warning) => warning.source),
   ];

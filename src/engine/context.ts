@@ -68,6 +68,11 @@ export class Ctx {
     return new Ctx(this.input, this.rulebook, this.target, this.today, this.doses, o);
   }
 
+  /** Same case evaluated on another date (age and date checks move with it). */
+  on(date: ISODate): Ctx {
+    return new Ctx(this.input, this.rulebook, this.target, date, this.doses, this.overrides);
+  }
+
   /** Rule parameter of this vaccine line, e.g. p("booster_interval_years"). Records its source. */
   p<T = number>(name: string, target: Target = this.target): T {
     const param = this.rulebook.vaccines[target]?.[name] as Param<T> | undefined;

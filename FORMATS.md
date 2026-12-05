@@ -20,7 +20,7 @@ v0.5 accuracy safeguards:
 - `conditions.tbe_series_verified` records whether the pharmacist has checked the documented TBE series against the actual product schedule (`true`, `false`, or `null`). It is not inferred from dose count or entry confirmation.
 - Unclassified, unconfirmed, partially dated and possible duplicate rows require review. Malformed inputs return `unknown` and field paths in the visit's `validation_errors`.
 - The visit result includes `engine_version`, `rules_version`, `evaluated_on`, and optional `rulebook_sha256`. The caller supplies the SHA from `loadRulebook`; it is `null` otherwise.
-- Coverage is `unknown` before the insurance rulebook effective date. The combination of work/travel and other indications remains a clinical-policy review item.
+- Coverage is `unknown` before the insurance rulebook effective date. It then also carries `insurance.upcoming` (`covered`, `reason`, `sources`): the same rules applied on `as_of`, with the age on that date. The combination of work/travel and other indications remains a clinical-policy review item.
 - `same_visit` is `unknown` while individual results, pharmacy permissions or doctor checks are unresolved.
 
 ## 1. Entry: one vaccination line

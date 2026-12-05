@@ -192,6 +192,8 @@ export interface Verdict {
     covered: Coverage;
     reason: Text;
     sources: string[];
+    /** Only before as_of: the same rules applied on as_of (age on that date). Today stays "unknown". */
+    upcoming?: { covered: Coverage; reason: Text; sources: string[] };
   };
   doctor_needed: { value: boolean; reasons: Reason[] };
   checks: Reason[]; // to check before vaccinating (e.g. active shingles healed)

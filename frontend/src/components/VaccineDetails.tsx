@@ -164,8 +164,16 @@ function VerdictDetails({ answer, today, lang, timingStep, reasonSources, source
     pharmacy.conditions_key === 'pharmacy.below_min_age' ? [cantonRow] : pharmacyEvidence;
   const pharmacyReason = pharmacy.conditions_key && formatRuleText({ key: pharmacy.conditions_key }, lang, '');
   const pharmacyLabel = `${t.ui.pharmacy.title} · ${CANTON_BY_CODE[pharmacy.canton]?.name ?? pharmacy.canton}`;
-  const coverageDate = fmt(copy.asOf, { date: formatDate(insurance.as_of) });
-  const coverageReason = formatRuleText(insurance.reason, lang, '');
+  // Before the OKP rules apply, show what they will say from as_of (computed by the engine).
+  const upcoming = insurance.upcoming;
+  const coverageDate = formatDate(insurance.as_of);
+  const coverageValue = upcoming
+    ? fmt(copy.coverageFrom, { date: coverageDate, value: references.coverage[upcoming.covered] })
+    : references.coverage[insurance.covered];
+  const coverageNote = upcoming
+    ? [formatRuleText(upcoming.reason, lang, ''), copy.notBillableYet]
+    : [formatRuleText(insurance.reason, lang, ''), fmt(copy.asOf, { date: coverageDate })];
+  const coverageSources = upcoming ? upcoming.sources : insurance.sources;
   const nextLabel = nextDose?.earliest ? copy.earliest : t.ui.nextDose;
   const nextValue = nextDose && (nextDose.date <= today ? t.ui.dueNow : formatDate(nextDose.date));
   const dueFromRecommendation = !timingStep && nextDose?.date === today &&
@@ -194,8 +202,8 @@ function VerdictDetails({ answer, today, lang, timingStep, reasonSources, source
             {pharmacy.min_age} {t.ui.years}
           </Row>
         )}
-        <Row label={t.ui.coverage.title} note={[coverageReason, coverageDate].filter(Boolean).join(' · ')} source={sourceButton(t.ui.coverage.title, insurance.sources)}>
-          {references.coverage[insurance.covered]}
+        <Row label={t.ui.coverage.title} note={coverageNote.filter(Boolean).join(' · ')} source={sourceButton(t.ui.coverage.title, coverageSources)}>
+          {coverageValue}
         </Row>
       </dl>
 

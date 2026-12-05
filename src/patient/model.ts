@@ -105,10 +105,12 @@ function resolveWhere(v: Verdict, copy: PatientCopy, lang: PatientLanguage): { t
 
 function resolveCost(v: Verdict, copy: PatientCopy): { text: string; kind: CostKind } {
   const asOf = formatSwissDate(v.insurance.as_of);
-  if (v.insurance.reason.key === "ins.rules_not_yet_effective") {
+  // Before the OKP rules apply, the engine's computed result for that date is used; the texts say "from {asOf}".
+  const ins = v.insurance.upcoming ?? v.insurance;
+  if (ins.reason.key === "ins.rules_not_yet_effective") {
     return { text: copy.costNotYetEffective(asOf), kind: "check" };
   }
-  switch (v.insurance.covered) {
+  switch (ins.covered) {
     case "yes":
       return { text: copy.costCovered(asOf), kind: "covered" };
     case "medical_order_needed":

@@ -68,6 +68,15 @@ describe('accuracy regressions', () => {
   it('does not apply 2027 insurance rules before their effective date', () => {
     expect(run(person({ age:34 }))).toMatchObject({ result:'answer', insurance:{covered:'unknown', reason:{key:'ins.rules_not_yet_effective'}, as_of:'2027-01-01'} });
   });
+  it('computes the 2027 coverage in advance without changing today\'s answer', () => {
+    const before = run(person({ age:34 }));
+    const after = run(person({ age:34, today:'2027-01-01' }));
+    expect(before).toMatchObject({ insurance:{ covered:'unknown', sources:[] } });
+    expect(before.result === 'answer' && after.result === 'answer').toBe(true);
+    if (before.result !== 'answer' || after.result !== 'answer') return;
+    expect(before.insurance.upcoming).toEqual({ covered:after.insurance.covered, reason:after.insurance.reason, sources:after.insurance.sources });
+    expect(after.insurance.upcoming).toBeUndefined();
+  });
   it('does not mark too-close MenB doses complete', () => {
     expect(run(person({ birth_date:'2007-01-01', conditions:{indications:{men_risk:false}}, entries:[entry('men_b','2026-11-01'),entry('men_b','2026-11-02')] }), 'men_b')).toMatchObject({ result:'unknown' });
   });

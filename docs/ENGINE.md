@@ -60,7 +60,7 @@ Note: the anon key is public, so anyone with the URL can read the rulebook. It c
 - **Confirmed booklet without an entry** for a vaccine counts as "never vaccinated" (team decision D-1).
 - **TBE series:** incomplete records require product/schedule review. For a documented three-dose series, the pharmacist must verify the product-specific schedule (`conditions.tbe_series_verified`) before the engine counts it complete. This verification has not yet been independently performed for B1.
 - **Follow-up-only cantons:** a previous date alone does not prove a doctor established the necessary first-dose eligibility; the permission remains `follow_up_only`.
-- **Insurance effective date:** before `insurance_as_of` the engine returns coverage `unknown`, rather than applying 2027 rules to the 2026 demo date. A work/travel exclusion is checked independently of a doctor order once those rules apply; mixed indications need review.
+- **Insurance effective date:** before `insurance_as_of` the engine returns coverage `unknown`, rather than applying 2027 rules to the 2026 demo date. It also returns `insurance.upcoming`, the result of the same rules evaluated on `insurance_as_of`, so the UI can show "From 01.01.2027: covered". A work/travel exclusion is checked independently of a doctor order once those rules apply; mixed indications need review.
 - **Doctor gates** are checked only when a dose is due now; the first one that applies is shown.
 
 ## Open items
