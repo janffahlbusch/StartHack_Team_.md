@@ -2,17 +2,6 @@ import { preloadReader, readBooklet as readPhotos } from '../../../src/reader';
 import type { Entry, VaccineKey } from '../../../src/engine/types';
 import type { Dose, VaccineCode } from '../types';
 
-/** Fictional sample for demos without photos. */
-export const SAMPLE_BOOKLET: Dose[] = [
-  { vaccine: 'tbe', product: 'Encepur N', date: '2008-04-11', date_precision: 'day', confidence: 'high' },
-  { vaccine: 'tbe', product: 'Encepur N', date: '2008-05-16', date_precision: 'day', confidence: 'high' },
-  { vaccine: 'tbe', product: 'Encepur N', date: '2009-03-20', date_precision: 'day', confidence: 'high' },
-  { vaccine: 'dtpa', product: 'Boostrix', date: '2013-05-02', date_precision: 'day', confidence: 'high' },
-  { vaccine: 'pneumo_pcv13', product: 'Prevenar 13', date: '2016-01-01', date_precision: 'year', confidence: 'low' },
-  { vaccine: 'covid19', product: 'Comirnaty', date: '2023-11-01', date_precision: 'month', confidence: 'medium' },
-  { vaccine: 'influenza', product: 'Fluarix Tetra', date: '2025-10-28', date_precision: 'day', confidence: 'high' },
-];
-
 /**
  * Downloads and compiles the reader models while the pharmacist sets up the visit, so the first
  * scan does not start with a ~100 MB download. Runs once, when the browser is idle.
@@ -22,8 +11,6 @@ export function preloadBookletReader(): void {
   if ('requestIdleCallback' in window) window.requestIdleCallback(start, { timeout: 3000 });
   else setTimeout(start, 1000);
 }
-
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const DOSE_VACCINE: Partial<Record<VaccineKey, VaccineCode>> = {
   covid_19: 'covid19',
@@ -59,19 +46,10 @@ export interface BookletRead {
  * `onEntry` fires as each entry is recognised; `onProgress` reports the reader's stage.
  */
 export async function readBooklet(
-  images: File[] | 'sample',
+  images: File[],
   onEntry?: (dose: Dose, index: number, total: number) => void,
   onProgress?: (stage: string) => void,
 ): Promise<BookletRead> {
-  if (images === 'sample') {
-    await wait(700);
-    for (let i = 0; i < SAMPLE_BOOKLET.length; i++) {
-      await wait(330);
-      onEntry?.(SAMPLE_BOOKLET[i], i, SAMPLE_BOOKLET.length);
-    }
-    await wait(450);
-    return { doses: SAMPLE_BOOKLET.map((d) => ({ ...d })), birthDate: null };
-  }
   const result = await readPhotos(images, { backend: 'paddle', includeRowPreviews: true, onProgress });
   const doses = result.entries.map((e) => toDose(e, result.rowPreviews?.[e.entry_id]));
   doses.forEach((d, i) => onEntry?.(d, i, doses.length));

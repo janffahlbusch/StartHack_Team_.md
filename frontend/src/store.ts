@@ -3,7 +3,8 @@ import { evaluate } from './api/engine';
 import { BASICS, SCREENS, isParamId, isScreen, visitReasonFields, type ParamId, type ScreenId } from './domain/params';
 import { TODAY } from '../../src/settings';
 import { buildPayload, type StoredDose, type Values } from './domain/payload';
-import { CANTON_BY_CODE, type VaccineGroup } from './domain/vaccines';
+import type { VaccineGroup } from './domain/vaccines';
+import type { HandoffWarning } from '../../src/handoff';
 import { LANGS, type ConsultationRequest, type Dose, type EngineResponse, type Lang, type RequiredInput } from './types';
 
 export type Theme = 'dark' | 'light';
@@ -60,7 +61,9 @@ interface State {
   updateScanned: (scanId: string, edits: (Dose & { id: string })[], additional: Dose[], removedIds: string[], birthDate: string | null) => void;
   reset: () => void;
   goHome: () => void;
-  showImportedResults: (request: ConsultationRequest, response: EngineResponse) => void;
+  /** Set when the shown results come from a scanned QR made with other rules. Cleared by a new consultation. */
+  importWarnings: HandoffWarning[];
+  showImportedResults: (request: ConsultationRequest, response: EngineResponse, warnings?: HandoffWarning[]) => void;
   loadPreset: (preset: Preset) => void;
   setLang: (lang: Lang) => void;
   setTheme: (theme: Theme) => void;
@@ -98,9 +101,10 @@ function browserLang(): Lang {
   return LANGS.includes(l) ? l : 'en';
 }
 
+/** A new consultation knows only the date; the canton is the first question. */
 function freshValues(): Values {
   return {
-    canton: stored('piks.canton', (x) => x in CANTON_BY_CODE, 'ZH'),
+    canton: null,
     consultation_date: TODAY,
   };
 }
@@ -201,7 +205,8 @@ export const useStore = create<State>((set, get) => {
   }
 
   function upsertEntry(stream: StreamItem[], param: ParamId): StreamItem[] {
-    // Canton and date are settings of the consultation, shown in the header, not steps of the path.
+    // The date is a setting of the consultation, shown in the header, not a step of the path.
+    // The canton is asked first and so already has its entry.
     if (param === 'canton' || param === 'consultation_date') return stream;
     if (stream.some((i) => i.type === 'entry' && i.param === param && !i.refId)) return stream;
     return [...stream, { id: uid('e'), type: 'entry', param }];
@@ -257,14 +262,16 @@ export const useStore = create<State>((set, get) => {
       highlight: [],
       scanDialog: null,
       dataOpen: false,
+      importWarnings: [],
       request: buildPayload({ lang: get().lang, values, doses: [] }),
     });
   }
 
   return {
     screen: 'home',
+    importWarnings: [],
     lang: initialLang,
-    theme: stored<Theme>('piks.theme', (x) => x === 'dark' || x === 'light', 'dark'),
+    theme: stored<Theme>('piks.theme', (x) => x === 'dark' || x === 'light', 'light'),
     values: initialValues,
     answered: {},
     doses: [],
@@ -393,15 +400,18 @@ export const useStore = create<State>((set, get) => {
       clearConsultation('home');
     },
 
-    showImportedResults(request, response) {
-      set({ screen: 'results', request, response });
+    showImportedResults(request, response, warnings = []) {
+      set({ screen: 'results', request, response, importWarnings: warnings });
     },
 
     loadPreset(preset) {
       get().reset();
       const seq = presetSeq;
-      set({ values: { ...get().values, canton: preset.canton, consultation_date: preset.date } });
-      set({ request: buildPayload(get()) });
+      set({
+        values: { ...get().values, canton: preset.canton, consultation_date: preset.date },
+        answered: { ...get().answered, canton: true },
+      });
+      void run();
       const actions: (() => void)[] = [];
       for (const [param, value] of preset.steps) {
         actions.push(() => get().commit(param, value));

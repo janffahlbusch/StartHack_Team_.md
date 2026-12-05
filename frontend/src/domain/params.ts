@@ -73,8 +73,8 @@ export const PARAMS: ParamDef[] = [
 
 export const PARAM_BY_ID = Object.fromEntries(PARAMS.map((p) => [p.id, p])) as Record<ParamId, ParamDef>;
 
-/** Asked by the frontend itself before the engine is called. */
-export const BASICS: ParamId[] = ['birth_date', 'visit_reason', 'history_known', 'risk_screen', 'risk_groups'];
+/** Asked by the frontend itself before the engine is called. The canton comes first: its rules apply to everything after. */
+export const BASICS: ParamId[] = ['canton', 'birth_date', 'visit_reason', 'history_known', 'risk_screen', 'risk_groups'];
 
 export function isParamId(x: string): x is ParamId {
   return x in PARAM_BY_ID;

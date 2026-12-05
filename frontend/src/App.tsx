@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { DataDrawer } from './components/DataDrawer';
 import { Header } from './components/Header';
 import { Home } from './components/Home';
+import { ImportWarnings } from './components/ImportWarnings';
 import { Outcome } from './components/Outcome';
 import { ScanFlow } from './components/ScanFlow';
 import { Stage } from './components/Stage';
@@ -67,6 +68,8 @@ export default function App() {
           ))}
         </nav>
       )}
+
+      {screen === 'results' && <ImportWarnings />}
 
       {screen === 'home' ? (
         <Home />

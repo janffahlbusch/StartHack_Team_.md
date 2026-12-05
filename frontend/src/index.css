@@ -11,11 +11,13 @@
   --color-surface: var(--surface);
   --color-raised: var(--raised);
   --color-review: var(--review);
+  --color-due: var(--due);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
 }
 
 :root,
-:root[data-theme='dark'],
-:root[data-theme='light'] .vaccine-card-due {
+:root[data-theme='dark'] {
   color-scheme: dark;
   --bg: #000;
   --fg: #fff;
@@ -26,6 +28,10 @@
   --raised: #171717;
   --review: #ff8585;
   --hatch: rgb(255 255 255 / 0.16);
+  /* Verdict colours: used only for the verdict text and the doctor mark. */
+  --due: #4c9dff;
+  --ok: #3ccf7e;
+  --warn: #f5a524;
 }
 :root[data-theme='light'] {
   color-scheme: light;
@@ -38,13 +44,9 @@
   --raised: #ececec;
   --review: #b42318;
   --hatch: rgb(0 0 0 / 0.16);
-}
-
-:root[data-theme='light'] .vaccine-card-due {
-  --surface: #000;
-  --card-ring-gap: #fff;
-  --card-ring: #000;
-  color: var(--fg);
+  --due: #0a6cff;
+  --ok: #12a150;
+  --warn: #d97706;
 }
 
 html,
@@ -116,13 +118,16 @@ input:focus-visible {
 .shimmer {
   animation: shimmer 1.2s ease-in-out infinite;
 }
+/* The scan line fills its frame and moves with transform only, so the
+   compositor keeps it smooth while the booklet reader blocks the main thread.
+   Animating top forced layout and paint on the main thread every frame. */
 @keyframes sweep {
-  0% { top: 4%; }
-  50% { top: 92%; }
-  100% { top: 4%; }
+  0%, 100% { transform: translate3d(0, 4%, 0); }
+  50% { transform: translate3d(0, 92%, 0); }
 }
 .sweep {
   animation: sweep 2.2s cubic-bezier(0.6, 0, 0.4, 1) infinite;
+  will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {

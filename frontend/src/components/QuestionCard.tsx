@@ -8,6 +8,7 @@ import { CANTON_BY_CODE } from '../domain/vaccines';
 import { DICTS, fmt, formatDate } from '../i18n';
 import { displayValue, useStore } from '../store';
 import type { Dose, Lang, VaccineCode } from '../types';
+import { CantonMap } from './CantonMap';
 import { DatePicker } from './DatePicker';
 import { Mark } from './Glyphs';
 import { Button, Icon, Kbd, cx } from './ui';
@@ -70,6 +71,7 @@ export function QuestionCard({ param, layoutId, editing }: { param: ParamId; lay
   const values = useStore((s) => s.values);
   const commit = useStore((s) => s.commit);
   const setActiveParam = useStore((s) => s.setActiveParam);
+  const activeParam = useStore((s) => s.activeParam);
   const t = DICTS[lang];
   const def = PARAM_BY_ID[param];
   const today = values.consultation_date as string;
@@ -86,7 +88,7 @@ export function QuestionCard({ param, layoutId, editing }: { param: ParamId; lay
       body = <MultiChoice def={def} lang={lang} initial={(current as string[] | undefined) ?? []} onDone={done} />;
       break;
     case 'canton':
-      body = <CantonChoice lang={lang} current={current as string} onPick={done} />;
+      body = <CantonChoice lang={lang} current={(current as string | null | undefined) ?? null} onPick={done} />;
       break;
     case 'date':
       body = <DateAnswer def={def} lang={lang} today={today} initial={current as string | null | undefined} onDone={done} />;
@@ -103,7 +105,7 @@ export function QuestionCard({ param, layoutId, editing }: { param: ParamId; lay
       <CardHeader
         label={editing ? `${t.ui.card.change} · ${t.params[param].label}` : t.params[param].label}
         question={t.params[param].q}
-        onCancel={editing || param === 'canton' || param === 'consultation_date' ? () => setActiveParam(null) : undefined}
+        onCancel={editing || activeParam === param ? () => setActiveParam(null) : undefined}
       />
       {body}
     </CardShell>
@@ -266,41 +268,68 @@ function MultiChoice({ def, lang, initial, onDone }: { def: ParamDef; lang: Lang
 
 /* ---- canton ---------------------------------------------------------- */
 
-function CantonChoice({ lang, current, onPick }: { lang: Lang; current: string; onPick: (v: string) => void }) {
+function CantonChoice({ lang, current, onPick }: { lang: Lang; current: string | null; onPick: (v: string) => void }) {
   const t = DICTS[lang];
   const [q, setQ] = useState('');
-  const all = optionsFor(PARAM_BY_ID.canton, lang);
-  const list = filterOptions(all, q);
+  const [hover, setHover] = useState<string | null>(null);
+  const searching = q.trim().length > 0;
+  const suggested = current || searching ? null : lastCanton();
+  const list = filterOptions(optionsFor(PARAM_BY_ID.canton, lang), q);
+  const hit = searching ? (list[0]?.key ?? null) : null;
+  // While typing, the search hit leads; otherwise the canton under the pointer.
+  const active = searching ? hit : hover;
+  const shown = active ?? current ?? suggested;
+  const box = useRef<HTMLDivElement>(null);
+
+  function submit() {
+    const pick = hit ?? (searching ? null : (current ?? suggested));
+    if (pick) onPick(pick);
+    else shake(box.current);
+  }
+
   return (
-    <div>
+    <div ref={box}>
       <input
         autoFocus
         value={q}
         onChange={(e) => setQ(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && list[0]) onPick(list[0].value as string);
+          if (e.key === 'Enter') submit();
         }}
         placeholder={t.ui.card.searchCanton}
-        className="mb-3 h-12 w-full rounded-2xl border border-line bg-bg px-4 text-[16px] placeholder:text-faint focus:border-fg"
+        className="mb-4 h-12 w-full rounded-2xl border border-line bg-bg px-4 text-[16px] placeholder:text-faint focus:border-fg"
       />
-      <div className="scroll-quiet grid max-h-[340px] grid-cols-2 gap-1.5 overflow-y-auto sm:grid-cols-3">
-        {list.map((o) => (
-          <button
-            key={o.key}
-            type="button"
-            onClick={() => onPick(o.value as string)}
-            className={cx(
-              'flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-[14px] transition-colors',
-              o.value === current ? 'border-fg bg-fg text-bg' : 'border-line hover:border-fg',
-            )}
-          >
-            <span className="w-7 font-mono text-[12px] opacity-60">{o.key}</span>
-            <span className="truncate font-medium">{CANTON_BY_CODE[o.key]?.name}</span>
-          </button>
-        ))}
+      <CantonMap
+        selected={current}
+        suggested={suggested}
+        active={active}
+        matches={searching ? new Set(list.map((o) => o.key)) : null}
+        onPick={onPick}
+        onHover={setHover}
+      />
+      <div className="mt-3 flex h-6 items-center gap-2 text-[14px]">
+        {shown ? (
+          <>
+            <span className="font-mono text-[12px] text-muted">{shown}</span>
+            <span className="font-medium">{CANTON_BY_CODE[shown]?.name}</span>
+            {shown === suggested && !active && <span className="text-faint">· {t.ui.card.lastCanton}</span>}
+          </>
+        ) : (
+          <span className="text-faint">{searching ? t.ui.card.noCanton : t.ui.card.mapHint}</span>
+        )}
       </div>
     </div>
   );
+}
+
+/** The canton picked in the last consultation on this device, offered as a hint only. */
+function lastCanton(): string | null {
+  try {
+    const code = localStorage.getItem('piks.canton');
+    return code && code in CANTON_BY_CODE ? code : null;
+  } catch {
+    return null;
+  }
 }
 
 /* ---- date ------------------------------------------------------------ */
@@ -349,9 +378,7 @@ function DateAnswer({
         }}
         onSubmit={submit}
         past={def.past}
-        initialView={def.id === 'birth_date' ? 'years' : 'days'}
         showAge={def.id === 'birth_date'}
-        defaultYear={def.id === 'birth_date' ? Number(today.slice(0, 4)) - 50 : undefined}
       />
       <div className="mt-6 flex items-center justify-end gap-3">
         {error && <span className="mr-auto text-[14px] font-medium">{error}</span>}
@@ -517,7 +544,7 @@ function DoseForm() {
               <div className="mb-3 text-[16px] font-medium">
                 {t.ui.card.doseDate} <span className="text-muted">· {t.ui.card.doseDateHint}</span>
               </div>
-              <DatePicker lang={lang} today={today} value={dateText} onChange={setDateText} onSubmit={() => submitDate()} past partial initialView="years" />
+              <DatePicker lang={lang} today={today} value={dateText} onChange={setDateText} onSubmit={() => submitDate()} past partial />
               <div className="mt-5 flex justify-end gap-3">
                 <Button onClick={() => submitDate(true)} className="h-11 border-dashed px-5 text-muted">
                   {t.ui.dateUnknown}

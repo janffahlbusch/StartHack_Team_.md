@@ -128,7 +128,7 @@ describe("handoff QR", () => {
     const { token } = await createHandoff(input, HISTORY, evaluateVisit(input, RULEBOOK));
     expect(await importHandoff(token.slice(0, -6) + "AAAAAA", null)).toMatchObject({ ok: false });
     expect(await importHandoff("https://example.test/", null)).toEqual({ ok: false, error: "malformed" });
-    expect(await importHandoff("H2.abc", null)).toEqual({ ok: false, error: "unsupported_version" });
+    expect(await importHandoff("H9.abc", null)).toEqual({ ok: false, error: "unsupported_version" });
     expect(await importHandoff("H1." + "A".repeat(MAX_TOKEN_CHARS), null)).toEqual({ ok: false, error: "too_large" });
 
     const bad = await encodeHandoff({

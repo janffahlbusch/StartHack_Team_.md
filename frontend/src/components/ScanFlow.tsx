@@ -11,6 +11,7 @@ import { DICTS, fmt, formatDate } from '../i18n';
 import { useStore } from '../store';
 import { VACCINE_CODES, type Dose, type VaccineCode } from '../types';
 import { BookletCamera } from './BookletCamera';
+import { DateField } from './DatePicker';
 import { BookletArt } from './Glyphs';
 import { Button, Icon, IconButton, cx } from './ui';
 import type { Dict } from '../i18n';
@@ -71,7 +72,6 @@ export function ScanFlow() {
   const [cameraOpen, setCameraOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [progress, setProgress] = useState<{ page: number; total: number } | null>(null);
-  const [usedSample, setUsedSample] = useState(false);
   const [birthText, setBirthText] = useState('');
   const [birthInclude, setBirthInclude] = useState(true);
   const [error, setError] = useState<'scanNoEntries' | 'scanFailed' | 'scanTimedOut' | null>(null);
@@ -88,7 +88,6 @@ export function ScanFlow() {
     setRemovedIds([]);
     setProgress(null);
     setError(null);
-    setUsedSample(false);
     setBirthInclude(true);
     birthEdited.current = false;
     const { doses, stream, values } = useStore.getState();
@@ -119,10 +118,10 @@ export function ScanFlow() {
 
   useEffect(() => () => void (image && URL.revokeObjectURL(image)), [image]);
 
-  async function start(source: File[] | 'sample', append = false) {
+  async function start(source: File[], append = false) {
     const id = ++run.current;
     setCameraOpen(false);
-    setImage(source === 'sample' ? null : URL.createObjectURL(source[0]));
+    setImage(URL.createObjectURL(source[0]));
     setReadingRows([]);
     setError(null);
     setStage('reading');
@@ -160,7 +159,6 @@ export function ScanFlow() {
         birthEdited.current = false;
         setBirthText(formatDate(read.birthDate));
         setBirthInclude(true);
-        setUsedSample(source === 'sample');
       } else if (!birthEdited.current && read.birthDate) {
         setBirthText((current) => current.trim() ? current : formatDate(read.birthDate));
       }
@@ -182,7 +180,7 @@ export function ScanFlow() {
   const imagesOf = (files: FileList | null | undefined) =>
     [...(files ?? [])].filter((f) => f.type.startsWith('image/')).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
   const birth = birthText.trim() ? parseDate(birthText, today, true) : null;
-  const showBirth = !!editId || (!knownBirthDate && (!usedSample || !!birthText || rows.some((row) => row.reader)));
+  const showBirth = !!editId || !knownBirthDate;
   const birthBad = showBirth && birthInclude && !!birthText.trim() && (!birth || birth.precision !== 'day' || birth.iso > today);
   const birthNeedsReview = birthInclude && (!birthText.trim() || birthBad);
   const birthLabel = editId ? t.params.birth_date.label : t.ui.scanBirthDate;
@@ -310,14 +308,11 @@ export function ScanFlow() {
                   <p className="-mt-3 text-sm text-muted">{t.ui.fictionalOnly}</p>
                   {error && <p role="alert" className="text-[13px] text-muted">{t.ui[error]}</p>}
                   <div className="flex flex-wrap justify-center gap-2">
-                    <Button variant="solid" onClick={() => fileRef.current?.click()} autoFocus>
+                    <Button variant="solid" onClick={() => setCameraOpen(true)} autoFocus>
                       <Icon.scan />
-                      {t.ui.scanChoose}
+                      {t.ui.scanCamera}
                     </Button>
-                    <Button onClick={() => setCameraOpen(true)}>{t.ui.scanCamera}</Button>
-                    <Button onClick={() => void start('sample')}>
-                      {t.ui.scanSample}
-                    </Button>
+                    <Button onClick={() => fileRef.current?.click()}>{t.ui.scanChoose}</Button>
                   </div>
                 </div>
               </div>
@@ -331,7 +326,9 @@ export function ScanFlow() {
                   ) : (
                     <BookletArt className="h-full w-full text-fg" />
                   )}
-                  <div className="sweep absolute inset-x-0 h-0.5 bg-fg shadow-[0_0_24px_6px_var(--fg)]" />
+                  <div aria-hidden className="sweep pointer-events-none absolute inset-0">
+                    <div className="h-0.5 bg-fg shadow-[0_0_24px_6px_var(--fg)]" />
+                  </div>
                 </div>
                 <div className="min-w-0">
                   <div className="shimmer text-[15px] font-medium">{t.ui.scanReading}</div>
@@ -384,17 +381,21 @@ export function ScanFlow() {
                         </button>
                       )}
                       <span className="text-[14px] font-semibold">{birthLabel}</span>
-                      <input
+                      <DateField
+                        lang={lang}
+                        today={today}
+                        past
                         value={birthText}
-                        onChange={(e) => {
+                        onChange={(text) => {
                           birthEdited.current = true;
-                          setBirthText(e.target.value);
+                          setBirthText(text);
                         }}
                         placeholder={t.ui.datePlaceholder}
                         aria-label={birthLabel}
                         aria-invalid={birthNeedsReview}
-                        className={cx(
-                          'h-9 w-40 rounded-xl border border-line bg-bg px-3 text-[14px] tabular-nums focus:border-fg',
+                        className="w-44"
+                        inputClassName={cx(
+                          'h-9 rounded-xl border border-line bg-bg px-3 text-[14px] tabular-nums focus:border-fg',
                           reviewField,
                         )}
                       />
@@ -455,15 +456,20 @@ export function ScanFlow() {
                               </option>
                             ))}
                           </select>
-                          <input
+                          <DateField
+                            lang={lang}
+                            today={today}
+                            past
+                            partial
                             value={r.dateText}
-                            onChange={(e) => editDate(r, e.target.value)}
+                            onChange={(text) => editDate(r, text)}
                             placeholder={t.ui.datePlaceholder}
                             aria-label={t.ui.stepDate}
                             aria-describedby={impact ? impactId : undefined}
                             aria-invalid={dateNeedsReview}
-                            className={cx(
-                              'relative z-10 col-span-full h-9 min-w-0 rounded-xl border border-line bg-bg px-3 text-[14px] tabular-nums focus:border-fg md:col-span-1',
+                            className="z-10 col-span-full min-w-0 md:col-span-1"
+                            inputClassName={cx(
+                              'h-9 min-w-0 rounded-xl border border-line bg-bg px-3 text-[14px] tabular-nums focus:border-fg',
                               reviewField,
                             )}
                           />
@@ -573,9 +579,8 @@ export function ScanFlow() {
                   </ul>
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-3 border-t border-line px-7 py-4">
-                  <Button onClick={() => fileRef.current?.click()}>{t.ui.scanAddPages}</Button>
                   <Button onClick={() => setCameraOpen(true)}>{t.ui.scanCamera}</Button>
-                  {usedSample && <span className="text-[12px] text-muted">{t.ui.scanSampleNote}</span>}
+                  <Button onClick={() => fileRef.current?.click()}>{t.ui.scanAddPages}</Button>
                   <div className="flex-1" />
                   {editId
                     ? <Button onClick={() => setDialog(null)}>{t.ui.card.cancel}</Button>
