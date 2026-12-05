@@ -20,7 +20,10 @@ const ENTRY_VACCINE: Record<VaccineCode, VaccineKey> = {
   covid19: 'covid_19',
   tbe: 'tbe',
   herpes_zoster: 'herpes_zoster',
+  herpes_zoster_live: 'herpes_zoster_live',
+  tetanus: 'tetanus',
   dt: 'dt',
+  dt_ipv: 'dt_ipv',
   dtpa: 'dtpa',
   dtpa_ipv: 'dtpa_ipv',
   pneumococcal: 'unknown',
@@ -33,28 +36,40 @@ const ENTRY_VACCINE: Record<VaccineCode, VaccineKey> = {
   meningococcal_acwy: 'men_acwy',
   meningococcal_b: 'men_b',
   rsv: 'rsv',
+  other: 'other',
 };
 
+// The UI keeps imprecise dates padded ("2013-06-01" + month); the engine takes only the known parts.
+function entryDate(dose: Dose): string | null {
+  if (!dose.date) return null;
+  if (dose.date_precision === 'day') return dose.date;
+  if (dose.date_precision === 'month') return dose.date.slice(0, 7);
+  if (dose.date_precision === 'year') return dose.date.slice(0, 4);
+  return null;
+}
+
 function toEntries(doses: StoredDose[], historyKnown: boolean | null): Entry[] {
-  return doses.map((dose) => ({
-    entry_id: dose.id,
-    vaccine: ENTRY_VACCINE[dose.vaccine],
-    product_raw: dose.product,
-    page_heading_raw: null,
-    date_raw: dose.date,
-    date: dose.date_precision === 'day' ? dose.date : null,
-    date_precision: dose.date_precision === 'unknown' ? null : dose.date_precision,
-    dose_label: null,
-    lot: null,
-    has_stamp: false,
-    self_reported: historyKnown === false && dose.origin === 'manual',
-    // The review UI records the pharmacist's transcription. Image provenance will
-    // come from the booklet reader when it supplies the original file/page/row.
-    source: { kind: 'manual' },
-    confidence: dose.confidence,
-    issues: [],
-    confirmed_by_pharmacist: dose.origin === 'manual' || dose.confidence !== 'low',
-  }));
+  return doses.map((dose) => {
+    const date = entryDate(dose);
+    return {
+      entry_id: dose.id,
+      vaccine: ENTRY_VACCINE[dose.vaccine],
+      product_raw: dose.product,
+      page_heading_raw: null,
+      date_raw: dose.date,
+      date,
+      date_precision: date ? (dose.date_precision as Entry['date_precision']) : null,
+      dose_label: null,
+      lot: null,
+      has_stamp: dose.reader?.has_stamp ?? false,
+      self_reported: dose.reader?.self_reported ?? (historyKnown === false && dose.origin === 'manual'),
+      source: dose.reader?.source ?? { kind: 'manual' },
+      confidence: dose.confidence,
+      issues: dose.reader?.issues ?? [],
+      // Scanned lines count as confirmed once the pharmacist has checked them (confidence raised from low).
+      confirmed_by_pharmacist: dose.origin === 'manual' || dose.confidence !== 'low',
+    };
+  });
 }
 
 export function buildPayload({ lang, values, doses }: PayloadInput): ConsultationRequest {

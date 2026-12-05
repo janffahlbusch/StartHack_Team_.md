@@ -67,6 +67,10 @@ export const en = {
     meningococcal_acwy: { name: 'Meningococcal ACWY', short: 'MenACWY', aliases: ['meningococcal acwy', 'menacwy', 'acwy', 'meningo'] },
     meningococcal_b: { name: 'Meningococcal B', short: 'MenB', aliases: ['meningococcal b', 'menb'] },
     rsv: { name: 'RSV', short: 'RSV', aliases: ['rsv', 'respiratory syncytial'] },
+    herpes_zoster_live: { name: 'Herpes zoster, live vaccine', short: 'Shingles (live)', aliases: ['zostavax'] },
+    tetanus: { name: 'Tetanus (T)', short: 'T', aliases: ['tetanus only'] },
+    dt_ipv: { name: 'dT with polio (dT-IPV)', short: 'dT-IPV', aliases: ['dt-ipv', 'dt ipv'] },
+    other: { name: 'Other vaccine', short: 'Other', aliases: [] },
   },
 
   groups: {
@@ -157,8 +161,8 @@ export const en = {
     close: 'Close',
 
     scanTitle: 'Scan vaccination booklet',
-    scanDrop: 'Drop a photo of the booklet here',
-    scanChoose: 'Choose photo',
+    scanDrop: 'Drop photos of the booklet here (all pages)',
+    scanChoose: 'Choose photos',
     scanSample: 'Use sample booklet',
     scanReading: 'Reading the booklet',
     scanFound: 'Entries found: {n}',
@@ -167,7 +171,10 @@ export const en = {
     scanLow: 'Information missing',
     scanAdd: 'Add doses ({n})',
     scanBack: 'Scan again',
-    scanSampleNote: 'Sample data. The booklet reader is not connected yet.',
+    scanSampleNote: 'Sample data, not read from a photo.',
+    scanBirthDate: 'Date of birth (page 1)',
+    scanMarkChecked: 'Mark as checked',
+    scanChecked: 'Checked',
     include: 'Include',
     dateUnknown: 'date unknown',
     confidence: { high: 'High', medium: 'Medium', low: 'Low' },
