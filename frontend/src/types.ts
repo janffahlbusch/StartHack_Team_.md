@@ -60,7 +60,6 @@ export interface Dose {
     source: Entry['source'];
     preview?: string; // zoomed crop of the booklet line (data URL)
     correctedDate?: boolean;
-    correctedProduct?: boolean;
     correctedVaccine?: boolean;
   };
 }

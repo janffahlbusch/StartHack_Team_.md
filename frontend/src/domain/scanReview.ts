@@ -32,6 +32,20 @@ export function doseNeedsConfirmation(dose: Pick<Dose, 'vaccine' | 'date' | 'con
     !(reader.correctedVaccine && PRODUCT_ISSUES.has(code)));
 }
 
+/**
+ * The date a newly entered exact date must differ from to count as a correction: the reader's own
+ * exact date. None once the date was corrected, or when only the month or year was read (stored as
+ * the 1st), so any exact date then counts.
+ */
+export function correctionBaseline(dose: Pick<Dose, 'date' | 'date_precision' | 'reader'>): string | null {
+  return dose.reader?.correctedDate || dose.date_precision !== 'day' ? null : dose.date;
+}
+
+/** Only a new exact date corrects the reading; retyping the same date or a partial one does not. */
+export function isDateCorrection(parsed: { iso: string; precision: string }, baseline: string | null): boolean {
+  return parsed.precision === 'day' && parsed.iso !== baseline;
+}
+
 /** What the rules receive as `confirmed_by_pharmacist`. A row without a date or vaccine type never is. */
 export function isDoseConfirmed(dose: Pick<Dose, 'vaccine' | 'date' | 'confidence' | 'reader' | 'confirmed'>): boolean {
   if (dose.date === null || unclassified(dose.vaccine)) return false;

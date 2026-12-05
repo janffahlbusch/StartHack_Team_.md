@@ -6,7 +6,7 @@ import { readBooklet } from '../api/bookletReader';
 import { getRulebook } from '../api/engine';
 import { parseDate } from '../domain/parse';
 import { entryReviewFields } from '../domain/payload';
-import { doseNeedsConfirmation, scanBlocker, scanExclusion, scanTier } from '../domain/scanReview';
+import { correctionBaseline, doseNeedsConfirmation, isDateCorrection, scanBlocker, scanExclusion, scanTier } from '../domain/scanReview';
 import { DISPLAY_CODE } from '../domain/vaccines';
 import { DICTS, fmt, forAudience, formatDate } from '../i18n';
 import { useStore } from '../store';
@@ -29,8 +29,10 @@ interface Row extends Dose {
   storedId?: string;
   dateText: string;
   dateBad: boolean;
-  /** The date when the row was loaded; only a different exact date counts as a correction. */
-  loadedDate: string | null;
+  /** See `correctionBaseline`. */
+  dateBaseline: string | null;
+  /** A row without reader evidence whose date the pharmacist corrected: counts as confirmed while it holds. */
+  dateCorrected?: boolean;
   /** Unset until first shown; then fixed, starting open for rows the engine cannot use. */
   previewOpen?: boolean;
   excluded?: boolean;
@@ -60,7 +62,7 @@ const toRow = (d: Dose, key: string, storedId?: string): Row => ({
   storedId,
   dateText: d.date ? formatDate(d.date, d.date_precision) : '',
   dateBad: false,
-  loadedDate: d.date,
+  dateBaseline: correctionBaseline(d),
 });
 
 export function ScanFlow() {
@@ -211,12 +213,15 @@ export function ScanFlow() {
   function editDate(row: Row, text: string) {
     const parsed = text.trim() ? parseDate(text, today, true) : null;
     if (!text.trim()) {
-      return patch(row.key, { dateText: text, date: null, date_precision: 'unknown', dateBad: false, reader: row.reader && { ...row.reader, correctedDate: false } });
+      return patch(row.key, {
+        dateText: text, date: null, date_precision: 'unknown', dateBad: false, dateCorrected: false,
+        reader: row.reader && { ...row.reader, correctedDate: false },
+      });
     }
     if (!parsed || parsed.iso > today) return patch(row.key, { dateText: text, dateBad: true });
-    // Only a new exact date corrects the reading. Retyping the same date or entering a partial one
-    // still needs Mark as checked, so an accidental edit never confirms a doubtful date.
-    const corrected = parsed.precision === 'day' && parsed.iso !== row.loadedDate;
+    // Retyping the same date or entering a partial one still needs Mark as checked, so an accidental
+    // edit never confirms a doubtful date. Reverting a correction undoes it.
+    const corrected = isDateCorrection(parsed, row.dateBaseline);
     patch(row.key, {
       dateText: text,
       date: parsed.iso,
@@ -224,7 +229,7 @@ export function ScanFlow() {
       dateBad: false,
       reader: row.reader && { ...row.reader, correctedDate: corrected },
       // Rows without reader evidence (demo data) have no findings to clear: a new exact date confirms them.
-      ...(!row.reader && corrected ? { confirmed: true } : {}),
+      dateCorrected: !row.reader && corrected,
     });
   }
 
@@ -244,7 +249,7 @@ export function ScanFlow() {
   }
 
   function review(r: Row) {
-    const current: Row = r.dateBad ? { ...r, date: null, date_precision: 'unknown' } : r;
+    const current: Row = { ...r, confirmed: r.confirmed || !!r.dateCorrected, ...(r.dateBad && { date: null, date_precision: 'unknown' as const }) };
     const needsConfirmation = doseNeedsConfirmation(current);
     const entry = entryReviewFields(current);
     const blocker = scanBlocker(entry, today, impactBirthDate);
@@ -284,8 +289,8 @@ export function ScanFlow() {
     if (!canConfirm) return;
     const additions: Dose[] = [];
     const edits: (Dose & { id: string })[] = [];
-    for (const { storedId, vaccine, product, date, date_precision, confidence, confirmed, reader } of activeRows) {
-      const dose = { vaccine, product: product || null, date, date_precision, confidence, confirmed, reader };
+    for (const { storedId, vaccine, product, date, date_precision, confidence, confirmed, dateCorrected, reader } of activeRows) {
+      const dose = { vaccine, product: product || null, date, date_precision, confidence, confirmed: confirmed || !!dateCorrected, reader };
       if (storedId) edits.push({ ...dose, id: storedId });
       else additions.push(dose);
     }
@@ -558,10 +563,7 @@ export function ScanFlow() {
                           />
                           <input
                             value={r.product ?? ''}
-                            onChange={(e) => patch(r.key, {
-                              product: e.target.value,
-                              reader: r.reader && { ...r.reader, correctedProduct: true },
-                            })}
+                            onChange={(e) => patch(r.key, { product: e.target.value })}
                             placeholder={t.ui.stepProduct}
                             aria-label={t.ui.stepProduct}
                             className={cx(

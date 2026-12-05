@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DICTS } from '../i18n';
 import { LANGS } from '../types';
 import type { Dose } from '../types';
-import { doseNeedsConfirmation, isDoseConfirmed, scanBlocker, scanExclusion, scanTier } from './scanReview';
+import { correctionBaseline, doseNeedsConfirmation, isDateCorrection, isDoseConfirmed, scanBlocker, scanExclusion, scanTier } from './scanReview';
 
 type Reader = NonNullable<Dose['reader']>;
 const scanned = (codes: string[], reader: Partial<Reader> = {}, over: Partial<Dose> = {}): Dose => ({
@@ -43,12 +43,8 @@ describe('rows the pharmacist must confirm', () => {
     expect(doseNeedsConfirmation(scanned(['date_slash', 'product_fuzzy'], { correctedVaccine: true }))).toBe(true);
   });
 
-  it('does not confirm a possibly wrong vaccine when only the product text was edited', () => {
-    expect(doseNeedsConfirmation(scanned(['product_fuzzy'], { correctedProduct: true }))).toBe(true);
-  });
-
   it('never clears self-reported, handwritten or unclear rows by editing fields', () => {
-    const all = { correctedDate: true, correctedProduct: true, correctedVaccine: true };
+    const all = { correctedDate: true, correctedVaccine: true };
     expect(doseNeedsConfirmation(scanned([], { ...all, self_reported: true }))).toBe(true);
     expect(doseNeedsConfirmation(scanned(['handwritten_no_lot'], all))).toBe(true);
     expect(doseNeedsConfirmation(scanned(['marked_unclear'], all))).toBe(true);
@@ -77,6 +73,26 @@ describe('rows the pharmacist must confirm', () => {
   it('never sends a row without a date or vaccine type as confirmed', () => {
     expect(isDoseConfirmed(scanned([], {}, { confirmed: true, date: null }))).toBe(false);
     expect(isDoseConfirmed(scanned([], {}, { confirmed: true, vaccine: 'unknown' }))).toBe(false);
+    expect(isDoseConfirmed(scanned([], {}, { confirmed: true, vaccine: 'pneumococcal' }))).toBe(false);
+  });
+
+  it('counts only a new exact date as a correction of the reading', () => {
+    const exact = scanned(['date_slash'], {}, { date: '2015-04-03', date_precision: 'day' });
+    expect(isDateCorrection({ iso: '2015-04-03', precision: 'day' }, correctionBaseline(exact))).toBe(false);
+    expect(isDateCorrection({ iso: '2015-03-04', precision: 'day' }, correctionBaseline(exact))).toBe(true);
+    expect(isDateCorrection({ iso: '2015-04-01', precision: 'month' }, correctionBaseline(exact))).toBe(false);
+  });
+
+  it('accepts the 1st as a correction of a month- or year-only reading', () => {
+    const yearOnly = scanned(['date_year_only'], {}, { date: '2016-01-01', date_precision: 'year' });
+    expect(correctionBaseline(yearOnly)).toBeNull();
+    expect(isDateCorrection({ iso: '2016-01-01', precision: 'day' }, correctionBaseline(yearOnly))).toBe(true);
+  });
+
+  it('keeps an earlier correction when a saved scan is reopened', () => {
+    const corrected = scanned(['date_slash'], { correctedDate: true }, { date: '2021-05-15', date_precision: 'day' });
+    expect(correctionBaseline(corrected)).toBeNull();
+    expect(isDateCorrection({ iso: '2021-05-15', precision: 'day' }, correctionBaseline(corrected))).toBe(true);
   });
 });
 
