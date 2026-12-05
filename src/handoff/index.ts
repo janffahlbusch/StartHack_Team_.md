@@ -13,10 +13,12 @@ import { evaluateVisit, type Rulebook, type VisitResult } from "../engine";
 import { inputErrors } from "../engine/input-validation";
 import { ENGINE_VERSION } from "../engine/version";
 import { TODAY } from "../settings";
-import type { CounterInput, Coverage, Permission, SameVisit, Status, Target, VaccineResult } from "../engine/types";
+import { TARGETS, type CounterInput, type Coverage, type Permission, type SameVisit, type Status, type Target, type VaccineResult } from "../engine/types";
 
-export const HANDOFF_VERSION = 1;
-const PREFIX = "H1.";
+export const HANDOFF_VERSION = 2;
+const PREFIX = "H2.";
+/** The token keeps only this many hex characters of the rulebook SHA-256: enough to tell editions apart. */
+const SHA_CHARS = 16;
 /** QR version 40 at error correction M holds 2331 bytes; keep room for a URL prefix. */
 export const MAX_TOKEN_CHARS = 2000;
 /** Guard against decompression bombs: a real payload is a few KB. */
@@ -42,7 +44,7 @@ export interface OutputFingerprint {
 }
 
 export interface HandoffPayload {
-  v: typeof HANDOFF_VERSION;
+  v: 1; // in-memory payload shape; the token format is versioned by HANDOFF_VERSION
   created: string; // consultation date of the run that produced it
   rules_version: string;
   engine_version: string;
@@ -108,7 +110,7 @@ export async function evaluateVisitWithHandoff(
 export async function createHandoff(input: CounterInput, history: HistoryStep[], visit: VisitResult, baseUrl?: string): Promise<Handoff> {
   if (!isRunFinished(visit)) throw new Error("run_not_finished");
   const payload: HandoffPayload = {
-    v: HANDOFF_VERSION,
+    v: 1,
     created: visit.evaluated_on,
     rules_version: visit.rules_version,
     engine_version: visit.engine_version,
@@ -144,7 +146,7 @@ export async function importHandoff(
   else {
     if (current.rules_version !== p.rules_version) {
       warnings.push({ code: "rules_version_changed", from: p.rules_version, to: current.rules_version });
-    } else if (current.rulebook_sha256 && p.rulebook_sha256 && current.rulebook_sha256 !== p.rulebook_sha256) {
+    } else if (current.rulebook_sha256 && p.rulebook_sha256 && !current.rulebook_sha256.startsWith(p.rulebook_sha256)) {
       warnings.push({ code: "rulebook_changed", version: p.rules_version });
     }
     const engine = current.engine_version ?? ENGINE_VERSION;
@@ -178,7 +180,7 @@ export function diffOutputs(previous: OutputFingerprint[], current: VaccineResul
 /* ------------------------------------------------------------------ */
 
 export async function encodeHandoff(payload: HandoffPayload): Promise<string> {
-  const bytes = await pipe(new TextEncoder().encode(JSON.stringify(payload)), new CompressionStream("deflate-raw"));
+  const bytes = await pipe(new TextEncoder().encode(JSON.stringify(toWire(payload))), new CompressionStream("deflate-raw"));
   const token = PREFIX + toBase64Url(bytes);
   if (token.length > MAX_TOKEN_CHARS) throw new Error("too_large");
   return token;
@@ -194,13 +196,13 @@ export async function decodeHandoff(
   let payload: unknown;
   try {
     const json = await pipe(fromBase64Url(token.slice(PREFIX.length)), new DecompressionStream("deflate-raw"), MAX_JSON_BYTES);
-    payload = JSON.parse(new TextDecoder().decode(json));
+    const wire: unknown = JSON.parse(new TextDecoder().decode(json));
+    if (Array.isArray(wire) && wire[0] !== HANDOFF_VERSION) return { ok: false, error: "unsupported_version" };
+    payload = fromWire(wire);
   } catch (err) {
     return { ok: false, error: err instanceof Error && err.message === "too_large" ? "too_large" : "malformed" };
   }
-  if (!isObj(payload)) return { ok: false, error: "malformed" };
-  if (payload.v !== HANDOFF_VERSION) return { ok: false, error: "unsupported_version" };
-  if (!isPayloadShape(payload)) return { ok: false, error: "malformed" };
+  if (!isObj(payload) || !isPayloadShape(payload)) return { ok: false, error: "malformed" };
   const input = sanitizeInput(payload.input);
   if (inputErrors(input, input.today ?? TODAY).length) return { ok: false, error: "invalid_input" };
   return { ok: true, payload: { ...payload, input } };
@@ -212,6 +214,137 @@ export function extractToken(scanned: string): string | null {
   const m = s.match(/[#?&]h=([A-Za-z0-9._-]+)/);
   if (m) return m[1];
   return /^[A-Za-z0-9._-]+$/.test(s) ? s : null;
+}
+
+/* ------------------------------------------------------------------ */
+/* Wire format: positional arrays, so the QR stays small enough for a  */
+/* phone or webcam to read. Decoding goes through sanitizeInput, which */
+/* restores every field the wire format leaves out.                    */
+/* ------------------------------------------------------------------ */
+
+const ASKED = [null, "basics", "engine"] as const;
+const RESULTS = ["answer", "follow_up_question", "unknown"];
+const STATUSES = ["up_to_date", "booster_due", "catch_up_needed", "information_missing"];
+const PERMISSIONS = ["allowed", "follow_up_only", "not_in_cantonal_list", "below_min_age", "not_confirmed"];
+const COVERAGES = ["yes", "no", "medical_order_needed", "unknown"];
+const SAME_VISIT = ["allowed", "interval_needed", "unknown"];
+/** Known values become their index; anything else (a newer engine value) stays a string. */
+const code = (table: readonly unknown[], v: unknown) => (v === null || table.indexOf(v) < 0 ? v : table.indexOf(v));
+const uncode = (table: readonly unknown[], v: unknown) => (typeof v === "number" ? table[v] : v);
+const FLAG_STAMP = 1;
+const FLAG_SELF = 2;
+const FLAG_CONFIRMED = 4;
+
+function dropNulls<T extends Record<string, unknown>>(o: T): Partial<T> {
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined)) as Partial<T>;
+}
+
+function toWire(p: HandoffPayload): unknown[] {
+  const i = p.input;
+  const allTargets = i.question.vaccines.length === TARGETS.length && TARGETS.every((t, k) => i.question.vaccines[k] === t);
+  return [
+    HANDOFF_VERSION,
+    p.created,
+    p.rules_version,
+    p.engine_version,
+    p.rulebook_sha256 ? p.rulebook_sha256.slice(0, SHA_CHARS) : null,
+    [
+      i.pharmacy_canton,
+      i.language,
+      i.today ?? null,
+      i.birth_date ?? null,
+      i.age ?? null,
+      i.history_known ?? null,
+      dropNulls({ ...i.conditions, indications: i.conditions.indications && dropNulls(i.conditions.indications as Record<string, unknown>) }),
+      i.entries.map((e) => [
+        e.entry_id,
+        e.vaccine,
+        e.product_raw,
+        e.date,
+        e.date_precision,
+        e.date_raw === e.date ? 0 : e.date_raw,
+        e.dose_label,
+        e.lot,
+        (e.has_stamp ? FLAG_STAMP : 0) | (e.self_reported ? FLAG_SELF : 0) | (e.confirmed_by_pharmacist ? FLAG_CONFIRMED : 0),
+        e.confidence,
+        e.issues.length ? e.issues : 0,
+      ]),
+      allTargets ? 1 : i.question.vaccines,
+    ],
+    p.history.map((h) => [h.param, h.value ?? null, ASKED.indexOf(h.asked)]),
+    [
+      code(SAME_VISIT, p.output.same_visit),
+      p.output.results.map((f) => [
+        code(TARGETS, f.vaccine),
+        code(RESULTS, f.result),
+        code(STATUSES, f.status),
+        code(PERMISSIONS, f.permission),
+        code(COVERAGES, f.covered),
+        f.doctor_needed,
+        f.detail?.startsWith(`${f.vaccine}.`) ? f.detail.slice(f.vaccine.length) : f.detail,
+      ]),
+    ],
+  ];
+}
+
+function fromWire(w: unknown): HandoffPayload {
+  const a = w as any[];
+  const [v, created, rules_version, engine_version, sha, input, history, output] = a;
+  if (!Array.isArray(a) || v !== HANDOFF_VERSION || !Array.isArray(input) || !Array.isArray(history) || !Array.isArray(output)) {
+    throw new Error("malformed");
+  }
+  const [canton, language, today, birth_date, age, history_known, conditions, entries, vaccines] = input;
+  if (!Array.isArray(entries) || !Array.isArray(output[1])) throw new Error("malformed");
+  return {
+    v: 1,
+    created,
+    rules_version,
+    engine_version,
+    rulebook_sha256: sha ?? null,
+    input: {
+      pharmacy_canton: canton,
+      language,
+      ...(today ? { today } : {}),
+      birth_date,
+      age,
+      history_known,
+      conditions: isObj(conditions) ? (conditions as CounterInput["conditions"]) : ({} as CounterInput["conditions"]),
+      entries: entries.map((e: any[]) => ({
+        entry_id: e[0],
+        vaccine: e[1],
+        product_raw: e[2],
+        date: e[3],
+        date_precision: e[4],
+        date_raw: e[5] === 0 ? e[3] : e[5],
+        dose_label: e[6],
+        lot: e[7],
+        has_stamp: (e[8] & FLAG_STAMP) !== 0,
+        self_reported: (e[8] & FLAG_SELF) !== 0,
+        confirmed_by_pharmacist: (e[8] & FLAG_CONFIRMED) !== 0,
+        confidence: e[9],
+        issues: e[10] === 0 ? [] : e[10],
+        page_heading_raw: null,
+        source: { kind: "manual" as const },
+      })),
+      question: { vaccines: vaccines === 1 ? [...TARGETS] : vaccines },
+    },
+    history: history.map((h: any[]) => ({ param: h[0], value: h[1], asked: ASKED[h[2]] })),
+    output: {
+      same_visit: uncode(SAME_VISIT, output[0]),
+      results: output[1].map((f: any[]) => {
+        const vaccine = uncode(TARGETS, f[0]);
+        return {
+          vaccine,
+          result: uncode(RESULTS, f[1]),
+          status: uncode(STATUSES, f[2]),
+          permission: uncode(PERMISSIONS, f[3]),
+          covered: uncode(COVERAGES, f[4]),
+          doctor_needed: f[5],
+          detail: typeof f[6] === "string" && f[6].startsWith(".") ? vaccine + f[6] : f[6],
+        };
+      }),
+    },
+  } as HandoffPayload;
 }
 
 /* ------------------------------------------------------------------ */

@@ -41,7 +41,7 @@ export function ConsultationQr() {
   return (
     <div className="mt-5 flex flex-col items-center gap-2">
       {current?.url ? (
-        <img src={current.url} alt={t.consultationCode} className="h-32 w-32 rounded-xl bg-white p-2 [image-rendering:pixelated]" />
+        <img src={current.url} alt={t.consultationCode} className="h-52 w-52 rounded-xl bg-white p-2" />
       ) : (
         <>
           <span className="grid h-28 w-28 place-items-center rounded-xl border border-dashed border-line bg-bg text-muted">

@@ -98,7 +98,7 @@ export function QrScanner({ onClose }: { onClose: () => void }) {
       const response = await evaluate(request);
       if (signal.aborted) return;
       if (response.validation_errors?.length) throw new Error('Invalid consultation');
-      showImportedResults(request, response);
+      showImportedResults(request, response, imported.warnings);
     } catch {
       if (!signal.aborted) setReading('failed');
     } finally {
