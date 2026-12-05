@@ -5,7 +5,7 @@ import { TODAY } from '../../src/settings';
 import { buildPayload, type StoredDose, type Values } from './domain/payload';
 import { isDoseConfirmed } from './domain/scanReview';
 import type { VaccineGroup } from './domain/vaccines';
-import type { HandoffWarning } from '../../src/handoff';
+import type { HandoffWarning, HistoryStep } from '../../src/handoff';
 import { AUDIENCES, LANGS, type Audience, type ConsultationRequest, type Dose, type EngineResponse, type Lang, type RequiredInput } from './types';
 
 export type Theme = 'dark' | 'light';
@@ -57,7 +57,14 @@ interface State {
   goHome: () => void;
   /** Set when the shown results come from a scanned QR made with other rules. Cleared by a new consultation. */
   importWarnings: HandoffWarning[];
-  showImportedResults: (request: ConsultationRequest, response: EngineResponse, warnings?: HandoffWarning[]) => void;
+  /** Question history carried by an imported QR, so re-sharing from the results screen keeps it. */
+  importedHistory: HistoryStep[];
+  showImportedResults: (
+    request: ConsultationRequest,
+    response: EngineResponse,
+    warnings?: HandoffWarning[],
+    history?: HistoryStep[],
+  ) => void;
   setLang: (lang: Lang) => void;
   setAudience: (audience: Audience) => void;
   setTheme: (theme: Theme) => void;
@@ -267,6 +274,7 @@ export const useStore = create<State>((set, get) => {
       highlight: [],
       scanDialog: null,
       importWarnings: [],
+      importedHistory: [],
       request: buildPayload({ lang: get().lang, values, doses: [] }),
     });
   }
@@ -274,6 +282,7 @@ export const useStore = create<State>((set, get) => {
   return {
     screen: 'home',
     importWarnings: [],
+    importedHistory: [],
     lang: initialLang,
     audience: stored<Audience>('clara.audience', (x) => AUDIENCES.includes(x as Audience), 'pharmacist'),
     theme: stored<Theme>('clara.theme', (x) => x === 'dark' || x === 'light', 'light'),
@@ -404,8 +413,8 @@ export const useStore = create<State>((set, get) => {
       clearConsultation('home');
     },
 
-    showImportedResults(request, response, warnings = []) {
-      set({ screen: 'results', request, response, importWarnings: warnings });
+    showImportedResults(request, response, warnings = [], history = []) {
+      set({ screen: 'results', request, response, importWarnings: warnings, importedHistory: history });
     },
 
     setLang(lang) {

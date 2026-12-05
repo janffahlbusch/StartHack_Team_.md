@@ -87,9 +87,15 @@ export interface VaccineChange {
 /* Output with QR                                                      */
 /* ------------------------------------------------------------------ */
 
-/** True when nothing is left to ask and the input was valid: the moment the QR is offered. */
-export function isRunFinished(visit: VisitResult): boolean {
-  return visit.validation_errors.length === 0 && !visit.results.some((r) => r.result === "follow_up_question");
+/**
+ * True when nothing is left to ask and the input was valid: the moment the QR is offered.
+ * A follow-up question whose field was explicitly answered "unknown" (`value: null` in `history`)
+ * counts as resolved, because the user has already answered it as far as they can.
+ */
+export function isRunFinished(visit: VisitResult, history: readonly HistoryStep[] = []): boolean {
+  if (visit.validation_errors.length > 0) return false;
+  const answeredUnknown = new Set(history.filter((h) => h.value === null).map((h) => h.param));
+  return !visit.results.some((r) => r.result === "follow_up_question" && !answeredUnknown.has(r.question.field));
 }
 
 /**
@@ -102,13 +108,13 @@ export async function evaluateVisitWithHandoff(
   options: { history: HistoryStep[]; rulebook_sha256?: string; baseUrl?: string },
 ): Promise<VisitResult & { handoff: Handoff | null }> {
   const visit = evaluateVisit(input, rulebook, options.rulebook_sha256 ? { rulebook_sha256: options.rulebook_sha256 } : undefined);
-  const handoff = isRunFinished(visit) ? await createHandoff(input, options.history, visit, options.baseUrl) : null;
+  const handoff = isRunFinished(visit, options.history) ? await createHandoff(input, options.history, visit, options.baseUrl) : null;
   return { ...visit, handoff };
 }
 
 /** Build the token and QR for a finished run. Throws if the run is not finished or does not fit a QR. */
 export async function createHandoff(input: CounterInput, history: HistoryStep[], visit: VisitResult, baseUrl?: string): Promise<Handoff> {
-  if (!isRunFinished(visit)) throw new Error("run_not_finished");
+  if (!isRunFinished(visit, history)) throw new Error("run_not_finished");
   const payload: HandoffPayload = {
     v: 1,
     created: visit.evaluated_on,

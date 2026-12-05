@@ -9,7 +9,7 @@ import { yearsBetween } from '../domain/parse';
 import { CANTON_BY_CODE, DISPLAY_CODE, GROUP_OF, isDue } from '../domain/vaccines';
 import { DICTS, fmt, forAudience, formatDate } from '../i18n';
 import { VACCINE_DETAIL_COPY } from '../i18n/vaccineDetails';
-import { basicsMissing, screenValue, useStore } from '../store';
+import { basicsMissing, openQuestions, screenValue, useStore } from '../store';
 import type { Lang } from '../types';
 import { VaccineGlyph } from './Glyphs';
 import { DocumentLinks, type ReaderSelection } from './SourceReader';
@@ -70,6 +70,7 @@ export function Outcome({ onOpenSources, dismissDisabled, recommendationsOnly = 
   const response = useStore((s) => s.response);
   const engine = useStore((s) => s.engine);
   const answered = useStore((s) => s.answered);
+  const stream = useStore((s) => s.stream);
   const highlight = useStore((s) => s.highlight);
   const [expanded, setExpanded] = useState<Target[]>([]);
   const [mobileTarget, setMobileTarget] = useState<Target>();
@@ -108,6 +109,7 @@ export function Outcome({ onOpenSources, dismissDisabled, recommendationsOnly = 
   const copy = ENGINE_COPY[lang];
   const labels = VACCINE_DETAIL_COPY[lang];
   const waiting = !recommendationsOnly && basicsMissing(answered).length > 0;
+  const hasOpenQuestions = !recommendationsOnly && openQuestions({ stream, answered }).length > 0;
   const groupSize = (group: Group) => cards.filter((card) => groupOf(card.state) === group).length;
 
   return (
@@ -128,7 +130,7 @@ export function Outcome({ onOpenSources, dismissDisabled, recommendationsOnly = 
           {waiting && <div className="mt-2 text-[13px] text-muted">{t.ui.waitingBasics}</div>}
         </div>
 
-        {response && !waiting && (
+        {response && !waiting && !hasOpenQuestions && (
           <button
             type="button"
             aria-haspopup="dialog"
