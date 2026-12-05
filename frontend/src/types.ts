@@ -1,4 +1,4 @@
-import type { VisitResult } from '../../src/engine';
+import type { Rulebook, VisitResult } from '../../src/engine';
 import type { CounterInput, Source, Target } from '../../src/engine/types';
 
 /* ------------------------------------------------------------------ */
@@ -62,5 +62,6 @@ export interface RequiredInput {
 
 export interface EngineResponse extends VisitResult {
   required_inputs: RequiredInput[];
+  infoMessages?: Rulebook['messages'];
   sources: Record<string, Source>;
 }

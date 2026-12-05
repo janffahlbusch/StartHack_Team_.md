@@ -14,7 +14,7 @@ export function DataDrawer() {
   const [tab, setTab] = useState<'request' | 'response'>('request');
   const [copied, setCopied] = useState(false);
   const t = DICTS[lang];
-  const { sources: _sourceLookup, ...result } = response ?? {};
+  const { sources: _sourceLookup, infoMessages: _infoMessages, ...result } = response ?? {};
   const data = tab === 'request' ? request : response && result;
   const json = data ? JSON.stringify(data, null, 2) : '';
 

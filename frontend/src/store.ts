@@ -30,6 +30,7 @@ export interface Preset {
 }
 
 interface State {
+  screen: 'home' | 'questionnaire' | 'results';
   lang: Lang;
   theme: Theme;
   values: Values;
@@ -56,6 +57,8 @@ interface State {
   removeDose: (doseId: string) => void;
   addScanned: (doses: Dose[]) => void;
   reset: () => void;
+  goHome: () => void;
+  showImportedResults: (request: ConsultationRequest, response: EngineResponse) => void;
   loadPreset: (preset: Preset) => void;
   setLang: (lang: Lang) => void;
   setTheme: (theme: Theme) => void;
@@ -235,7 +238,29 @@ export const useStore = create<State>((set, get) => {
     set({ values, answered, doses, stream });
   }
 
+  function clearConsultation(screen: State['screen']) {
+    presetSeq++;
+    evalSeq++;
+    const values = freshValues();
+    set({
+      screen,
+      values,
+      answered: {},
+      doses: [],
+      stream: [{ id: uid('q'), type: 'entry', param: BASICS[0], asked: 'basics' }],
+      response: null,
+      engine: 'idle',
+      activeParam: null,
+      recordStage: 'ask',
+      highlight: [],
+      scanOpen: false,
+      dataOpen: false,
+      request: buildPayload({ lang: get().lang, values, doses: [] }),
+    });
+  }
+
   return {
+    screen: 'home',
     lang: initialLang,
     theme: stored<Theme>('piks.theme', (x) => x === 'dark' || x === 'light', 'dark'),
     values: initialValues,
@@ -317,22 +342,15 @@ export const useStore = create<State>((set, get) => {
     },
 
     reset() {
-      presetSeq++;
-      evalSeq++;
-      const values = freshValues();
-      set({
-        values,
-        answered: {},
-        doses: [],
-        stream: [{ id: uid('q'), type: 'entry', param: BASICS[0], asked: 'basics' }],
-        response: null,
-        engine: 'idle',
-        activeParam: null,
-        recordStage: 'ask',
-        highlight: [],
-        scanOpen: false,
-        request: buildPayload({ lang: get().lang, values, doses: [] }),
-      });
+      clearConsultation('questionnaire');
+    },
+
+    goHome() {
+      clearConsultation('home');
+    },
+
+    showImportedResults(request, response) {
+      set({ screen: 'results', request, response });
     },
 
     loadPreset(preset) {
@@ -361,7 +379,7 @@ export const useStore = create<State>((set, get) => {
     setLang(lang) {
       persist('piks.lang', lang);
       set({ lang });
-      void run();
+      if (get().screen === 'questionnaire') void run();
     },
 
     setTheme(theme) {

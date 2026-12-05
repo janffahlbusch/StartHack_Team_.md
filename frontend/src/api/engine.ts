@@ -35,5 +35,5 @@ export async function evaluate(request: ConsultationRequest): Promise<EngineResp
     }
     required.set(field, item);
   }
-  return { ...visit, required_inputs: [...required.values()], sources };
+  return { ...visit, required_inputs: [...required.values()], sources, infoMessages: loaded.rulebook.messages };
 }
