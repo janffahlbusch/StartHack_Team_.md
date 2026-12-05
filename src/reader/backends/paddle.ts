@@ -2,7 +2,14 @@ import { classifyVaccine, vaccineEarliestYear } from "../catalog";
 import { parseSwissDate } from "../dates";
 import { cropPageRegionJpeg, detectStampInkInBoxes, frameInkBoxesInPage, type RectBox } from "../preprocess";
 import type { PixelBox, PreparedPage, RawPageExtraction, RawRow } from "../types";
-import { findOfficialCardTableCrop, normalizeDateRawText, parseOcrBoxesToPage, type OcrBox } from "./layout-parser";
+import {
+  buildRecoveredBandRow,
+  findOfficialCardTableCrop,
+  findOrphanLowConfRowBands,
+  normalizeDateRawText,
+  parseOcrBoxesToPage,
+  type OcrBox,
+} from "./layout-parser";
 
 export const DEFAULT_PADDLE_MODEL = "v5-latin-mobile";
 const STAGE2_PRIMARY_PRESET = "v6-medium";
@@ -264,7 +271,9 @@ async function createStage1Service(
     debugging: { verbose: false, debug: false },
     recognition: {
       charactersDictionary: [],
-      minimumConfidence: options?.minimumConfidence ?? 0.30,
+      // Keep low-confidence detections so readPagesWithPaddle can separate them at minimumConfidence
+      // without silently dropping creased/faded rows.
+      minimumConfidence: 0.0,
       spaceRecovery: options?.spaceRecovery ?? false,
     },
     detection: {
@@ -1029,6 +1038,7 @@ export async function readPagesWithPaddle(
 
   let stage1Failed = false;
   try {
+    const minConf = options?.minimumConfidence ?? 0.30;
     for (let i = 0; i < pages.length; i++) {
       const page = pages[i];
       options?.onProgress?.(`paddle:page-${i + 1}/${pages.length}`);
@@ -1036,20 +1046,25 @@ export async function readPagesWithPaddle(
       const output = await stage1.recognize(toArrayBuffer(page.jpegBuffer), {
         flatten: true,
         noCache: true,
-        minimumConfidence: options?.minimumConfidence ?? 0.30,
+        minimumConfidence: 0.0,
         spaceRecovery: options?.spaceRecovery ?? false,
       });
 
-      const items = output.results ?? (output.lines ? output.lines.flat() : []);
+      const items = (output.results ?? (output.lines ? output.lines.flat() : [])).filter((item) => item.text?.trim());
+      const toOcrBox = (item: PaddleRecognitionItem, ox = 0, oy = 0): OcrBox => ({
+        text: item.text,
+        x0: item.box.x + ox,
+        y0: item.box.y + oy,
+        x1: item.box.x + item.box.width + ox,
+        y1: item.box.y + item.box.height + oy,
+        confidence: item.confidence,
+      });
       let boxes: OcrBox[] = items
-        .filter((item) => item.text?.trim())
-        .map((item) => ({
-          text: item.text,
-          x0: item.box.x,
-          y0: item.box.y,
-          x1: item.box.x + item.box.width,
-          y1: item.box.y + item.box.height,
-        }));
+        .filter((item) => (item.confidence ?? 1) >= minConf)
+        .map((item) => toOcrBox(item));
+      let lowConfBoxes: OcrBox[] = items
+        .filter((item) => (item.confidence ?? 1) < minConf)
+        .map((item) => toOcrBox(item));
 
       // On Official Swiss Cards (BAG 311.230), re-detect the table band below the 60° diagonal headers
       // and inside dark desk margins so DBNet captures all dense rows cleanly.
@@ -1059,19 +1074,16 @@ export async function readPagesWithPaddle(
         const cropOut = await stage1.recognize(toArrayBuffer(cropped.jpegBuffer), {
           flatten: true,
           noCache: true,
-          minimumConfidence: options?.minimumConfidence ?? 0.30,
+          minimumConfidence: 0.0,
           spaceRecovery: options?.spaceRecovery ?? false,
         });
-        const cropItems = cropOut.results ?? (cropOut.lines ? cropOut.lines.flat() : []);
+        const cropItems = (cropOut.results ?? (cropOut.lines ? cropOut.lines.flat() : [])).filter((item) => item.text?.trim());
         const cropBoxes: OcrBox[] = cropItems
-          .filter((item) => item.text?.trim())
-          .map((item) => ({
-            text: item.text,
-            x0: item.box.x + cropped.left,
-            y0: item.box.y + cropped.top,
-            x1: item.box.x + item.box.width + cropped.left,
-            y1: item.box.y + item.box.height + cropped.top,
-          }));
+          .filter((item) => (item.confidence ?? 1) >= minConf)
+          .map((item) => toOcrBox(item, cropped.left, cropped.top));
+        lowConfBoxes = cropItems
+          .filter((item) => (item.confidence ?? 1) < minConf)
+          .map((item) => toOcrBox(item, cropped.left, cropped.top));
         const outsideTable = boxes.filter((b) => {
           const cy = (b.y0 + b.y1) / 2;
           return cy < tableCrop.y0 || cy > tableCrop.y1;
@@ -1133,7 +1145,68 @@ export async function readPagesWithPaddle(
         boxes = [...outsideTable, ...keptCropBoxes, ...keptOrigBoxes];
       }
 
-      rawPages.push(parseOcrBoxesToPage(boxes, page.width, page.height, page.side));
+      const parsedPage = parseOcrBoxesToPage(boxes, page.width, page.height, page.side);
+
+      // Recover or flag any orphan low-confidence row bands between detected rows so creased/faded
+      // rows never vanish silently.
+      if (!parsedPage.is_page1 && parsedPage.rows.length >= 2 && lowConfBoxes.length > 0) {
+        const orphanBands = findOrphanLowConfRowBands(
+          lowConfBoxes,
+          parsedPage.rows,
+          page.width,
+          page.height,
+          tableCrop,
+        );
+        if (orphanBands.length > 0) {
+          const baseRows = [...parsedPage.rows];
+          const addedRows: RawRow[] = [];
+          for (const band of orphanBands) {
+            const padY = Math.max(40, Math.round(page.height * 0.038));
+            const stripBox: PixelBox = {
+              x0: tableCrop ? tableCrop.x0 : 0,
+              y0: Math.max(0, band.y0 - padY),
+              x1: tableCrop ? tableCrop.x1 : page.width,
+              y1: Math.min(page.height, band.y1 + padY),
+            };
+            let recoveredBoxes: OcrBox[] = [];
+            try {
+              const stripCrop = await cropPageRegionJpeg(page, stripBox);
+              const stripOut = await stage1.recognize(toArrayBuffer(stripCrop.jpegBuffer), {
+                flatten: true,
+                noCache: true,
+                minimumConfidence: minConf,
+                spaceRecovery: options?.spaceRecovery ?? false,
+              });
+              const stripItems = (stripOut.results ?? (stripOut.lines ? stripOut.lines.flat() : [])).filter(
+                (item) => item.text?.trim() && (item.confidence ?? 1) >= minConf,
+              );
+              recoveredBoxes = stripItems.map((item) => toOcrBox(item, stripCrop.left, stripCrop.top));
+            } catch {
+              recoveredBoxes = [];
+            }
+            addedRows.push(
+              buildRecoveredBandRow(
+                band,
+                recoveredBoxes,
+                baseRows,
+                page.width,
+                page.height,
+                Boolean(tableCrop),
+              ),
+            );
+          }
+
+          const rowMidY = (r: RawRow): number => {
+            const b = r.row_box ?? r.date_box ?? r.product_box;
+            return b ? (b.y0 + b.y1) / 2 : Number.MAX_SAFE_INTEGER;
+          };
+          parsedPage.rows = [...baseRows, ...addedRows]
+            .sort((a, b) => rowMidY(a) - rowMidY(b))
+            .map((r, idx) => ({ ...r, row: idx + 1 }));
+        }
+      }
+
+      rawPages.push(parsedPage);
     }
   } catch (err) {
     stage1Failed = true;
@@ -1153,6 +1226,17 @@ export async function readPagesWithPaddle(
       if (remaining.tasks.length > 0) {
         options?.onProgress?.(`paddle:stage2:${STAGE2_SECONDARY_PRESET}`);
         await runStage2RecognitionPass(mod, STAGE2_SECONDARY_PRESET, pages, remaining.tasks, remaining.birthYear);
+      }
+    }
+
+    // Clear the unreadable-row placeholder marker if Stage 2 recovered readable text;
+    // any still-missing field continues to be flagged low-confidence by normalizeExtractions.
+    for (const raw of rawPages) {
+      for (const row of raw.rows) {
+        if (row.unclear_reason === "row present but unreadable" && (row.date_raw || row.product_raw)) {
+          row.is_unclear = false;
+          row.unclear_reason = null;
+        }
       }
     }
   }
