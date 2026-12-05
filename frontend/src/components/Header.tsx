@@ -3,19 +3,16 @@ import { useEffect, useRef, useState } from 'react';
 import { PRESETS } from '../demo/presets';
 import { DICTS, formatDate } from '../i18n';
 import { useStore } from '../store';
-import { LANGS } from '../types';
-import { Mark } from './Glyphs';
+import { LANGS, type Lang } from '../types';
 import { Button, Icon, IconButton, cx } from './ui';
 
-export const BRAND = 'Piks';
+export const BRAND = 'Clara';
 
 export function Header() {
   const screen = useStore((s) => s.screen);
   const lang = useStore((s) => s.lang);
   const theme = useStore((s) => s.theme);
-  const canton = useStore((s) => s.request.input.pharmacy_canton);
   const date = useStore((s) => s.request.input.today ?? s.response?.evaluated_on);
-  const busy = useStore((s) => s.engine === 'loading');
   const setLang = useStore((s) => s.setLang);
   const setTheme = useStore((s) => s.setTheme);
   const requestFocus = useStore((s) => s.requestFocus);
@@ -25,37 +22,25 @@ export function Header() {
   const t = DICTS[lang];
 
   return (
-    <header className={cx('flex h-16 shrink-0 items-center gap-2 px-5', screen !== 'home' && 'border-b border-line')}>
+    <header className={cx('flex h-16 shrink-0 items-center gap-1 px-3 sm:gap-2 sm:px-5', screen !== 'home' && 'border-b border-line')}>
       {screen !== 'home' && (
-        <button type="button" onClick={goHome} aria-label={t.ui.home} className="mr-2 flex items-center gap-2.5 rounded-lg">
-          <Mark size={24} busy={busy} />
-          <span className="text-[19px] font-bold tracking-[-0.04em]">{BRAND}</span>
+        <button type="button" onClick={goHome} aria-label={t.ui.home} className="wordmark mr-1 shrink-0 rounded-lg text-[22px] sm:mr-2">
+          {BRAND}
         </button>
       )}
 
       {screen === 'questionnaire' && (
-        <>
-          <button
-            type="button"
-            onClick={() => requestFocus('canton')}
-            title={t.params.canton.label}
-            className="flex h-9 items-center gap-1.5 rounded-full border border-line px-3.5 text-[13px] font-semibold transition-colors hover:border-fg"
-          >
-            {canton || <span className="font-medium text-muted">{t.params.canton.label}</span>}
-            <Icon.chevron width={12} height={12} className="text-muted" />
-          </button>
-          <button
-            type="button"
-            onClick={() => requestFocus('consultation_date')}
-            title={t.params.consultation_date.label}
-            className="hidden h-9 items-center rounded-full border border-line px-3.5 text-[13px] font-medium tabular-nums transition-colors hover:border-fg sm:flex"
-          >
-            {formatDate(date)}
-          </button>
-        </>
+        <button
+          type="button"
+          onClick={() => requestFocus('consultation_date')}
+          title={t.params.consultation_date.label}
+          className="hidden h-9 items-center rounded-full border border-line px-3.5 text-[13px] font-medium tabular-nums transition-colors hover:border-fg sm:flex"
+        >
+          {formatDate(date)}
+        </button>
       )}
       {screen === 'results' && (
-        <span className="text-[13px] tabular-nums text-muted">{canton} · {formatDate(date)}</span>
+        <span className="text-[13px] tabular-nums text-muted">{formatDate(date)}</span>
       )}
       <div className="flex-1" />
 
@@ -77,20 +62,42 @@ export function Header() {
           </button>
         ))}
       </div>
+      {screen !== 'home' && (
+        <label className="relative flex h-9 shrink-0 items-center gap-1 rounded-full border border-line px-3 text-[12px] font-semibold uppercase transition-colors hover:border-fg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fg md:hidden">
+          <span aria-hidden="true">{lang}</span>
+          <Icon.chevron width={10} height={10} className="text-muted" aria-hidden="true" />
+          <select
+            value={lang}
+            onChange={(e) => setLang(e.target.value as Lang)}
+            aria-label={t.ui.language}
+            className="absolute inset-0 cursor-pointer appearance-none opacity-0"
+          >
+            {LANGS.map((l) => (
+              <option key={l} value={l} lang={l}>
+                {DICTS[l].langName}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       {screen === 'questionnaire' && (
         <>
           <DemoMenu />
-          <IconButton onClick={() => setDataOpen(true)} aria-label={t.ui.data} title={t.ui.data}>
-            <Icon.braces />
-          </IconButton>
+          <span className="hidden sm:contents">
+            <IconButton onClick={() => setDataOpen(true)} aria-label={t.ui.data} title={t.ui.data}>
+              <Icon.braces />
+            </IconButton>
+          </span>
         </>
       )}
-      <IconButton onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={t.ui.theme} title={t.ui.theme}>
-        {theme === 'dark' ? <Icon.sun /> : <Icon.moon />}
-      </IconButton>
+      <span className={screen === 'home' ? 'contents' : 'hidden sm:contents'}>
+        <IconButton onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={t.ui.theme} title={t.ui.theme}>
+          {theme === 'dark' ? <Icon.sun /> : <Icon.moon />}
+        </IconButton>
+      </span>
       {screen !== 'home' && (
-        <Button size="sm" variant="solid" onClick={reset} aria-label={t.ui.newPatient} className="ml-1">
+        <Button size="sm" variant="solid" onClick={reset} aria-label={t.ui.newPatient} className="ml-1 shrink-0">
           <Icon.refresh width={13} height={13} />
           <span className="hidden sm:inline">{t.ui.newPatient}</span>
         </Button>

@@ -98,6 +98,16 @@ function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   return copy;
 }
 
+// Cross-origin isolated pages (COOP/COEP headers, see vercel.json) get multithreaded WASM, which
+// measured faster and steadier than WebGPU on an integrated GPU; without isolation WASM is
+// single-threaded, so WebGPU is preferred when the device has it.
+async function webExecutionProviders(mod: PaddleModuleLike): Promise<string[]> {
+  if (globalThis.crossOriginIsolated) {
+    return ["wasm"];
+  }
+  return (await mod.getDefaultWebExecutionProviders?.()) ?? ["wasm"];
+}
+
 function resolveModelPreset(mod: PaddleModuleLike, presetName: string): ModelUrlsLike {
   const fromPreset = mod.MODEL_PRESETS?.[presetName];
   if (fromPreset) {
@@ -132,6 +142,33 @@ async function fetchModelBytes(url: string, mirrorFn?: (u: string) => string | n
     }
   }
   throw new Error(`Failed to fetch PaddleOCR resource ${url}: ${String(lastErr)}`);
+}
+
+// Browser model cache. A cold scan otherwise downloads ~100 MB of models from Hugging Face
+// (the Stage-2 v6-medium recogniser alone is 77 MB). Bytes are kept in Cache Storage so later
+// visits start from disk, and each URL is fetched once per page load even when preload and a
+// scan ask for it at the same time. Only public model files are cached, never booklet data.
+const MODEL_CACHE_NAME = "piks-ocr-models-v1";
+const browserModelBytes = new Map<string, Promise<ArrayBuffer>>();
+
+function fetchBrowserModelBytes(url: string, mirrorFn?: (u: string) => string | null): Promise<ArrayBuffer> {
+  let pending = browserModelBytes.get(url);
+  if (!pending) {
+    pending = (async () => {
+      const cache = await globalThis.caches?.open(MODEL_CACHE_NAME).catch(() => undefined);
+      const hit = await cache?.match(url).catch(() => undefined);
+      if (hit?.ok) {
+        return hit.arrayBuffer();
+      }
+      const bytes = await fetchModelBytes(url, mirrorFn);
+      await cache?.put(url, new Response(bytes.slice(0))).catch(() => undefined);
+      return bytes;
+    })();
+    pending.catch(() => browserModelBytes.delete(url));
+    browserModelBytes.set(url, pending);
+  }
+  // Callers may hand the buffer to a worker, which detaches it: give each one its own copy.
+  return pending.then((bytes) => bytes.slice(0));
 }
 
 async function ensureNodeCachedFile(
@@ -175,9 +212,18 @@ async function createStage1Service(
 ): Promise<PaddleServiceLike> {
   const isBrowser = typeof window !== "undefined";
   const presetUrls = resolveModelPreset(mod, presetName);
-  let modelConfig: ModelUrlsLike = presetUrls;
+  let modelConfig: ModelUrlsLike | Record<keyof ModelUrlsLike, ArrayBuffer> = presetUrls;
+  let sessionOptions: Record<string, unknown> | undefined;
 
-  if (!isBrowser) {
+  if (isBrowser) {
+    const [detection, recognition, charactersDictionary] = await Promise.all([
+      fetchBrowserModelBytes(presetUrls.detection, mod.mirrorUrl),
+      fetchBrowserModelBytes(presetUrls.recognition, mod.mirrorUrl),
+      fetchBrowserModelBytes(presetUrls.charactersDictionary, mod.mirrorUrl),
+    ]);
+    modelConfig = { detection, recognition, charactersDictionary };
+    sessionOptions = { executionProviders: await webExecutionProviders(mod), graphOptimizationLevel: "all" };
+  } else {
     const pathMod = await import(/* @vite-ignore */ "node:path");
     const cacheDir = pathMod.resolve(process.cwd(), "node_modules", ".cache", "ppu-paddle-ocr");
     const [detPath, recPath, dictPath] = await Promise.all([
@@ -204,6 +250,7 @@ async function createStage1Service(
       maxSideLength: options?.maxSideLength ?? 1400,
     },
     ...(options?.processingEngine ? { processing: { engine: options.processingEngine } } : {}),
+    ...(sessionOptions ? { session: sessionOptions } : {}),
   });
   await service.initialize();
   return service;
@@ -397,8 +444,8 @@ async function createRecognitionPassSession(
 
   if (isBrowser) {
     const [recBuf, dictBuf, loadedOrt] = await Promise.all([
-      fetchModelBytes(urls.recognition, mod.mirrorUrl),
-      fetchModelBytes(urls.charactersDictionary, mod.mirrorUrl),
+      fetchBrowserModelBytes(urls.recognition, mod.mirrorUrl),
+      fetchBrowserModelBytes(urls.charactersDictionary, mod.mirrorUrl),
       import("onnxruntime-web") as unknown as Promise<OrtModuleLike>,
     ]);
     recBytes = new Uint8Array(recBuf);
@@ -420,9 +467,7 @@ async function createRecognitionPassSession(
   }
 
   const dict = dictText.split(/\r?\n/);
-  const providers = isBrowser
-    ? ((await mod.getDefaultWebExecutionProviders?.()) ?? ["wasm"])
-    : ["cpu"];
+  const providers = isBrowser ? await webExecutionProviders(mod) : ["cpu"];
 
   let session: OrtSessionLike;
   try {
@@ -519,7 +564,8 @@ async function runStage2RecognitionPass(
     return;
   }
 
-  const { session, recognizer, dict } = await createRecognitionPassSession(mod, presetName);
+  const { recognizer, dict, done } = await acquireRecognitionPassSession(mod, presetName);
+  let failed = false;
   try {
     const byPage = new Map<number, Stage2Task[]>();
     for (const task of tasks) {
@@ -629,9 +675,99 @@ async function runStage2RecognitionPass(
         );
       }
     }
+  } catch (err) {
+    failed = true;
+    throw err;
   } finally {
-    await session.release();
+    await done(failed);
   }
+}
+
+// In the browser the OCR sessions stay alive between scans: building them (and compiling the
+// 77 MB Stage-2 model) costs seconds that a counter visit cannot spare. A session that failed is
+// dropped so the next scan starts clean. Node (tests, benchmarks) keeps the release-per-run behaviour.
+const browserStage1 = new Map<string, Promise<PaddleServiceLike>>();
+const browserStage2 = new Map<string, Promise<RecognitionPassSession>>();
+
+type RecognitionPassSession = Awaited<ReturnType<typeof createRecognitionPassSession>>;
+
+async function acquireStage1Service(
+  mod: PaddleModuleLike,
+  presetName: string,
+  options?: ReadPaddleOptions,
+): Promise<{ service: PaddleServiceLike; done: (failed: boolean) => Promise<void> }> {
+  if (typeof window === "undefined") {
+    const service = await createStage1Service(mod, presetName, options);
+    return { service, done: () => service.destroy() };
+  }
+  const key = JSON.stringify([
+    presetName,
+    options?.minimumConfidence,
+    options?.spaceRecovery,
+    options?.maxSideLength,
+    options?.processingEngine,
+  ]);
+  let pending = browserStage1.get(key);
+  if (!pending) {
+    pending = createStage1Service(mod, presetName, options);
+    pending.catch(() => browserStage1.delete(key));
+    browserStage1.set(key, pending);
+  }
+  const service = await pending;
+  return {
+    service,
+    done: async (failed) => {
+      if (failed && browserStage1.get(key) === pending) {
+        browserStage1.delete(key);
+        await service.destroy().catch(() => undefined);
+      }
+    },
+  };
+}
+
+async function acquireRecognitionPassSession(
+  mod: PaddleModuleLike,
+  presetName: string,
+): Promise<RecognitionPassSession & { done: (failed: boolean) => Promise<void> }> {
+  if (typeof window === "undefined") {
+    const pass = await createRecognitionPassSession(mod, presetName);
+    return { ...pass, done: () => pass.session.release() };
+  }
+  let pending = browserStage2.get(presetName);
+  if (!pending) {
+    pending = createRecognitionPassSession(mod, presetName);
+    pending.catch(() => browserStage2.delete(presetName));
+    browserStage2.set(presetName, pending);
+  }
+  const pass = await pending;
+  return {
+    ...pass,
+    done: async (failed) => {
+      if (failed && browserStage2.get(presetName) === pending) {
+        browserStage2.delete(presetName);
+        await pass.session.release().catch(() => undefined);
+      }
+    },
+  };
+}
+
+/**
+ * Starts downloading and compiling the default reader models in the background, so the first
+ * scan of a visit does not wait for them. Browser only; safe to call more than once. Errors are
+ * swallowed here: a scan retries the same steps and reports any failure itself.
+ */
+export function preloadPaddleReader(): Promise<void> {
+  if (typeof window === "undefined") {
+    return Promise.resolve();
+  }
+  return loadPaddleModule()
+    .then(async (mod) => {
+      // Stage 1 first: it is needed for every page, Stage 2 only for uncertain fields.
+      await acquireStage1Service(mod, DEFAULT_PADDLE_MODEL);
+      await acquireRecognitionPassSession(mod, STAGE2_PRIMARY_PRESET);
+      await acquireRecognitionPassSession(mod, STAGE2_SECONDARY_PRESET);
+    })
+    .catch(() => undefined);
 }
 
 /**
@@ -645,9 +781,10 @@ export async function readPagesWithPaddle(
   options?.onProgress?.(`paddle:initializing:${modelName}`);
 
   const mod = await loadPaddleModule();
-  const stage1 = await createStage1Service(mod, modelName, options);
+  const { service: stage1, done: releaseStage1 } = await acquireStage1Service(mod, modelName, options);
   const rawPages: RawPageExtraction[] = [];
 
+  let stage1Failed = false;
   try {
     for (let i = 0; i < pages.length; i++) {
       const page = pages[i];
@@ -712,8 +849,11 @@ export async function readPagesWithPaddle(
 
       rawPages.push(parseOcrBoxesToPage(boxes, page.width, page.height, page.side));
     }
+  } catch (err) {
+    stage1Failed = true;
+    throw err;
   } finally {
-    await stage1.destroy();
+    await releaseStage1(stage1Failed);
   }
 
   const enableStage2 = options?.stage2 ?? (modelName === DEFAULT_PADDLE_MODEL);

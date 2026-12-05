@@ -1,4 +1,4 @@
-# Piks frontend
+# Clara frontend
 
 Run `npm install` and `npm run dev` from the repository root. The root
 `.env.local` holds `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (the public
@@ -26,8 +26,10 @@ confirmed dose entries are kept in memory. Only rulebook data is fetched.
 `src/api/consultationQr.ts` is the integration point for the QR service. The
 two adapters currently return `null`, which the UI reports as unavailable.
 
-- `importConsultationQr(frame, signal)` receives one PNG frame from the
-  camera and returns a validated `ConsultationRequest`. The frontend evaluates
+- The scanner reads the live camera continuously (`createQrReader`, native
+  `BarcodeDetector` where available, jsQR otherwise) and imports the first
+  code it sees; there is no scan button.
+- `importConsultationQr(text, signal)` receives the scanned QR text and returns a validated `ConsultationRequest`. The frontend evaluates
   it locally with the existing rulebook and opens the recommendations directly.
   The request supplies the pharmacy canton and consultation date for the result.
 - `createConsultationQr(request, signal)` receives the completed request and

@@ -1,10 +1,11 @@
-import type { VaccineKey } from "../engine/types";
+import type { ReaderIssueCode, VaccineKey } from "../engine/types";
 
 export interface VaccineClassification {
   vaccine: VaccineKey;
   matched: boolean;
   fuzzy?: boolean;
   unclearReason: string | null;
+  unclearCode: ReaderIssueCode | null;
 }
 
 const VACCINE_RULES: ReadonlyArray<{ vaccine: VaccineKey; patterns: RegExp[] }> = [
@@ -369,12 +370,12 @@ function matchSwissBrandFuzzy(trimmed: string): VaccineKey | null {
  */
 export function classifyVaccine(productRaw: string | null): VaccineClassification {
   if (!productRaw) {
-    return { vaccine: "unknown", matched: false, fuzzy: false, unclearReason: "missing product text" };
+    return { vaccine: "unknown", matched: false, fuzzy: false, unclearReason: "missing product text", unclearCode: "product_missing" };
   }
 
   const trimmed = productRaw.trim();
   if (!trimmed || /[…?]/.test(trimmed) || trimmed.replace(/[^a-z0-9]/gi, "").length < 2) {
-    return { vaccine: "unknown", matched: false, fuzzy: false, unclearReason: "blurred or truncated product text" };
+    return { vaccine: "unknown", matched: false, fuzzy: false, unclearReason: "blurred or truncated product text", unclearCode: "product_truncated" };
   }
 
   // If ".." appears in a product string (e.g. truncated "Dukor.. 2x"), reject unless an intact
@@ -388,28 +389,28 @@ export function classifyVaccine(productRaw: string | null): VaccineClassificatio
       const intactLower = foldAscii(intactTokens);
       for (const entry of SWISS_BRAND_LEXICON) {
         if (new RegExp(`\\b${entry.brand}\\b`, "i").test(intactLower)) {
-          return { vaccine: entry.vaccine, matched: true, fuzzy: false, unclearReason: null };
+          return { vaccine: entry.vaccine, matched: true, fuzzy: false, unclearReason: null, unclearCode: null };
         }
       }
     }
-    return { vaccine: "unknown", matched: false, fuzzy: false, unclearReason: "blurred or truncated product text" };
+    return { vaccine: "unknown", matched: false, fuzzy: false, unclearReason: "blurred or truncated product text", unclearCode: "product_truncated" };
   }
 
   for (const rule of VACCINE_RULES) {
     if (rule.patterns.some((pattern) => pattern.test(trimmed))) {
-      return { vaccine: rule.vaccine, matched: true, fuzzy: false, unclearReason: null };
+      return { vaccine: rule.vaccine, matched: true, fuzzy: false, unclearReason: null, unclearCode: null };
     }
   }
 
   const dtpPolioFuzzy = matchHistoricalDtpPolioFuzzy(trimmed);
   if (dtpPolioFuzzy) {
-    return { vaccine: dtpPolioFuzzy, matched: true, fuzzy: true, unclearReason: null };
+    return { vaccine: dtpPolioFuzzy, matched: true, fuzzy: true, unclearReason: null, unclearCode: null };
   }
 
   const brandFuzzy = matchSwissBrandFuzzy(trimmed);
   if (brandFuzzy) {
-    return { vaccine: brandFuzzy, matched: true, fuzzy: true, unclearReason: null };
+    return { vaccine: brandFuzzy, matched: true, fuzzy: true, unclearReason: null, unclearCode: null };
   }
 
-  return { vaccine: "unknown", matched: false, fuzzy: false, unclearReason: "unrecognized vaccine product" };
+  return { vaccine: "unknown", matched: false, fuzzy: false, unclearReason: "unrecognized vaccine product", unclearCode: "product_unrecognized" };
 }

@@ -19,6 +19,7 @@ export interface CantonalRow {
   canton: string;
   vaccine: string;
   permission: "allowed" | "not_in_cantonal_list" | "follow_up_only";
+  dtpa_ipv_permission?: "listed" | "excluded"; // absent when unconfirmed or on an older rulebook
   min_age: number | null;
   prescription: string | null;
   note: string | null;

@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { maskDate, parseDate, yearsBetween } from '../domain/parse';
 import { DICTS, fmt, formatDate, formatLongDate } from '../i18n';
 import type { Lang } from '../types';
-import { Icon, cx } from './ui';
+import { Icon, cx, prefersTyping } from './ui';
 
 const LOCALES: Record<Lang, string> = { en: 'en-GB', de: 'de-CH', fr: 'fr-CH', it: 'it-CH' };
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -49,7 +49,9 @@ export function DatePicker({
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Focus the field; a prefilled date is selected so that typing replaces it.
+  // Only with a real keyboard: on a phone the on-screen keyboard would cover the calendar.
   useEffect(() => {
+    if (!prefersTyping()) return;
     inputRef.current?.focus({ preventScroll: true });
     inputRef.current?.select();
   }, []);
@@ -281,17 +283,17 @@ function Calendar({
 
   return (
     <div className={cx('rounded-2xl border border-line', compact ? 'p-2.5' : 'p-3', className)}>
-      <div className="mb-2 flex items-center gap-1">
+      <div className="mb-2 flex items-center">
         <NavButton label={t.ui.card.prevMonth} onClick={() => shift(-1)} disabled={cursor.y === FIRST_YEAR && cursor.m === 1} flip />
-        <div className="flex flex-1 items-center justify-center gap-1">
-          <Dropdown label={t.ui.card.month} value={cursor.m} onChange={(m) => show(cursor.y, m)} className="capitalize">
+        <div className="flex flex-1 items-center justify-center">
+          <Dropdown label={t.ui.card.month} value={cursor.m} text={months[cursor.m - 1]} onChange={(m) => show(cursor.y, m)} className="capitalize">
             {months.map((name, i) => (
               <option key={name} value={i + 1} disabled={`${cursor.y}-${pad(i + 1)}` > maxMonth}>
                 {name}
               </option>
             ))}
           </Dropdown>
-          <Dropdown label={t.ui.card.year} value={cursor.y} onChange={(y) => show(y, cursor.m)} className="tabular-nums">
+          <Dropdown label={t.ui.card.year} value={cursor.y} text={yearText} onChange={(y) => show(y, cursor.m)} className="tabular-nums">
             {years.map((y) => (
               <option key={y} value={y}>
                 {y}
@@ -323,7 +325,7 @@ function Calendar({
               aria-pressed={on}
               aria-label={formatDate(iso)}
               className={cx(
-                'mx-auto flex items-center justify-center rounded-full text-[14px] font-medium tabular-nums transition-colors disabled:pointer-events-none disabled:text-faint/50',
+                'mx-auto flex items-center justify-center rounded-full text-[14px] font-medium tabular-nums transition-colors disabled:pointer-events-none disabled:text-faint',
                 compact ? 'h-9 w-9' : 'h-10 w-10',
                 on ? 'bg-fg text-bg' : 'hover:bg-raised',
                 iso === today && !on && 'ring-1 ring-line ring-inset',
@@ -349,33 +351,46 @@ function Calendar({
   );
 }
 
+/**
+ * A month or year picker. The visible text sits in a label as wide as the
+ * current value; the native select lies invisibly on top. A bare select would
+ * be as wide as its longest option ("September") and push the arrows out of
+ * the calendar on a phone.
+ */
 function Dropdown({
   label,
   value,
+  text,
   onChange,
   className,
   children,
 }: {
   label: string;
   value: number;
+  /** The current value as shown. */
+  text: string;
   onChange: (n: number) => void;
   className?: string;
   children: React.ReactNode;
 }) {
   return (
-    <span className="relative">
+    <span
+      className={cx(
+        'relative flex h-9 items-center gap-1 rounded-full border border-transparent px-2 text-[15px] font-semibold transition-colors hover:border-line has-[:focus-visible]:border-fg',
+        className,
+      )}
+    >
+      {text}
+      <Icon.chevron width={12} height={12} className="text-muted" />
       <select
         value={value}
         aria-label={label}
         onChange={(e) => onChange(Number(e.target.value))}
-        className={cx(
-          'h-9 cursor-pointer appearance-none rounded-full border border-transparent bg-transparent pl-3 pr-7 text-[15px] font-semibold transition-colors hover:border-line focus:border-fg',
-          className,
-        )}
+        // 16px keeps iOS from zooming in when the picker opens.
+        className="absolute inset-0 cursor-pointer appearance-none opacity-0 text-[16px]"
       >
         {children}
       </select>
-      <Icon.chevron width={12} height={12} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-muted" />
     </span>
   );
 }

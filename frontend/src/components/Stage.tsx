@@ -208,7 +208,9 @@ export function Stage({ onOpenSources, dismissDisabled }: {
                 key={item.id}
                 data-path-item
                 layout="position"
-                exit={{ opacity: 0, height: 0, transition: { duration: 0.18 } }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1, transition: { duration: 0.2, delay: 0.06 } }}
+                exit={{ opacity: 0, height: 0, transition: { duration: 0.18, ease: [0.4, 0, 0.2, 1] } }}
                 transition={spring}
                 className={cx('flex w-full shrink-0 flex-col items-center', phone && openEdge === item.id && 'relative z-30')}
               >
@@ -237,7 +239,7 @@ export function Stage({ onOpenSources, dismissDisabled }: {
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.div key={cardKey} layout="position" transition={spring} className="flex w-full justify-center">
               {current.kind === 'question' ? (
-                <QuestionCard param={current.param} layoutId={cardKey} editing={current.editing} />
+                <QuestionCard param={current.param} editing={current.editing} />
               ) : current.kind === 'record' ? (
                 <RecordCard />
               ) : (
@@ -459,13 +461,13 @@ function WhyCard({ id, info, target, onOpenSources, overlay = false, onClose }: 
 /* Small boxes                                                         */
 /* ------------------------------------------------------------------ */
 
-function NodeShell({ layoutId, children }: { layoutId: string; children: ReactNode }) {
+/** Settles into the path from below, where the card it summarises just left. */
+function NodeShell({ children }: { children: ReactNode }) {
   return (
     <motion.div
-      layoutId={layoutId}
-      initial={{ opacity: 0, scale: 0.9 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={spring}
+      initial={{ opacity: 0, y: 14, scale: 0.96 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ ...spring, delay: 0.06, opacity: { duration: 0.2, delay: 0.06 } }}
       className="relative w-full max-w-[360px] rounded-[18px] border border-line bg-surface"
     >
       {children}
@@ -493,7 +495,7 @@ function AnswerNode({ item }: { item: EntryItem }) {
   }
 
   return (
-    <NodeShell layoutId={item.id}>
+    <NodeShell>
       <div className="group flex items-center gap-2 px-4 py-2.5">
         <button
           type="button"
@@ -532,7 +534,7 @@ function ScanNode({ item }: { item: ScanItem }) {
   const mine = doses.filter((d) => item.doseIds.includes(d.id));
   const missing = mine.filter((d) => d.confidence === 'low').length;
   return (
-    <NodeShell layoutId={item.id}>
+    <NodeShell>
       <div className="flex items-center pr-3">
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-2 py-2.5 pl-4 pr-2 text-left">
           <div className="min-w-0 flex-1">

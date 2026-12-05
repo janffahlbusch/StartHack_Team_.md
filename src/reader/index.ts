@@ -1,13 +1,16 @@
 // Booklet reader (Maxi). Turns photos into unconfirmed entries 100% in-browser
 // (2-stage PaddleOCR primary, Tesseract emergency fallback).
 // Never persist, upload, or log images or extracted patient data.
-import { DEFAULT_PADDLE_MODEL, readPagesWithPaddle } from "./backends/paddle";
+import { DEFAULT_PADDLE_MODEL, preloadPaddleReader, readPagesWithPaddle } from "./backends/paddle";
 import { readPagesWithTesseract } from "./backends/tesseract";
 import { normalizeExtractions } from "./normalize";
 import { cropRowPreviewDataUrl, preparePages } from "./preprocess";
 import type { PreparedPage, RawPageExtraction, ReadBookletOptions, ReadResult, ReaderBackend } from "./types";
 
 export type { ReadBookletOptions, ReadMeta, ReadResult, ReaderBackend } from "./types";
+
+/** Warms the default (Paddle) reader in the background; see preloadPaddleReader. */
+export const preloadReader = preloadPaddleReader;
 
 async function runBackend(
   backend: Exclude<ReaderBackend, "auto">,

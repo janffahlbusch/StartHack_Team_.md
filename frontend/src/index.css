@@ -90,6 +90,13 @@ input:focus-visible {
   line-height: 0.95;
 }
 
+/* The logo is the name itself, set in Inter Bold. */
+.wordmark {
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
 .scroll-quiet {
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;

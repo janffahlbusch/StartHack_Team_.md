@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit && npm run typecheck --workspace frontend",
     "rules:build": "python3 -I scripts/build_sources.py && python3 -I scripts/build_vaccine_info.py && python3 scripts/build_evidence.py && node scripts/build_rulebook.mjs",
     "rules:evidence": "python3 scripts/build_evidence.py && node scripts/build_rulebook.mjs",
-    "rules:sql": "npm test && node scripts/rulebook_sql.mjs"
+    "rules:sql": "npm test && node scripts/rulebook_sql.mjs",
+    "rules:check-hosted": "node scripts/check_hosted_rulebook.mjs"
   },
   "dependencies": {
     "date-fns": "^4.4.0",

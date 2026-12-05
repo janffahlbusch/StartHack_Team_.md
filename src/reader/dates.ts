@@ -1,11 +1,18 @@
-import type { Confidence } from "../engine/types";
+import type { Confidence, ReaderIssue, ReaderIssueCode } from "../engine/types";
 import { TODAY } from "../settings";
+import { issue, issueText } from "./issues";
 
 export interface ParsedDate {
   date: string | null;
   date_precision: "day" | "month" | "year" | null;
   issues: string[];
+  issueCodes: ReaderIssue[];
   confidenceCap: Confidence;
+}
+
+function withIssues(codes: ReaderIssueCode[]): Pick<ParsedDate, "issues" | "issueCodes"> {
+  const issueCodes = codes.map((code) => issue(code));
+  return { issues: issueCodes.map(issueText), issueCodes };
 }
 
 function isValidCalendarDate(year: number, month: number, day: number): boolean {
@@ -125,7 +132,7 @@ export function parseSwissDate(
     return {
       date: null,
       date_precision: null,
-      issues: ["missing date"],
+      ...withIssues(["date_missing"]),
       confidenceCap: "low",
     };
   }
@@ -151,23 +158,23 @@ export function parseSwissDate(
       if (isValidCalendarDate(year, month, day) && year >= 1900) {
         const iso = `${year}-${pad2(month)}-${pad2(day)}`;
         if (iso <= today) {
-          const issues: string[] = [];
+          const issues: ReaderIssueCode[] = [];
           let confidenceCap: Confidence = "high";
           if (birthYear && year < birthYear) {
-            issues.push("date precedes recorded birth year");
+            issues.push("date_before_birth");
             confidenceCap = "low";
           }
           return {
             date: iso,
             date_precision: "day",
-            issues,
+            ...withIssues(issues),
             confidenceCap,
           };
         }
         return {
           date: null,
           date_precision: null,
-          issues: ["date out of plausible range"],
+          ...withIssues(["date_out_of_range"]),
           confidenceCap: "low",
         };
       }
@@ -183,16 +190,16 @@ export function parseSwissDate(
     if (isValidCalendarDate(year, month, day) && year >= 1900) {
       const iso = `${year}-${pad2(month)}-${pad2(day)}`;
       if (iso <= today) {
-        const issues: string[] = [];
+        const issues: ReaderIssueCode[] = [];
         let confidenceCap: Confidence = "high";
         if (birthYear && year < birthYear) {
-          issues.push("date precedes recorded birth year");
+          issues.push("date_before_birth");
           confidenceCap = "low";
         }
         return {
           date: iso,
           date_precision: "day",
-          issues,
+          ...withIssues(issues),
           confidenceCap,
         };
       }
@@ -204,7 +211,7 @@ export function parseSwissDate(
     return {
       date: null,
       date_precision: null,
-      issues: ["unreadable or invalid date"],
+      ...withIssues(["date_unreadable"]),
       confidenceCap: "low",
     };
   }
@@ -221,7 +228,7 @@ export function parseSwissDate(
       return {
         date: `${year}-${pad2(month)}-${pad2(day)}`,
         date_precision: "day",
-        issues: [],
+        ...withIssues([]),
         confidenceCap: "high",
       };
     }
@@ -232,23 +239,23 @@ export function parseSwissDate(
   if (yearOnly) {
     const year = Number(yearOnly[1]);
     if (year >= 1900 && year <= todayYear) {
-      const issues = ["year-only date"];
+      const issues: ReaderIssueCode[] = ["date_year_only"];
       let confidenceCap: Confidence = "medium";
       if (birthYear && year < birthYear) {
-        issues.push("date precedes recorded birth year");
+        issues.push("date_before_birth");
         confidenceCap = "low";
       }
       return {
         date: String(year),
         date_precision: "year",
-        issues,
+        ...withIssues(issues),
         confidenceCap,
       };
     }
     return {
       date: null,
       date_precision: null,
-      issues: ["unreadable or out-of-range year"],
+      ...withIssues(["date_year_unreadable"]),
       confidenceCap: "low",
     };
   }
@@ -262,7 +269,7 @@ export function parseSwissDate(
       return {
         date: `${year}-${pad2(month)}`,
         date_precision: "month",
-        issues: ["unreadable or missing day in date"],
+        ...withIssues(["date_day_missing"]),
         confidenceCap: "low",
       };
     }
@@ -274,7 +281,7 @@ export function parseSwissDate(
     return {
       date: null,
       date_precision: null,
-      issues: ["unreadable or invalid date"],
+      ...withIssues(["date_unreadable"]),
       confidenceCap: "low",
     };
   }
@@ -296,7 +303,7 @@ export function parseSwissDate(
     return {
       date: null,
       date_precision: null,
-      issues: ["unreadable or invalid date"],
+      ...withIssues(["date_unreadable"]),
       confidenceCap: "low",
     };
   }
@@ -306,31 +313,31 @@ export function parseSwissDate(
     return {
       date: null,
       date_precision: null,
-      issues: ["date out of plausible range"],
+      ...withIssues(["date_out_of_range"]),
       confidenceCap: "low",
     };
   }
 
-  const issues: string[] = [];
+  const issues: ReaderIssueCode[] = [];
   let confidenceCap: Confidence = "high";
 
   if (birthYear && year < birthYear) {
-    issues.push("date precedes recorded birth year");
+    issues.push("date_before_birth");
     confidenceCap = "low";
   }
 
   if (sep1 === "/" || sep2 === "/") {
-    issues.push(isTwoDigitYear ? "slash date format, read as D/M/YY" : "slash date format");
+    issues.push(isTwoDigitYear ? "date_slash_short_year" : "date_slash");
     confidenceCap = "medium";
   } else if (isTwoDigitYear && dayStr.length === 1 && monthStr.length === 1) {
-    issues.push("short date format, read as D.M.YY");
+    issues.push("date_short");
     confidenceCap = "medium";
   }
 
   return {
     date: iso,
     date_precision: "day",
-    issues,
+    ...withIssues(issues),
     confidenceCap,
   };
 }

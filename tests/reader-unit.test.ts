@@ -175,6 +175,7 @@ describe("parseSwissDate (never guesses missing parts)", () => {
     expect(d1.date_precision).toBe("day");
     expect(d1.confidenceCap).toBe("medium");
     expect(d1.issues).toContain("short date format, read as D.M.YY");
+    expect(d1.issueCodes).toEqual([{ code: "date_short" }]);
 
     const d2 = parseSwissDate("19/1/16");
     expect(d2.date).toBe("2016-01-19");
@@ -196,6 +197,7 @@ describe("parseSwissDate (never guesses missing parts)", () => {
     expect(d5.date_precision).toBe("day");
     expect(d5.confidenceCap).toBe("high");
     expect(d5.issues).toEqual([]);
+    expect(d5.issueCodes).toEqual([]);
   });
 
   it("returns null date for unreadable or invalid dates", () => {
@@ -736,7 +738,63 @@ describe("normalizeExtractions & privacy guardrails", () => {
     expect(entries[0].vaccine).toBe("dtpa_ipv");
     expect(entries[0].confidence).toBe("medium");
     expect(entries[0].issues).toContain("fuzzy-matched product from OCR — please verify");
+    expect(entries[0].issue_codes).toContainEqual({ code: "product_fuzzy" });
     expect(entries[0].confirmed_by_pharmacist).toBe(false);
+  });
+
+  it("gives every issue a stable code, in the same order as the English text", () => {
+    const page = {
+      fileName: "B3_Rossi_p1-2.jpg",
+      pageNumber: 2,
+      side: "right" as const,
+      width: 900,
+      height: 1200,
+      jpegBuffer: new Uint8Array(),
+      base64: "",
+    };
+    const { entries } = normalizeExtractions([
+      {
+        page,
+        raw: {
+          is_page1: false,
+          page_heading_raw: null,
+          rows: [
+            { row: 1, date_raw: "?.06.2013", product_raw: "Boos…", has_stamp: false, has_signature: true },
+            { row: 2, date_raw: "12.03.2019", product_raw: "Boostrix", has_stamp: true, is_unclear: true, unclear_reason: "Etikett abgeschnitten" },
+            { row: 3, date_raw: "", product_raw: "Boostrix", has_stamp: true, is_unclear: true, unclear_reason: "Missing date" },
+            { row: 4, date_raw: "", product_raw: "Boostrix", has_stamp: true, is_unclear: true },
+          ],
+        },
+      },
+    ]);
+
+    // Unclear day and clipped label: no guess, low confidence, and coded issues for review.
+    expect(entries[0].date).toBe("2013-06");
+    expect(entries[0].vaccine).toBe("unknown");
+    expect(entries[0].confidence).toBe("low");
+    expect(entries[0].issue_codes).toEqual([
+      { code: "date_day_missing" },
+      { code: "product_truncated" },
+      { code: "stamp_signature_only" },
+    ]);
+    expect(entries[0].issues).toEqual([
+      "unreadable or missing day in date",
+      "blurred or truncated product text",
+      "no official stamp (signature only)",
+    ]);
+
+    // The reader's own note is kept verbatim as a parameter.
+    expect(entries[1].confidence).toBe("low");
+    expect(entries[1].issue_codes).toEqual([{ code: "marked_unclear", params: { reason: "Etikett abgeschnitten" } }]);
+    expect(entries[1].issues).toEqual(["Etikett abgeschnitten"]);
+
+    // A note that repeats a known issue is not listed twice.
+    expect(entries[2].issue_codes).toEqual([{ code: "date_missing" }]);
+    expect(entries[2].confidence).toBe("low");
+
+    expect(entries[3].date).toBeNull();
+    expect(entries[3].issue_codes).toEqual([{ code: "date_missing" }, { code: "marked_unclear" }]);
+    expect(entries[3].issues).toEqual(["missing date", "marked unclear by reader"]);
   });
 
   it("returns empty result on empty image list", async () => {
