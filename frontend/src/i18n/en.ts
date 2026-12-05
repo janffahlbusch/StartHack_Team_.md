@@ -256,7 +256,6 @@ export const en = {
     scanPage: 'Reading page {page} of {total}',
     scanUseBirthDate: 'Use date of birth',
 
-    fictionalOnly: 'Use fictional data only.',
     scanIssue: {
       date: 'The date is incomplete, uses a short format, or could not be read reliably.',
       dateBeforeBirth: 'The recorded date is before the date of birth.',
