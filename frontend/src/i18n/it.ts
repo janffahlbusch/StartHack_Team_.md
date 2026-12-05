@@ -112,7 +112,6 @@ export const it: Dict = {
     newPatient: 'Nuova persona',
     exportPdf: 'Esporta PDF',
     demoPatients: 'Casi dimostrativi',
-    data: 'Dati',
     theme: 'Cambia tema',
     language: 'Lingua',
     demoEngine: 'Motore demo',
@@ -179,13 +178,6 @@ export const it: Dict = {
     cantonConditions: 'Condizioni generali nel cantone {canton}',
     minAge: 'Età minima {n}',
 
-    copy: 'Copia',
-    copied: 'Copiato',
-    request: 'Richiesta',
-    response: 'Risposta',
-    requestHint: 'Ciò che il frontend invia al motore di regole',
-    responseHint: 'Ciò che il motore di regole risponde',
-    noResponse: 'Ancora nessuna risposta. Inserisca prima i dati di base.',
     close: 'Chiudi',
 
     scanTitle: 'Scansiona il libretto di vaccinazione',

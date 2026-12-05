@@ -51,7 +51,6 @@ interface State {
   /** Vaccine groups to emphasise in the results while a path edge is hovered or open. */
   highlight: VaccineGroup[];
   scanDialog: { kind: 'new' } | { kind: 'edit'; scanId: string } | null;
-  dataOpen: boolean;
 
   commit: (param: ParamId, value: unknown) => void;
   removeItem: (itemId: string) => void;
@@ -73,7 +72,6 @@ interface State {
   setRecordStage: (stage: State['recordStage']) => void;
   setHighlight: (groups: VaccineGroup[]) => void;
   setScanDialog: (dialog: State['scanDialog']) => void;
-  setDataOpen: (open: boolean) => void;
   retry: () => void;
 }
 
@@ -275,7 +273,6 @@ export const useStore = create<State>((set, get) => {
       recordStage: 'ask',
       highlight: [],
       scanDialog: null,
-      dataOpen: false,
       importWarnings: [],
       request: buildPayload({ lang: get().lang, values, doses: [] }),
     });
@@ -297,7 +294,6 @@ export const useStore = create<State>((set, get) => {
     recordStage: 'ask',
     highlight: [],
     scanDialog: null,
-    dataOpen: false,
 
     commit(param, value) {
       if (get().activeParam === param) set({ activeParam: null });
@@ -466,7 +462,6 @@ export const useStore = create<State>((set, get) => {
     },
     setHighlight: (highlight) => set({ highlight }),
     setScanDialog: (scanDialog) => set({ scanDialog }),
-    setDataOpen: (dataOpen) => set({ dataOpen }),
     retry: () => void run(),
   };
 });

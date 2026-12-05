@@ -2,7 +2,6 @@ import { preloadBookletReader } from './api/bookletReader';
 import { isDue } from './domain/vaccines';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
-import { DataDrawer } from './components/DataDrawer';
 import { Header } from './components/Header';
 import { Home } from './components/Home';
 import { ImportWarnings } from './components/ImportWarnings';
@@ -22,9 +21,9 @@ export default function App() {
   const showResults = useStore((s) => !!s.response);
   const activeParam = useStore((s) => s.activeParam);
   const due = useStore((s) => s.response?.results.filter(isDue).length ?? 0);
-  const otherOverlayOpen = useStore((s) => s.dataOpen || s.scanDialog !== null);
+  const scanDialogOpen = useStore((s) => s.scanDialog !== null);
   const [reader, setReader] = useState<ReaderSelection>();
-  const dismissDisabled = !!reader || otherOverlayOpen;
+  const dismissDisabled = !!reader || scanDialogOpen;
   const [tab, setTab] = useState<'chat' | 'result'>('chat');
   const t = DICTS[lang];
 
@@ -99,7 +98,6 @@ export default function App() {
         </main>
       )}
 
-      <DataDrawer />
       <ScanFlow />
       {reader && <SourceReader selection={reader} lang={lang} onClose={() => setReader(undefined)} />}
     </div>

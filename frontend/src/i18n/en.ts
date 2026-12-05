@@ -113,7 +113,6 @@ export const en = {
     newPatient: 'New Patient',
     exportPdf: 'Export PDF',
     demoPatients: 'Demo patients',
-    data: 'Data',
     theme: 'Switch theme',
     language: 'Language',
     demoEngine: 'Demo engine',
@@ -180,13 +179,6 @@ export const en = {
     cantonConditions: 'General conditions in {canton}',
     minAge: 'Minimum age {n}',
 
-    copy: 'Copy',
-    copied: 'Copied',
-    request: 'Request',
-    response: 'Response',
-    requestHint: 'What the frontend sends to the rule engine',
-    responseHint: 'What the rule engine answers',
-    noResponse: 'No response yet. Enter the basics first.',
     close: 'Close',
 
     scanTitle: 'Scan vaccination booklet',
