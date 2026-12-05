@@ -398,6 +398,9 @@ export function ScanFlow() {
                       const productNeedsReview = !r.product?.trim() || vaccineNeedsReview || (uncertain && productUncertain);
                       const needsReview = uncertain || dateNeedsReview || vaccineNeedsReview || productNeedsReview;
                       const preview = r.reader?.preview;
+                      const canToggle = !!(preview || editId);
+                      const detailsOpen = r.previewOpen || !canToggle;
+                      const describedBy = impact && detailsOpen ? impactId : undefined;
 
                       return (
                         <li
@@ -411,7 +414,7 @@ export function ScanFlow() {
                             value={r.vaccine}
                             onChange={(e) => patch(r.key, { vaccine: e.target.value as VaccineCode })}
                             aria-label={t.ui.stepVaccine}
-                            aria-describedby={impact ? impactId : undefined}
+                            aria-describedby={describedBy}
                             aria-invalid={vaccineNeedsReview}
                             className={cx('relative z-10 h-9 min-w-0 rounded-xl border border-line bg-bg px-2.5 text-[14px] font-semibold', reviewField)}
                           >
@@ -430,7 +433,7 @@ export function ScanFlow() {
                             onChange={(text) => editDate(r, text)}
                             placeholder={t.ui.datePlaceholder}
                             aria-label={t.ui.stepDate}
-                            aria-describedby={impact ? impactId : undefined}
+                            aria-describedby={describedBy}
                             aria-invalid={dateNeedsReview}
                             className="z-10 col-span-full min-w-0 md:col-span-1"
                             inputClassName={cx(
@@ -471,7 +474,7 @@ export function ScanFlow() {
                                 {needsReview ? t.ui.scanNeedsReview : r.reader?.issues.length ? t.ui.scanChecked : t.ui.confidence[r.confidence]}
                               </span>
                             )}
-                            {(preview || editId) && (
+                            {canToggle && (
                               <IconButton
                                 aria-label={preview ? t.ui.scanPhoto : t.ui.scanEntryDetails}
                                 aria-expanded={r.previewOpen}
@@ -485,7 +488,7 @@ export function ScanFlow() {
                               </IconButton>
                             )}
                           </div>
-                          {impact && (
+                          {impact && detailsOpen && (
                             <div className="col-span-full flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                               <p id={impactId} className="min-w-0 text-[13px] font-medium text-review">
                                 {impact.reason === 'vaccine'
@@ -507,7 +510,7 @@ export function ScanFlow() {
                               )}
                             </div>
                           )}
-                          {r.previewOpen && (preview || editId) && (
+                          {r.previewOpen && canToggle && (
                             <div className="col-span-full flex flex-wrap items-start justify-between gap-2">
                               {preview && <img src={preview} alt={t.ui.scanPhoto} className="max-h-24 max-w-full rounded-lg border border-line" />}
                               {editId && (
@@ -521,7 +524,7 @@ export function ScanFlow() {
                               )}
                             </div>
                           )}
-                          {!!r.reader?.issues.length && (
+                          {detailsOpen && !!r.reader?.issues.length && (
                             <div className="col-span-full space-y-1.5">
                               {r.reader.issues.map((issue) => (
                                 <div
