@@ -729,6 +729,44 @@ describe("normalizeExtractions & privacy guardrails", () => {
     expect(entries[1].confirmed_by_pharmacist).toBe(false);
   });
 
+  it("treats recopié/copié/übertragen as normal documented entries, while flagging lt. Pat / laut Patient / dichiarato as self_reported", () => {
+    const { entries } = normalizeExtractions([
+      {
+        page: {
+          fileName: "B2_Rochat_p1-2.jpg",
+          pageNumber: 2,
+          side: "right",
+          width: 900,
+          height: 1200,
+          jpegBuffer: new Uint8Array(),
+          base64: "",
+        },
+        raw: {
+          is_page1: false,
+          rows: [
+            { row: 1, date_raw: "1977", product_raw: "rappel Tétanos (recopié)", has_stamp: true },
+            { row: 2, date_raw: "12.05.1990", product_raw: "Td copié", has_stamp: true },
+            { row: 3, date_raw: "14.06.1995", product_raw: "Td übertragen", has_stamp: true },
+            { row: 4, date_raw: "1968", product_raw: "Tetanus lt. Pat", has_stamp: false },
+            { row: 5, date_raw: "1972", product_raw: "Tetanus laut Patient", has_stamp: false },
+            { row: 6, date_raw: "1966", product_raw: "Tetano (dichiarato)", has_stamp: false },
+          ],
+        },
+      },
+    ]);
+
+    expect(entries[0]).toMatchObject({ self_reported: false, date: "1977", date_precision: "year", confidence: "medium" });
+    expect(entries[0].issue_codes).toEqual([{ code: "date_year_only" }]);
+    expect(entries[1]).toMatchObject({ self_reported: false, confidence: "high", issues: [] });
+    expect(entries[2]).toMatchObject({ self_reported: false, confidence: "high", issues: [] });
+
+    for (const idx of [3, 4, 5]) {
+      expect(entries[idx].self_reported).toBe(true);
+      expect(entries[idx].confidence).toBe("low");
+      expect(entries[idx].issue_codes).toContainEqual({ code: "self_reported" });
+    }
+  });
+
   it("caps confidence at medium and adds a verification issue when a product matches fuzzily", () => {
     const { entries } = normalizeExtractions([
       {
