@@ -57,7 +57,6 @@ export function ScanFlow() {
   const [cameraOpen, setCameraOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
-  const [usedSample, setUsedSample] = useState(false);
   const [birthText, setBirthText] = useState('');
   const [birthInclude, setBirthInclude] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -73,7 +72,6 @@ export function ScanFlow() {
     setRemovedIds([]);
     setProgress(null);
     setError(null);
-    setUsedSample(false);
     setBirthInclude(true);
     birthEdited.current = false;
     const { doses, stream, values } = useStore.getState();
@@ -103,10 +101,10 @@ export function ScanFlow() {
 
   useEffect(() => () => void (image && URL.revokeObjectURL(image)), [image]);
 
-  async function start(source: File[] | 'sample', append = false) {
+  async function start(source: File[], append = false) {
     const id = ++run.current;
     setCameraOpen(false);
-    setImage(source === 'sample' ? null : URL.createObjectURL(source[0]));
+    setImage(URL.createObjectURL(source[0]));
     setReadingRows([]);
     setError(null);
     setStage('reading');
@@ -130,7 +128,6 @@ export function ScanFlow() {
         birthEdited.current = false;
         setBirthText(formatDate(read.birthDate));
         setBirthInclude(true);
-        setUsedSample(source === 'sample');
       } else if (!birthEdited.current && read.birthDate) {
         setBirthText((current) => current.trim() ? current : formatDate(read.birthDate));
       }
@@ -151,7 +148,7 @@ export function ScanFlow() {
   const imagesOf = (files: FileList | null | undefined) =>
     [...(files ?? [])].filter((f) => f.type.startsWith('image/')).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
   const birth = birthText.trim() ? parseDate(birthText, today, true) : null;
-  const showBirth = !!editId || (!knownBirthDate && (!usedSample || !!birthText || rows.some((row) => row.reader)));
+  const showBirth = !!editId || !knownBirthDate;
   const birthBad = showBirth && birthInclude && !!birthText.trim() && (!birth || birth.precision !== 'day' || birth.iso > today);
   const birthNeedsReview = birthInclude && (!birthText.trim() || birthBad);
   const birthLabel = editId ? t.params.birth_date.label : t.ui.scanBirthDate;
@@ -283,9 +280,6 @@ export function ScanFlow() {
                       {t.ui.scanChoose}
                     </Button>
                     <Button onClick={() => setCameraOpen(true)}>{t.ui.scanCamera}</Button>
-                    <Button onClick={() => void start('sample')}>
-                      {t.ui.scanSample}
-                    </Button>
                   </div>
                 </div>
               </div>
@@ -542,7 +536,6 @@ export function ScanFlow() {
                 <div className="flex shrink-0 flex-wrap items-center gap-3 border-t border-line px-7 py-4">
                   <Button onClick={() => fileRef.current?.click()}>{t.ui.scanAddPages}</Button>
                   <Button onClick={() => setCameraOpen(true)}>{t.ui.scanCamera}</Button>
-                  {usedSample && <span className="text-[12px] text-muted">{t.ui.scanSampleNote}</span>}
                   <div className="flex-1" />
                   {editId
                     ? <Button onClick={() => setDialog(null)}>{t.ui.card.cancel}</Button>

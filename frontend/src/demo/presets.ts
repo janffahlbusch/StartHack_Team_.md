@@ -1,4 +1,3 @@
-import { SAMPLE_BOOKLET } from '../api/bookletReader';
 import type { Preset } from '../store';
 
 /** Prepared cases for the live demo. Each stops where the engine starts asking. */
@@ -14,7 +13,15 @@ export const PRESETS: Preset[] = [
       ['risk_screen', []],
       ['risk_groups', ['influenza_risk', 'covid_risk']],
     ],
-    scanned: SAMPLE_BOOKLET,
+    scanned: [
+      { vaccine: 'tbe', product: 'Encepur N', date: '2008-04-11', date_precision: 'day', confidence: 'high' },
+      { vaccine: 'tbe', product: 'Encepur N', date: '2008-05-16', date_precision: 'day', confidence: 'high' },
+      { vaccine: 'tbe', product: 'Encepur N', date: '2009-03-20', date_precision: 'day', confidence: 'high' },
+      { vaccine: 'dtpa', product: 'Boostrix', date: '2013-05-02', date_precision: 'day', confidence: 'high' },
+      { vaccine: 'pneumo_pcv13', product: 'Prevenar 13', date: '2016-01-01', date_precision: 'year', confidence: 'low' },
+      { vaccine: 'covid19', product: 'Comirnaty', date: '2023-11-01', date_precision: 'month', confidence: 'medium' },
+      { vaccine: 'influenza', product: 'Fluarix Tetra', date: '2025-10-28', date_precision: 'day', confidence: 'high' },
+    ],
   },
   {
     id: 'pregnant',
