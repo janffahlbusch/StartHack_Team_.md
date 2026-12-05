@@ -537,7 +537,7 @@ function DoseForm() {
                 value={product}
                 onChange={(e) => setProduct(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && save()}
-                placeholder="Boostrix"
+                placeholder={t.ui.card.doseProductPlaceholder}
                 className="h-14 w-full rounded-2xl border border-line bg-bg px-5 text-[18px] font-medium placeholder:text-faint focus:border-fg"
               />
               <div className="mt-5 flex justify-end">

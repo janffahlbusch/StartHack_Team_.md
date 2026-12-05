@@ -194,6 +194,7 @@ export const de: Dict = {
       doseDate: 'Wann wurde geimpft?',
       doseDateHint: 'Genaues Datum, Monat oder nur das Jahr',
       doseProduct: 'Produkt, wie im Impfausweis notiert (optional)',
+      doseProductPlaceholder: 'Name oder Kürzel aus dem Impfausweis',
       addDose: 'Dosis hinzufügen',
       dosesAdded: 'Erfasste Dosen: {n}',
       doneTitle: 'Alle Fragen beantwortet',

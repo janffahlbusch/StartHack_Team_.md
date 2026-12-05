@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { PRESETS } from '../demo/presets';
 import { DICTS, formatDate } from '../i18n';
 import { useStore } from '../store';
-import { LANGS } from '../types';
+import { LANGS, type Lang } from '../types';
 import { Mark } from './Glyphs';
 import { Button, Icon, IconButton, cx } from './ui';
 
@@ -23,10 +23,10 @@ export function Header() {
   const t = DICTS[lang];
 
   return (
-    <header className="flex h-16 shrink-0 items-center gap-2 border-b border-line px-5">
-      <div className="mr-2 flex items-center gap-2.5">
+    <header className="flex h-16 shrink-0 items-center gap-1.5 border-b border-line px-3 sm:gap-2 sm:px-5">
+      <div className="mr-1 flex items-center gap-2 sm:mr-2 sm:gap-2.5">
         <Mark size={24} busy={busy} />
-        <span className="text-[19px] font-bold tracking-[-0.04em]">{BRAND}</span>
+        <span className="sr-only text-[19px] font-bold tracking-[-0.04em] min-[400px]:not-sr-only">{BRAND}</span>
       </div>
 
       <button
@@ -66,6 +66,22 @@ export function Header() {
           </button>
         ))}
       </div>
+      <label className="relative flex h-9 shrink-0 items-center gap-1 rounded-full border border-line px-3 text-[12px] font-semibold uppercase transition-colors hover:border-fg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fg md:hidden">
+        <span aria-hidden="true">{lang}</span>
+        <Icon.chevron width={10} height={10} className="text-muted" aria-hidden="true" />
+        <select
+          value={lang}
+          onChange={(e) => setLang(e.target.value as Lang)}
+          aria-label={t.ui.language}
+          className="absolute inset-0 cursor-pointer appearance-none opacity-0"
+        >
+          {LANGS.map((l) => (
+            <option key={l} value={l} lang={l}>
+              {DICTS[l].langName}
+            </option>
+          ))}
+        </select>
+      </label>
 
       <DemoMenu />
       <IconButton onClick={() => setDataOpen(true)} aria-label={t.ui.data} title={t.ui.data}>
