@@ -1,0 +1,403 @@
+{
+  "booklet": "B1",
+  "canton_of_pharmacy": "ZH",
+  "page1": {
+    "birth_date": "1992-03-14",
+    "allergies_raw": null,
+    "remarks_raw": null
+  },
+  "entries": [
+    {
+      "entry_id": "B1-p2-r1",
+      "vaccine": "dtpa_ipv",
+      "product_raw": "DiTePer + Polio",
+      "page_heading_raw": "Diphtherie · Tetanus · Pertussis · Poliomyelitis",
+      "date_raw": "16.6.92",
+      "date": "1992-06-16",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B1_Meier_p1-2.jpg",
+        "page": 2,
+        "row": 1
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B1-p2-r2",
+      "vaccine": "dtpa_ipv",
+      "product_raw": "DiTePer + Polio",
+      "page_heading_raw": "Diphtherie · Tetanus · Pertussis · Poliomyelitis",
+      "date_raw": "20.8.92",
+      "date": "1992-08-20",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B1_Meier_p1-2.jpg",
+        "page": 2,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B1-p2-r3",
+      "vaccine": "dtpa_ipv",
+      "product_raw": "DiTePer + Polio",
+      "page_heading_raw": "Diphtherie · Tetanus · Pertussis · Poliomyelitis",
+      "date_raw": "22.10.92",
+      "date": "1992-10-22",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B1_Meier_p1-2.jpg",
+        "page": 2,
+        "row": 3
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B1-p2-r4",
+      "vaccine": "dtpa_ipv",
+      "product_raw": "DTP-Polio",
+      "page_heading_raw": "Diphtherie · Tetanus · Pertussis · Poliomyelitis",
+      "date_raw": "5.11.93",
+      "date": "1993-11-05",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B1_Meier_p1-2.jpg",
+        "page": 2,
+        "row": 4
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B1-p2-r5",
+      "vaccine": "dtpa_ipv",
+      "product_raw": "DTPa-IPV",
+      "page_heading_raw": "Diphtherie · Tetanus · Pertussis · Poliomyelitis",
+      "date_raw": "12.9.97",
+      "date": "1997-09-12",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B1_Meier_p1-2.jpg",
+        "page": 2,
+        "row": 5
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B1-p2-r6",
+      "vaccine": "dt",
+      "product_raw": "dT",
+      "page_heading_raw": "Diphtherie · Tetanus · Pertussis · Poliomyelitis",
+      "date_raw": "03.10.2006",
+      "date": "2006-10-03",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B1_Meier_p1-2.jpg",
+        "page": 2,
+        "row": 6
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B1-p2-r7",
+      "vaccine": "dtpa",
+      "product_raw": "Boostrix dTpa",
+      "page_heading_raw": "Diphtherie · Tetanus · Pertussis · Poliomyelitis",
+      "date_raw": "22.05.2017",
+      "date": "2017-05-22",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "AC37B514BA",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B1_Meier_p1-2.jpg",
+        "page": 2,
+        "row": 7
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B1-p3-r1",
+      "vaccine": "other",
+      "product_raw": "MMR-II",
+      "page_heading_raw": "Masern · Mumps · Röteln",
+      "date_raw": "28.5.93",
+      "date": "1993-05-28",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B1_Meier_p3-4.jpg",
+        "page": 3,
+        "row": 1
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B1-p3-r2",
+      "vaccine": "other",
+      "product_raw": "MMR",
+      "page_heading_raw": "Masern · Mumps · Röteln",
+      "date_raw": "12.9.97",
+      "date": "1997-09-12",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B1_Meier_p3-4.jpg",
+        "page": 3,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B1-p4-r1",
+      "vaccine": "tbe",
+      "product_raw": "FSME-Immun 0,5 ml",
+      "page_heading_raw": "Frühsommer-Meningoenzephalitis (FSME)",
+      "date_raw": "3.4.15",
+      "date": "2015-04-03",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "VR2Q41",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B1_Meier_p3-4.jpg",
+        "page": 4,
+        "row": 1
+      },
+      "confidence": "medium",
+      "issues": [
+        "short date format, read as D.M.YY"
+      ],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B1-p4-r2",
+      "vaccine": "tbe",
+      "product_raw": "FSME-Immun 0,5 ml",
+      "page_heading_raw": "Frühsommer-Meningoenzephalitis (FSME)",
+      "date_raw": "08.05.2015",
+      "date": "2015-05-08",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "VR2Q41",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B1_Meier_p3-4.jpg",
+        "page": 4,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B1-p4-r3",
+      "vaccine": "tbe",
+      "product_raw": "FSME Immun",
+      "page_heading_raw": "Frühsommer-Meningoenzephalitis (FSME)",
+      "date_raw": "19/1/16",
+      "date": "2016-01-19",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": null,
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B1_Meier_p3-4.jpg",
+        "page": 4,
+        "row": 3
+      },
+      "confidence": "medium",
+      "issues": [
+        "handwritten entry without sticker or lot",
+        "slash date format, read as D/M/YY"
+      ],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B1-p5-r1",
+      "vaccine": "other",
+      "product_raw": "Engerix-B 20 Hepatitis B",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "14.6.2004",
+      "date": "2004-06-14",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "AHBVB611AE",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B1_Meier_p5-6.jpg",
+        "page": 5,
+        "row": 1
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B1-p5-r2",
+      "vaccine": "other",
+      "product_raw": "Engerix-B 20 Hepatitis B",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "13.12.2004",
+      "date": "2004-12-13",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "AHBVB698AB",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B1_Meier_p5-6.jpg",
+        "page": 5,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B1-p5-r3",
+      "vaccine": "covid_19",
+      "product_raw": "Comirnaty Ch. FE2083",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "12.06.21",
+      "date": "2021-06-12",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "FE2083",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B1_Meier_p5-6.jpg",
+        "page": 5,
+        "row": 3
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B1-p5-r4",
+      "vaccine": "covid_19",
+      "product_raw": "Comirnaty Ch. FF0680",
+      "page_heading_raw": "Andere Impfungen",
+      "date_raw": "10.07.21",
+      "date": "2021-07-10",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "FF0680",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B1_Meier_p5-6.jpg",
+        "page": 5,
+        "row": 4
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    }
+  ],
+  "needs_review": [
+    "B1-p4-r1",
+    "B1-p4-r3"
+  ],
+  "expected": {
+    "tbe": {
+      "status": "booster_due",
+      "next_due": "2026-01-19"
+    },
+    "dtpa": {
+      "status": "up_to_date",
+      "next_due": "2037-05-22"
+    },
+    "influenza": {
+      "status": "up_to_date"
+    },
+    "covid_19": {
+      "status": "up_to_date"
+    },
+    "herpes_zoster": {
+      "status": "up_to_date"
+    },
+    "pneumo_pcv20": {
+      "status": "up_to_date"
+    },
+    "men_acwy": {
+      "status": "up_to_date"
+    },
+    "men_b": {
+      "status": "up_to_date"
+    },
+    "rsv": {
+      "status": "up_to_date"
+    }
+  }
+}

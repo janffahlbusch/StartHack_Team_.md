@@ -1,0 +1,212 @@
+import type { BookletPage1, Confidence, Entry } from "../engine/types";
+import { classifyVaccine } from "./catalog";
+import { parseSwissDate } from "./dates";
+import type { PreparedPage, RawPageExtraction, RawRow } from "./types";
+
+const SELF_REPORTED_RE = /lt\.?\s*pat|laut\s+pat|recopi[eé]|copi[eé]|selbst|secondo\s+il\s+paz|riferit[oa]|ricopiat[oa]/i;
+const DOSE_LABEL_RE = /\b(1re\s*dose|2e\s*dose|3e\s*dose|1a\s*dose|2a\s*dose|3a\s*dose|[12]\/[23]|auffrischung|rappel|richiamo|booster|2x|[123]\.)(?=\s|$)/i;
+const LOT_RE = /(?:lot(?:to)?|ch\.?)\s*[:.]?\s*([A-Z0-9-]{4,12})/i;
+const PERSONAL_NAME_RE = /\b(name|vorname|nom|pr[eé]nom|cognome|adresse|address|indirizzo|str\.?|strasse|rue|chemin)\b/i;
+
+const CONFIDENCE_RANK: Record<Confidence, number> = {
+  low: 0,
+  medium: 1,
+  high: 2,
+};
+
+function minConfidence(a: Confidence, b: Confidence): Confidence {
+  return CONFIDENCE_RANK[a] <= CONFIDENCE_RANK[b] ? a : b;
+}
+
+function cleanText(value: string | null | undefined): string | null {
+  if (!value) {
+    return null;
+  }
+  const trimmed = value.replace(/\s+/g, " ").trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function extractBookletPrefix(fileName: string): string {
+  const match = fileName.match(/(?:^|[^a-z0-9])(B\d+)(?:[^a-z0-9]|$)/i);
+  return match ? match[1].toUpperCase() : "entry";
+}
+
+function sanitizeLot(rawLot: string | null | undefined, productRaw: string | null): string | null {
+  const candidate = cleanText(rawLot);
+  if (candidate) {
+    // Reject barcodes (>= 11 digits) and expiry dates (MM.YYYY)
+    if (!/^\d{11,}$/.test(candidate) && !/^\d{2}\.\d{4}$/.test(candidate)) {
+      return candidate.replace(/^(?:lot(?:to)?|ch\.?)\s*[:.]?\s*/i, "");
+    }
+  }
+  if (productRaw) {
+    const match = productRaw.match(LOT_RE);
+    if (match && !/^\d{11,}$/.test(match[1])) {
+      return match[1];
+    }
+  }
+  return null;
+}
+
+function extractDoseAndCleanDate(
+  rawDate: string | null | undefined,
+  rawDose: string | null | undefined,
+  productRaw: string | null,
+): { dateRaw: string | null; doseLabel: string | null } {
+  let doseLabel = cleanText(rawDose);
+  let dateRaw = cleanText(rawDate);
+
+  if (dateRaw) {
+    const doseInDate = dateRaw.match(DOSE_LABEL_RE);
+    if (doseInDate) {
+      if (!doseLabel) {
+        doseLabel = doseInDate[1];
+      }
+      dateRaw = cleanText(dateRaw.replace(doseInDate[0], " "));
+    }
+  }
+
+  if (!doseLabel && productRaw) {
+    const doseInProduct = productRaw.match(DOSE_LABEL_RE);
+    if (doseInProduct) {
+      doseLabel = doseInProduct[1];
+    }
+  }
+
+  return { dateRaw, doseLabel };
+}
+
+function normalizePage1(rawPage1: RawPageExtraction["page1"]): BookletPage1 | null {
+  if (!rawPage1) {
+    return null;
+  }
+  const parsedBirth = parseSwissDate(cleanText(rawPage1.birth_date_raw));
+  const birthDate = parsedBirth.date_precision === "day" ? parsedBirth.date : null;
+
+  const allergiesRaw = cleanText(rawPage1.allergies_raw);
+  const remarksRaw = cleanText(rawPage1.remarks_raw);
+
+  return {
+    birth_date: birthDate,
+    allergies_raw: allergiesRaw && !PERSONAL_NAME_RE.test(allergiesRaw) ? allergiesRaw : null,
+    remarks_raw: remarksRaw && !PERSONAL_NAME_RE.test(remarksRaw) ? remarksRaw : null,
+  };
+}
+
+function normalizeRow(
+  page: PreparedPage,
+  headingRaw: string | null,
+  rawRow: RawRow,
+  rowIndex: number,
+  birthYear: number | null,
+): Entry {
+  const productRaw = cleanText(rawRow.product_raw);
+  const { dateRaw, doseLabel } = extractDoseAndCleanDate(rawRow.date_raw, rawRow.dose_label, productRaw);
+  const lot = sanitizeLot(rawRow.lot, productRaw);
+
+  const parsedDate = parseSwissDate(dateRaw, { birthYear });
+  const classification = classifyVaccine(productRaw);
+
+  const selfReported =
+    SELF_REPORTED_RE.test(productRaw ?? "") ||
+    SELF_REPORTED_RE.test(rawRow.unclear_reason ?? "") ||
+    SELF_REPORTED_RE.test(dateRaw ?? "");
+
+  const hasStamp = Boolean(rawRow.has_stamp);
+  const hasSignature = Boolean(rawRow.has_signature);
+
+  const issues: string[] = [...parsedDate.issues];
+  let confidence: Confidence = parsedDate.confidenceCap;
+
+  if (classification.unclearReason) {
+    issues.push(classification.unclearReason);
+    confidence = minConfidence(confidence, "low");
+  } else if (classification.fuzzy) {
+    issues.push("fuzzy-matched product from OCR — please verify");
+    confidence = minConfidence(confidence, "medium");
+  }
+
+  if (selfReported) {
+    issues.push("self-reported/copied entry");
+    confidence = minConfidence(confidence, "low");
+  }
+
+  if (!hasStamp) {
+    issues.push(hasSignature ? "no official stamp (signature only)" : "no stamp or signature");
+    confidence = minConfidence(confidence, "medium");
+  }
+
+  if (rawRow.is_handwritten && !lot && classification.vaccine === "tbe" && parsedDate.issues.length > 0) {
+    issues.push("handwritten entry without sticker or lot");
+    confidence = minConfidence(confidence, "medium");
+  }
+
+  if (rawRow.is_unclear) {
+    const reason = cleanText(rawRow.unclear_reason) ?? "marked unclear by reader";
+    if (!issues.some((i) => i.toLowerCase() === reason.toLowerCase())) {
+      issues.push(reason);
+    }
+    confidence = minConfidence(confidence, "low");
+  }
+
+  const dedupedIssues = Array.from(new Set(issues));
+  const rowNumber = rawRow.row > 0 ? rawRow.row : rowIndex + 1;
+  const prefix = extractBookletPrefix(page.fileName);
+
+  return {
+    entry_id: `${prefix}-p${page.pageNumber}-r${rowNumber}`,
+    vaccine: classification.vaccine,
+    product_raw: productRaw,
+    page_heading_raw: cleanText(headingRaw),
+    date_raw: dateRaw,
+    date: parsedDate.date,
+    date_precision: parsedDate.date_precision,
+    dose_label: doseLabel,
+    lot,
+    has_stamp: hasStamp,
+    self_reported: selfReported,
+    source: {
+      kind: "booklet",
+      file: page.fileName,
+      page: page.pageNumber,
+      row: rowNumber,
+    },
+    confidence,
+    issues: dedupedIssues,
+    confirmed_by_pharmacist: false,
+  };
+}
+
+/**
+ * Converts raw page extractions into normalized BookletPage1 + unconfirmed Entry[] records.
+ */
+export function normalizeExtractions(
+  pages: ReadonlyArray<{ page: PreparedPage; raw: RawPageExtraction }>,
+): { page1: BookletPage1 | null; entries: Entry[] } {
+  let page1: BookletPage1 | null = null;
+
+  for (const item of pages) {
+    if (item.raw.is_page1 && !page1) {
+      page1 = normalizePage1(item.raw.page1);
+    }
+  }
+
+  const birthYear = page1?.birth_date ? Number(page1.birth_date.slice(0, 4)) : null;
+  const entries: Entry[] = [];
+
+  for (const item of pages) {
+    if (item.raw.is_page1) {
+      continue;
+    }
+    const rows = item.raw.rows ?? [];
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      if (!cleanText(row.date_raw) && !cleanText(row.product_raw)) {
+        continue;
+      }
+      entries.push(normalizeRow(item.page, item.raw.page_heading_raw, row, i, birthYear));
+    }
+  }
+
+  return { page1, entries };
+}

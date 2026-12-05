@@ -1,0 +1,330 @@
+{
+  "booklet": "B5",
+  "canton_of_pharmacy": "VD",
+  "page1": {
+    "birth_date": "2007-09-30",
+    "allergies_raw": null,
+    "remarks_raw": null
+  },
+  "entries": [
+    {
+      "entry_id": "B5-p2-r1",
+      "vaccine": "dtpa_ipv",
+      "product_raw": "Infanrix hexa DTPa-IPV-Hib-HBV",
+      "page_heading_raw": "Diphtérie · Tétanos · Coqueluche · Poliomyélite",
+      "date_raw": "30.11.07",
+      "date": "2007-11-30",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "A21CA376A",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B5_Morand_p1-2.jpg",
+        "page": 2,
+        "row": 1
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B5-p2-r2",
+      "vaccine": "dtpa_ipv",
+      "product_raw": "Infanrix hexa DTPa-IPV-Hib-HBV",
+      "page_heading_raw": "Diphtérie · Tétanos · Coqueluche · Poliomyélite",
+      "date_raw": "31.01.08",
+      "date": "2008-01-31",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "A21CA376A",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B5_Morand_p1-2.jpg",
+        "page": 2,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B5-p2-r3",
+      "vaccine": "dtpa_ipv",
+      "product_raw": "Infanrix hexa DTPa-IPV-Hib-HBV",
+      "page_heading_raw": "Diphtérie · Tétanos · Coqueluche · Poliomyélite",
+      "date_raw": "28.03.08",
+      "date": "2008-03-28",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "A21CA412B",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B5_Morand_p1-2.jpg",
+        "page": 2,
+        "row": 3
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B5-p2-r4",
+      "vaccine": "dtpa_ipv",
+      "product_raw": "Infanrix hexa DTPa-IPV-Hib-HBV",
+      "page_heading_raw": "Diphtérie · Tétanos · Coqueluche · Poliomyélite",
+      "date_raw": "15.10.08",
+      "date": "2008-10-15",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "A21CA458A",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B5_Morand_p1-2.jpg",
+        "page": 2,
+        "row": 4
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B5-p2-r5",
+      "vaccine": "dtpa_ipv",
+      "product_raw": "Infanrix DTPa-IPV",
+      "page_heading_raw": "Diphtérie · Tétanos · Coqueluche · Poliomyélite",
+      "date_raw": "12.10.11",
+      "date": "2011-10-12",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "AC14B102AA",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B5_Morand_p1-2.jpg",
+        "page": 2,
+        "row": 5
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B5-p2-r6",
+      "vaccine": "dtpa",
+      "product_raw": "Boostrix dTpa",
+      "page_heading_raw": "Diphtérie · Tétanos · Coqueluche · Poliomyélite",
+      "date_raw": "04.06.19",
+      "date": "2019-06-04",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "AC37B781AD",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B5_Morand_p1-2.jpg",
+        "page": 2,
+        "row": 6
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B5-p3-r1",
+      "vaccine": "other",
+      "product_raw": "Priorix ROR",
+      "page_heading_raw": "Rougeole · Oreillons · Rubéole",
+      "date_raw": "02.10.08",
+      "date": "2008-10-02",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "A69CB540A",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B5_Morand_p3-4.jpg",
+        "page": 3,
+        "row": 1
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B5-p3-r2",
+      "vaccine": "other",
+      "product_raw": "Priorix ROR",
+      "page_heading_raw": "Rougeole · Oreillons · Rubéole",
+      "date_raw": "08.01.09",
+      "date": "2009-01-08",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "A69CB566C",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B5_Morand_p3-4.jpg",
+        "page": 3,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B5-p4-r1",
+      "vaccine": "men_acwy",
+      "product_raw": "Menveo Méningocoques ACWY",
+      "page_heading_raw": "Autres vaccinations",
+      "date_raw": "04.06.19",
+      "date": "2019-06-04",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "M18036",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B5_Morand_p3-4.jpg",
+        "page": 4,
+        "row": 1
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B5-p4-r2",
+      "vaccine": "other",
+      "product_raw": "Gardasil 9 HPV",
+      "page_heading_raw": "Autres vaccinations",
+      "date_raw": "04.06.19",
+      "date": "2019-06-04",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "S014597",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B5_Morand_p3-4.jpg",
+        "page": 4,
+        "row": 2
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B5-p4-r3",
+      "vaccine": "other",
+      "product_raw": "Gardasil 9 HPV",
+      "page_heading_raw": "Autres vaccinations",
+      "date_raw": "10.12.19",
+      "date": "2019-12-10",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "S016022",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B5_Morand_p3-4.jpg",
+        "page": 4,
+        "row": 3
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B5-p4-r4",
+      "vaccine": "other",
+      "product_raw": "Engerix-B 20 Hépatite B",
+      "page_heading_raw": "Autres vaccinations",
+      "date_raw": "10.12.19",
+      "date": "2019-12-10",
+      "date_precision": "day",
+      "dose_label": null,
+      "lot": "AHBVC421AF",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B5_Morand_p3-4.jpg",
+        "page": 4,
+        "row": 4
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    },
+    {
+      "entry_id": "B5-p4-r5",
+      "vaccine": "men_b",
+      "product_raw": "Bexsero Méningocoques B",
+      "page_heading_raw": "Autres vaccinations",
+      "date_raw": "12.09.2026",
+      "date": "2026-09-12",
+      "date_precision": "day",
+      "dose_label": "1/2",
+      "lot": "AB4K29",
+      "has_stamp": true,
+      "self_reported": false,
+      "source": {
+        "kind": "booklet",
+        "file": "B5_Morand_p3-4.jpg",
+        "page": 4,
+        "row": 5
+      },
+      "confidence": "high",
+      "issues": [],
+      "confirmed_by_pharmacist": true
+    }
+  ],
+  "needs_review": [],
+  "expected": {
+    "dtpa": {
+      "status": "up_to_date",
+      "next_due": "2032-09-30"
+    },
+    "tbe": {
+      "status": "catch_up_needed"
+    },
+    "men_acwy": {
+      "status": "up_to_date"
+    },
+    "men_b": {
+      "status": "catch_up_needed",
+      "next_due": "2026-10-12",
+      "note": "Dose 1/2 on 2026-09-12; dose 2 due >=1 month later (age 19 < 20)"
+    },
+    "influenza": {
+      "status": "up_to_date"
+    },
+    "covid_19": {
+      "status": "up_to_date"
+    },
+    "herpes_zoster": {
+      "status": "up_to_date"
+    },
+    "pneumo_pcv20": {
+      "status": "up_to_date"
+    },
+    "rsv": {
+      "status": "up_to_date"
+    }
+  }
+}
