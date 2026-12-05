@@ -30,7 +30,8 @@ const VACCINE_RULES: ReadonlyArray<{ vaccine: VaccineKey; patterns: RegExp[] }> 
     vaccine: "dtpa",
     patterns: [
       // Never treat Boostrix + polio/polo OCR text as pertussis without polio.
-      /\bbo[o0]str[i1l]?x\b(?!.*po(?:l[i1l]?[ico0]|ti[o0]))/i,
+      // Optional leading I/l/|/1 allows the blue vertical stripe on Boostrix® stickers ("IBoostrix*").
+      /(?:^|[\s([,/])[iIl|1]?bo[o0]str[i1l]?x(?=$|[^a-z])(?!.*po(?:l[i1l]?[ico0]|ti[o0]))/i,
       /\badacel\b/i,
       /\bdtpa\b/i,
       /\btdap\b/i,
@@ -43,7 +44,7 @@ const VACCINE_RULES: ReadonlyArray<{ vaccine: VaccineKey; patterns: RegExp[] }> 
   {
     vaccine: "dt",
     patterns: [
-      /\btd[- ]?pur\b|\btdpur\b/i,
+      /\bt[da][- ]?pur\b|\btdpur\b/i,
       /\bdt[- ]?vax\b/i,
       /dipht[eéh]r.*t[eé]tan/i,
       /(?:^|[\s,(/+])(?:dt|td)(?:$|[\s,.)/+])/i,

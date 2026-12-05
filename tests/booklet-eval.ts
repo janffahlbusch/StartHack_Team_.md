@@ -123,7 +123,7 @@ function matchScore(expected: Entry, actual: Entry): number {
   return score;
 }
 
-function pairEntries(
+export function pairEntries(
   expectedEntries: Entry[],
   actualEntries: Entry[],
 ): { pairs: Array<{ expected: Entry; actual: Entry | null }>; unmatchedActual: Entry[] } {

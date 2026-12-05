@@ -113,6 +113,8 @@ describe("classifyVaccine (product text only, never heading)", () => {
     expect(classifyVaccine("InfanrixTM Hexa DTPe-HepB-Ipy").vaccine).toBe("dtpa_ipv");
     expect(classifyVaccine("Infanrix DTPa-IPy").vaccine).toBe("dtpa_ipv");
     expect(classifyVaccine("Prevenar 20e").vaccine).toBe("pneumo_pcv20");
+    expect(classifyVaccine("IBoostrix*").vaccine).toBe("dtpa");
+    expect(classifyVaccine("Ta-pur")).toMatchObject({ vaccine: "dt", fuzzy: false });
     expect(classifyVaccine("Comirnaty xBB..s").vaccine).toBe("covid_19");
     const tetanoIt = classifyVaccine("Tetano (dichiarato)");
     expect(tetanoIt.vaccine).toBe("tetanus");
@@ -204,6 +206,23 @@ describe("parseSwissDate (never guesses missing parts)", () => {
     expect(d4.date).toBe("2013-06");
     expect(d4.date_precision).toBe("month");
     expect(d4.confidenceCap).toBe("low");
+
+    // Unambiguous missing-dot Swiss dates parse at high confidence
+    expect(parseSwissDate("10.012023")).toMatchObject({ date: "2023-01-10", date_precision: "day", confidenceCap: "high" });
+    expect(parseSwissDate("2.71990")).toMatchObject({ date: "1990-07-02", date_precision: "day", confidenceCap: "high" });
+    expect(parseSwissDate("1103.2019")).toMatchObject({ date: "2019-03-11", date_precision: "day", confidenceCap: "high" });
+    expect(parseSwissDate("411.2002")).toMatchObject({ date: "2002-11-04", date_precision: "day", confidenceCap: "high" });
+    expect(parseSwissDate("16.0515")).toMatchObject({ date: "2015-05-16", date_precision: "day", confidenceCap: "high" });
+    expect(parseSwissDate("271025")).toMatchObject({ date: "2025-10-27", date_precision: "day", confidenceCap: "high" });
+    expect(parseSwissDate("3.415")).toMatchObject({ date: "2015-04-03", date_precision: "day", confidenceCap: "high" });
+    expect(parseSwissDate("14.699", { birthYear: 1959 })).toMatchObject({ date: "1999-06-14", date_precision: "day", confidenceCap: "high" });
+
+    // Ambiguous missing-dot / merged-digit strings MUST fail closed to null/low (never guess)
+    expect(parseSwissDate("181.2010")).toMatchObject({ date: null, confidenceCap: "low" });
+    expect(parseSwissDate("112.2002")).toMatchObject({ date: null, confidenceCap: "low" });
+    expect(parseSwissDate("3.115")).toMatchObject({ date: null, confidenceCap: "low" });
+    expect(normalizeDateRawText("02 Jn 1996")).toBe("02 Jn 1996");
+    expect(parseSwissDate(normalizeDateRawText("02 Jn 1996"))).toMatchObject({ date: null, confidenceCap: "low" });
 
     const d5 = parseSwissDate("15.10.2026");
     expect(d5.date).toBe("2026-10-15");
