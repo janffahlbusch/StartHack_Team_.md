@@ -581,20 +581,6 @@ export function ScanFlow() {
                                   })}
                             </p>
                           )}
-                          {r.previewOpen && canToggle && (
-                            <div className="col-span-full flex flex-wrap items-start justify-between gap-2">
-                              {preview && <img src={preview} alt={t.ui.scanPhoto} className="max-h-24 max-w-full rounded-lg border border-line" />}
-                              {editId && (
-                                <button
-                                  type="button"
-                                  onClick={() => deleteRow(r)}
-                                  className="relative z-10 ml-auto rounded-lg px-2 py-1 text-[13px] font-medium text-review hover:bg-raised"
-                                >
-                                  {t.ui.delete}
-                                </button>
-                              )}
-                            </div>
-                          )}
                           {detailsOpen && !!issues.length && (
                             <div className="col-span-full space-y-1.5">
                               {issues.map((issue) => (
@@ -610,6 +596,20 @@ export function ScanFlow() {
                                   {yearOnly && issue === 'date' ? t.ui.scanYearOnly : t.ui.scanIssue[issue]}
                                 </div>
                               ))}
+                            </div>
+                          )}
+                          {r.previewOpen && canToggle && (
+                            <div className="col-span-full flex flex-wrap items-start justify-between gap-2">
+                              {preview && <img src={preview} alt={t.ui.scanPhoto} className="max-h-24 max-w-full rounded-lg border border-line" />}
+                              {editId && (
+                                <button
+                                  type="button"
+                                  onClick={() => deleteRow(r)}
+                                  className="relative z-10 ml-auto rounded-lg px-2 py-1 text-[13px] font-medium text-review hover:bg-raised"
+                                >
+                                  {t.ui.delete}
+                                </button>
+                              )}
                             </div>
                           )}
                           {detailsOpen && ((exclusion && !r.checked) || canMarkChecked) && (
@@ -645,8 +645,8 @@ export function ScanFlow() {
                   </ul>
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-3 border-t border-line px-7 py-4">
-                  <Button onClick={() => setCameraOpen(true)}>{t.ui.scanCamera}</Button>
-                  <Button onClick={() => fileRef.current?.click()}>{t.ui.scanAddPages}</Button>
+                  {/* The camera view also offers choosing photos, so one entry point is enough. */}
+                  <Button onClick={() => setCameraOpen(true)}>{t.ui.scanAddPages}</Button>
                   <div className="flex-1" />
                   {toReview > 0 && <span className="text-[13px] font-medium tabular-nums text-review">{fmt(t.ui.scanToReview, { n: toReview })}</span>}
                   {editId

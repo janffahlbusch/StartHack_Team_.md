@@ -209,7 +209,7 @@ export const it: Dict = {
     scanChecked: 'Verificato',
     scanImpactUnknown: 'Vaccino o tipo di vaccino incerto. Tutti gli stati vaccinali richiesti possono rimanere indeterminati.',
     scanImpactDate: 'Stato indeterminato per {vaccines}. Verifica la data nel libretto.',
-    scanImpactConfirm: 'Stato indeterminato per {vaccines}. Confronta la voce con il libretto e confermala.',
+    scanImpactConfirm: 'Stato indeterminato per {vaccines} finché non scegli qui sotto.',
     scanNotVaccination: 'Non è una vaccinazione',
     scanExclude: 'Non contare',
     scanExcluded: 'Non contata',

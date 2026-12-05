@@ -209,7 +209,7 @@ export const de: Dict = {
     scanChecked: 'Geprüft',
     scanImpactUnknown: 'Impfstoff oder Impfstofftyp unklar. Dadurch können alle abgefragten Impfstatus offenbleiben.',
     scanImpactDate: 'Status offen für {vaccines}. Prüfe das Datum im Impfausweis.',
-    scanImpactConfirm: 'Status offen für {vaccines}. Vergleiche den Eintrag mit dem Impfausweis und bestätige ihn.',
+    scanImpactConfirm: 'Status offen für {vaccines}, bis du unten entscheidest.',
     scanNotVaccination: 'Keine Impfung',
     scanExclude: 'Nicht zählen',
     scanExcluded: 'Nicht gezählt',
