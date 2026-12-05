@@ -1,6 +1,96 @@
 # Booklet Reader Benchmark & Architecture Decision
 
-## Test Setup & Privacy Constraints
+Pitch slides with charts: [`benchmark-comparison.html`](benchmark-comparison.html). Open it in a browser and use **PNG** per slide (1920×1080) in light or dark mode.
+
+## Pitch Benchmark (2026-12-05)
+
+### Setup
+
+- **Dataset**: 12 booklets in `GSK_Data_Pack/03_Vaccination_booklets/` with golden files in `tests/booklets/`: 10 fictional organizer booklets (B1–B5, B7–B11, 139 rows) and 2 anonymized real cards (R1, R2, 45 rows), 184 rows in total.
+- **On-device reader**: production `readBooklet(..., { backend: "paddle", paddleModel: "v5-latin-mobile" })`, 2-stage PaddleOCR in ONNX, run in Node on a laptop CPU through `scripts/eval-reader.mjs`. Timings are warm, with models cached after the first load.
+- **Cloud models**: `scripts/benchmark-nebius.ts`, run via `scripts/run-nebius-bench.mjs`. Every model gets the same zero-leak prompt, page preprocessing (`maxDim: 1280`, blank-page skipping, 3 pages in parallel), `normalizeExtractions()` and scoring as the on-device reader.
+- **Which cloud models**: the cost-efficient tier a pharmacy chain would actually deploy (GPT-6 Luna, Claude Haiku 5.5, Gemini Flash) plus mid-size open models on Nebius. Flagship models are left out of the comparison because they are not a realistic deployment for this task (see the appendix).
+- **Privacy guard**: only B1–B5 and B7–B11 were uploaded. `benchmark-nebius.ts` now refuses any other booklet ID (`Refusing to upload non-fictional booklets to a cloud API`). R1 and R2 never left the laptop.
+
+### On-device reader, all 12 booklets
+
+| Booklet | Strict | Vaccine | Date | Silent wrong dates | Review caught (FP) | DOB | Rules engine: exact / check / wrong | Time |
+|---|---:|---:|---:|---:|---|---|---|---:|
+| B1 | 15/16 | 16/16 | 15/16 | 0 | 0/0 (0) | ✓ | 9 / 1 / 0 | 11.9 s |
+| B2 | 7/7 | 7/7 | 7/7 | 0 | 1/1 (0) | ✓ | 8 / 2 / 0 | 5.8 s |
+| B3 | 17/17 | 17/17 | 17/17 | 0 | 4/4 (0) | ✓ | 7 / 3 / 0 | 8.8 s |
+| B4 | 14/15 | 15/15 | 14/15 | 0 | 8/8 (0) | ✓ | 10 / 0 / 0 | 7.0 s |
+| B5 | 13/13 | 13/13 | 13/13 | 0 | 0/0 (0) | ✓ | 10 / 0 / 0 | 6.6 s |
+| B7 | 12/12 | 12/12 | 12/12 | 0 | 1/1 (0) | ✓ | 8 / 2 / 0 | 6.3 s |
+| B8 | 11/11 | 11/11 | 11/11 | 0 | 0/0 (1) | ✓ | 9 / 1 / 0 | 6.7 s |
+| B9 | 17/17 | 17/17 | 17/17 | 0 | 2/2 (0) | ✓ | 9 / 1 / 0 | 8.9 s |
+| B10 | 4/10 | 9/10 | 5/10 | 0 | 1/1 (0) | ✓ | 0 / 10 / 0 | 5.6 s |
+| B11 | 21/21 | 21/21 | 21/21 | 0 | 1/1 (2) | ✓ | 7 / 3 / 0 | 10.0 s |
+| R1 (real, local only) | 21/22 | 22/22 | 21/22 | 0 | 0/0 (0) | ✓ | 8 / 2 / 0 | 11.1 s |
+| R2 (real, local only) | 21/23 | 21/23 | 22/23 | 0 | 0/0 (0) | ✓ | 0 / 10 / 0 | 13.6 s |
+| **Total, 12 booklets** | **173/184 (94.0%)** | **181/184 (98.4%)** | **175/184 (95.1%)** | **0** | **18/18 (FP=3)** | **12/12** | **85 / 35 / 0 of 120** | **8.5 s** |
+| **Fictional slice, B1–B5 + B7–B11** | **131/139 (94.2%)** | **138/139 (99.3%)** | **132/139 (95.0%)** | **0** | **18/18 (FP=3)** | **10/10** | **77 / 23 / 0 of 100** | **7.8 s** |
+
+"Check" means the rules engine returned `unknown` and pointed the pharmacist to the row. That is the safe outcome for an entry nobody has confirmed. B10 and R2 consist mostly of self-reported or unstamped rows, so every verdict there is "check". The cold first run took 70 s on B1 because the models were downloading, which put the 12-booklet average at 14.3 s. The earlier figure of 7.2 s/booklet did not reproduce on this run.
+
+### On-device vs. cloud, 10 fictional booklets (139 rows)
+
+| Model | Where the photo goes | Strict | Vaccine | Date | Wrong dates (silent) | Silent wrong vaccines | Review TP / FN / FP | DOB* | s / booklet | Tokens / booklet | Cost / 1k booklets** |
+|---|---|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|
+| **Our reader (on-device)** | **Stays in browser, 0 bytes** | **131 (94.2%)** | **138 (99.3%)** | **132 (95.0%)** | **0 (0)** | **0** | **18 / 0 / 3** | **10/10** | **7.8** | **0** | **$0** |
+| Gemini Flash (`gemini-flash-latest`) | Google cloud | 134 (96.4%) | 137 (98.6%) | 134 (96.4%) | 0 (0) | 0 | 18 / 0 / 1 | 8/10 | 8.3 | 10,201 | ~$13 |
+| Claude Haiku 5.5 (`claude-haiku-5-5`) | Anthropic cloud | 129 (92.8%) | 136 (97.8%) | 130 (93.5%) | 1 (1) | 0 | 18 / 0 / 11 | 8/10 | 9.5 | 15,341 | ~$3.24 |
+| Nemotron 3.5 Super VL (Nebius) | Nebius cloud (EU) | 126 (90.6%) | 132 (95.0%) | 128 (92.1%) | 3 (3) | 1 | 17 / 1 / 4 | 9/10 | 3.3 | 9,707 | ~$3.92 |
+| GPT-6 Luna (`gpt-6-luna`) | OpenAI cloud | 124 (89.2%) | 133 (95.7%) | 126 (90.6%) | 4 (2) | 0 | 18 / 0 / 2 | 7/10 | 8.3 | 10,922 | ~$2.02 |
+| Qwen 3.8 27B (Nebius) | Nebius cloud (EU) | 123 (88.5%) | 130 (93.5%) | 130 (93.5%) | 6 (4) | 1 | 18 / 0 / 12 | 8/10 | 2.4 | 9,621 | ~$8.68 |
+| Gemma 3 27B (Nebius) | Nebius cloud (EU) | 106 (76.3%) | 119 (85.6%) | 108 (77.7%) | 12 (8) | 2 | 17 / 1 / 15 | 7/10 | 41.2 | 6,775 | ~$1.04 |
+
+\* B8 and B10 print the birth date in a table-page header. The shared cloud prompt reads it only from a dedicated personal-data page, so cloud DOB is capped at 8/10 by the prompt, not by the model.
+\*\* Measured tokens × list price per 1M tokens: Nebius prices from `/v1/models`; OpenAI, Anthropic and Google from list prices as of Dec 2026 (estimates; the Gemini Flash alias price is the least certain).
+
+The run also included **Meta Muse Spark** (`meta-models/muse-spark-open`, Nebius). It returned invalid JSON (`functionおおお…`) on 8 of 42 pages, scored 97/139 and averaged 64.6 s/booklet, so it is left out of the comparison.
+
+**Silent wrong date**: a wrong date that the pharmacist is never asked to check. For cloud models that means `isFlaggedForReview()` is false. For the on-device reader the rule is stricter: any wrong date not marked `confidence: "low"` counts as silent.
+
+### Key takeaways
+
+1. **No silent wrong dates, on 184 rows including the real cards.** 5 of the 6 cloud models wrote at least one wrong date without a warning:
+   - Claude Haiku 5.5 read handwritten `19/1/16` (B1, TBE) as **19.11.2016**.
+   - GPT-6 Luna read `21.10.25` (B3, influenza) as **24.10.2025**.
+   - Gemma 3 27B invented a full date, **07.06.2013**, from the smudged `?.06.2013` on B4 and also misread the B4 date of birth as 1981-04-23.
+
+   Our reader either reads a date exactly or leaves it empty and asks the pharmacist.
+2. **Accuracy is in the cloud range.** At 94.2% strict on the fictional slice, our reader beats 5 of the 6 cost-efficient cloud models. Gemini Flash is the exception at 96.4%, 3 rows ahead and also without silent wrong dates.
+3. **Against Gemini Flash the difference is privacy and cost, not accuracy.** Every cloud model needs the booklet photo, with a patient's name and date of birth, uploaded to a third-party cloud. Under the Swiss FADP/nDSG that means a processor contract and a cross-border transfer check (US for OpenAI, Anthropic and Google). Our reader uploads 0 bytes, works offline, and costs $0 per booklet instead of about $2–13 per 1,000.
+4. **It is as fast as most cloud APIs.** 7.8 s/booklet on a laptop CPU, compared with 8.3–9.5 s for GPT-6 Luna, Gemini Flash and Claude Haiku. Qwen and Nemotron on Nebius are faster at 2.4–3.3 s but make 3–4 silent date errors.
+5. **No wrong clinical verdict, end to end.** Reader output fed into the rules engine gave 0 wrong verdicts out of 120 (12 booklets × 10 vaccines). Every row the reader was unsure about turned into "check" rather than a wrong answer.
+
+### Reproduce
+
+```bash
+# On-device, all 12 booklets (needs GSK_Data_Pack locally; onnxruntime-node installed with --no-save)
+GSK_DATA_PACK=/path/to/GSK_Data_Pack node scripts/eval-reader.mjs --models v5-latin-mobile --json out/ondevice.json
+
+# Cloud, fictional booklets only (the default booklet list; other IDs are refused)
+NEBIUS_API_KEY=... OPENAI_API_KEY=... ANTHROPIC_API_KEY=... GEMINI_API_KEY=... \
+GSK_DATA_PACK=/path/to/GSK_Data_Pack node scripts/run-nebius-bench.mjs \
+  --models=nvidia/Nemotron-3.5-Super-VL,Qwen/Qwen3.8-27B,google/gemma-3-27b-it,openai:gpt-6-luna,anthropic:claude-haiku-5-5,gemini:gemini-flash-latest \
+  --json=out/cloud.json
+```
+
+A model name without a prefix goes to Nebius. `openai:`, `anthropic:` and `gemini:` send the same prompt to those vendors' APIs. Keys are read from the environment or `.env.local`, which is never committed.
+
+### Appendix: flagship models (not used in the pitch)
+
+For reference only, from the same run: Kimi K3.1 Pro (Nebius) 135/139 with 1 silent wrong date; GPT-6.2 Sol 134/139 with 1; Claude Opus 5.5 133/139 with 1; Gemini Pro 133/139 with 2. They cost about $30–95 per 1,000 booklets, and GPT-6.2 Sol and Gemini Pro made the same silent `19/1/16` → 19.11.2016 error.
+
+---
+
+## Historical Research (B1–B5, earlier pipeline)
+
+The sections below document the earlier 5-booklet research that led to the 2-stage PaddleOCR design. Their numbers come from older pipeline versions and are superseded by the pitch benchmark above.
+
+### Test Setup & Privacy Constraints
 - **Date**: 2026-12-05 (frozen dataset `GSK_Data_Pack/03_Vaccination_booklets/`, 5 fictional booklets B1–B5, 68 total rows across 24 half-pages; B1 p6 and B3 p6 are blank)
 - **Hardware**: Laptop with NVIDIA GeForce GTX 1650 (4 GB VRAM, ~3.1–3.2 GB free), Windows, Ollama `0.33.2`
 - **Pinned Production Packages** (`package.json`):
@@ -16,7 +106,7 @@
 
 ---
 
-## Method Comparison (B1 & B1–B5)
+### Method Comparison (B1 & B1–B5)
 
 | Method & Model | Scope | Strict Rows (Vac + Date + Prec) | Vaccine Exact | Date Exact | Core-8 Strict | Page 1 DOB | Unclear-Row Recall / FP | Avg Speed / Page | Avg Speed / Booklet | Privacy Pass |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
@@ -34,7 +124,7 @@
 | **3c. Ollama `qwen3-vl:2b-instruct` (full spread, compact lines, pruned)** | B1 p1–2 spread | Degenerated (`\|B\|B\|...`) | — | — | — | 0/1 | — | >50 s | — | Yes |
 | **3d. Ollama `glm-ocr` (0.9B, 1.9 GB VRAM / 2.7 GB disk, pruned)** | B1–B5 (68 rows) | 56/68 (82.4%) | 64/68 (94.1%) | 56/68 (82.4%) | 45/55 (81.8%) | **5/5** | 15/15 (100%) / FP=6 | 3.48 s warm (7.45 s cold) | 16.7 s warm (35.8 s cold) | Yes |
 
-### Per-Booklet Breakdown — Historical Ollama Research (`glm-ocr`, pruned)
+#### Per-Booklet Breakdown — Historical Ollama Research (`glm-ocr`, pruned)
 
 | Booklet | Strict Rows | Vaccine Exact | Date Exact | Core-8 Strict | Page 1 DOB & Allergies | Review TP/Exp (FP) | Warm Time (Cold Time) |
 |---|---:|---:|---:|---:|---|---|---|
@@ -49,7 +139,7 @@ Notes on remaining misses:
 - **B4 p2 rows 1–4** (`1981` / `1986` light cursive `"DiTe Per Polio"` / `"3.4.81"`) and **B4 p4 r5** (`"Dukor.. 2x"`, `"?.06.2013"`) are genuinely hard handwriting/blurred entries — all **8/8 (100%)** were safely flagged for pharmacist review (`confidence: "low"` / `"medium"`) rather than guessed.
 - **Tricky rows verified**: `B2-p3-r3` (`Spikevax LP.8.1` on Flu page) → `covid_19` ✓; `B3-p4-r4` (`Comirnaty LP.8.1` on Flu page) → `covid_19` ✓; `B2-p2-r1` (`1977 rappel Tétanos (recopié)`) → `year`, `self_reported: true`, `has_stamp: false` ✓; `B3-p2-r1` (`1968 Tetanus lt. Pat`) → `year`, `has_stamp: false`, flagged ✓; `B3-p5-r4..r6` (no-stamp COVID) → `has_stamp: false`, flagged ✓.
 
-### Per-Booklet Breakdown — Production Primary 2-Stage In-Browser (`paddle`: `v5-latin-mobile` + 3-pass `v6-medium` / `v5-en-mobile` crops w/ ink framing + fuzzy lexicon + stamp ink fallback)
+#### Per-Booklet Breakdown — Production Primary 2-Stage In-Browser (`paddle`: `v5-latin-mobile` + 3-pass `v6-medium` / `v5-en-mobile` crops w/ ink framing + fuzzy lexicon + stamp ink fallback)
 
 | Booklet | Strict Rows | Vaccine Exact | Date Exact | Core-8 Strict | Page 1 DOB | Review TP/Exp (FP) | Warm Time |
 |---|---:|---:|---:|---:|---|---|---|
@@ -60,7 +150,7 @@ Notes on remaining misses:
 | **B5 (VD FR, 4 pages)** | **13/13 (100%)** | 13/13 (100%) | 13/13 (100%) | 8/8 (100%) | `2007-09-30` ✓ | 0/0 (**FP=0**) | 8.72 s |
 | **Total (B1–B5)** | **63/68 (92.6%)** | **68/68 (100%)** | **63/68 (92.6%)** | **50/55 (90.9%)** | **5/5 (100%)** | **15/15 (100%, FP=1)** | **8.91 s/booklet** |
 
-#### Stage 2 Targeted Crop Probe (on the 36 failed Stage-1 cells across B1–B5)
+##### Stage 2 Targeted Crop Probe (on the 36 failed Stage-1 cells across B1–B5)
 
 | Stage 2 Candidate (Recognition-Only on Padded Crops) | Model Size | Added Time / Booklet | Dates Fixed / Wrong | Vaccines Fixed / Wrong | Selected? |
 |---|---:|---:|---:|---:|---|
@@ -71,14 +161,14 @@ Notes on remaining misses:
 
 ---
 
-## Hardware Findings (GTX 1650 4 GB VRAM)
+### Hardware Findings (GTX 1650 4 GB VRAM)
 1. **3B–4B VLMs spill off 4 GB VRAM**: `qwen2.5vl:3b` (`3.5 GB`) split `56% CPU / 44% GPU` and exceeded `150 s` on B1.
 2. **`qwen3-vl:2b-instruct` ViT bottleneck**: Ollama's Qwen3-VL image encoder pads every image to a fixed `1709` tokens (`13.4 s` prompt eval per call regardless of `560px`–`1024px` resize), making 5–6 page booklets take `>110 s`. Default `qwen3-vl:2b` also uses the `-thinking` template and spends output budget inside `thinking`.
 3. **Why `glm-ocr` (0.9B) wins**: Fits **100% in VRAM (`1.9 GB` active / `2.7 GB` on disk)** on GTX 1650 AND scales visual tokens linearly with pixel area. Adding fast pixel-level blank-row trimming (`768px` table pages, `832px` Page 1) and blank-page skipping cuts visual tokens on sparse pages by 40–62% while preserving full character legibility, running every booklet in **11–21 s warm (25–51 s cold)** — safely under the 60 s requirement.
 
 ---
 
-## Architecture Decision & Fallback
+### Architecture Decision & Fallback
 - **Production Primary (`readBooklet` `"auto"` and `"paddle"` — 100% In-Browser 2-Stage `ppu-paddle-ocr@6.8.0`)**:
   - `v5-latin-mobile` Stage 1 + 3-pass `v6-medium` / `v5-en-mobile` targeted Stage-2 crops (padded → tight → generalizable ink-bounding-box framing via `computeInkFramedBox`) + cautious Swissmedic fuzzy lexicon + stamp-column ink presence fallback.
   - **Zero external LLM, zero API key, zero localhost daemon, zero bytes leave the browser** — runs 100% client-side on static Vercel in **`8.91 s/booklet`** (`1.86 s/page`).
@@ -89,7 +179,7 @@ Notes on remaining misses:
 
 ---
 
-## Cloud VLM Comparison (Nebius Token Factory, Local-Only Zero-Leakage Benchmark)
+### Cloud VLM Comparison, B1–B5 (superseded by the 10-booklet run above)
 
 To establish an external accuracy/hallucination baseline against our on-device pipeline, four multimodal VLMs on Nebius Token Factory were evaluated **strictly locally** on the fictional B1–B5 booklets via `scripts/run-nebius-bench.mjs` (`scripts/benchmark-nebius.ts`):
 - **Zero-leakage prompt**: generic Swiss DE/FR/IT booklet instructions with no B1–B5 example strings, dates, or lot numbers (`temperature: 0`, `enable_thinking: false`, `maxDim: 1280`, blank-page skipping, concurrency `3`).
@@ -105,7 +195,7 @@ To establish an external accuracy/hallucination baseline against our on-device p
 | **Nebius `Qwen/Qwen3.8-27B`** | 61/68 (89.7%) | 62/68 (91.2%) | 67/68 (98.5%) | 48/55 (87.3%) | **5/5 (100%)** | 14 TP / **1 FN** / 1 FP | 1 (unflagged=1) | `unknown` / `2013-06` (`month`, `flagged=true`) | **2.84 s** | ~9,714 (`48,569`) | **Yes (Cloud API)** |
 | **Nebius `google/gemma-3-27b-it`** | 55/68 (80.9%) | 66/68 (97.1%) | 56/68 (82.4%) | 44/55 (80.0%) | **4/5 (80%)** | 13 TP / **2 FN** / 7 FP | **6 (unflagged=5)** | **Hallucinated** `other` / `2013-06-07` (`day`, `flagged=false`) | 20.42 s | ~7,206 (`36,028`) | **Yes (Cloud API)** |
 
-### Key Takeaways (Cloud VLMs vs. 2-Stage On-Device `paddle`)
+#### Key Takeaways (Cloud VLMs vs. 2-Stage On-Device `paddle`)
 1. **Frontier cloud VLM (`Kimi-K3.1-Pro`) hits `100%` row accuracy — at the cost of patient data egress**: `Kimi-K3.1-Pro` achieved `68/68` strict rows, `55/55` core-8, `5/5` Page 1 DOB, `B3` allergies (`"Penicillin?"`), `0` silent wrong dates, and respected uncertainty on `B4-p4-r5` (`"Dukor.. 2x"`, `"?.06.2013"`) in `4.79 s/booklet`.
 2. **Mid-tier cloud VLMs do NOT beat our specialized on-device reader on safety**:
    - `Qwen/Qwen3.8-27B` scored **lower strictly** (`61/68 = 89.7%`, `91.2%` vaccines) than our 100% browser `paddle` (`63/68 = 92.6%`, `100%` vaccines), misread cursive `"DiTe Per Polio"` as `"Orte Per Polio"`, and silently misclassified `"Boostrix® Polio dTpa+PV"` as `dtpa` instead of `dtpa_ipv` (`unflagged=1`).

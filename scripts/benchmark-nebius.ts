@@ -32,6 +32,9 @@ import {
 } from "../tests/booklet-eval";
 
 const NEBIUS_CHAT_ENDPOINT = "https://api.tokenfactory.nebius.com/v1/chat/completions";
+const OPENAI_CHAT_ENDPOINT = "https://api.openai.com/v1/chat/completions";
+const GEMINI_CHAT_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
+const ANTHROPIC_MESSAGES_ENDPOINT = "https://api.anthropic.com/v1/messages";
 
 const DEFAULT_MODELS = [
   "Qwen/Qwen3.8-27B",
@@ -40,7 +43,13 @@ const DEFAULT_MODELS = [
   "google/gemma-3-27b-it",
 ];
 
-const DEFAULT_BOOKLETS = ["B1", "B2", "B3", "B4", "B5"];
+const DEFAULT_BOOKLETS = ["B1", "B2", "B3", "B4", "B5", "B7", "B8", "B9", "B10", "B11"];
+
+/**
+ * Only the fictional organizer booklets may be sent to a cloud API.
+ * R1/R2 are anonymized real cards and stay on-device.
+ */
+const CLOUD_ALLOWED_BOOKLETS = new Set(DEFAULT_BOOKLETS);
 
 /**
  * Strictly generic Swiss vaccination booklet prompt without any B1-B5 example leakage.
@@ -127,8 +136,29 @@ interface ModelBenchSummary {
   totalMs: number;
 }
 
-function loadNebiusApiKey(): string {
-  const fromEnv = process.env.NEBIUS_API_KEY?.trim();
+type Provider = "nebius" | "openai" | "anthropic" | "gemini";
+
+const PROVIDER_KEY_ENV: Record<Provider, string> = {
+  nebius: "NEBIUS_API_KEY",
+  openai: "OPENAI_API_KEY",
+  anthropic: "ANTHROPIC_API_KEY",
+  gemini: "GEMINI_API_KEY",
+};
+
+/**
+ * "openai:gpt-x", "anthropic:claude-x", "gemini:gemini-x"; no prefix means Nebius.
+ */
+function parseModelSpec(spec: string): { provider: Provider; model: string } {
+  const m = spec.match(/^(openai|anthropic|gemini|nebius):(.+)$/);
+  if (m) {
+    return { provider: m[1] as Provider, model: m[2] };
+  }
+  return { provider: "nebius", model: spec };
+}
+
+function loadApiKey(provider: Provider): string {
+  const envName = PROVIDER_KEY_ENV[provider];
+  const fromEnv = process.env[envName]?.trim();
   if (fromEnv) {
     return fromEnv;
   }
@@ -136,22 +166,101 @@ function loadNebiusApiKey(): string {
   if (fs.existsSync(envPath)) {
     const content = fs.readFileSync(envPath, "utf8");
     for (const line of content.split(/\r?\n/)) {
-      const m = line.match(/^\s*NEBIUS_API_KEY\s*=\s*(.*)\s*$/);
-      if (m) {
-        const val = m[1].trim().replace(/^["']|["']$/g, "");
+      const eq = line.indexOf("=");
+      if (eq > 0 && line.slice(0, eq).trim() === envName) {
+        const val = line.slice(eq + 1).trim().replace(/^["']|["']$/g, "");
         if (val) {
           return val;
         }
       }
     }
   }
-  throw new Error("NEBIUS_API_KEY not found in process.env or .env.local");
+  throw new Error(`${envName} not found in process.env or .env.local`);
+}
+
+interface VisionRequest {
+  url: string;
+  headers: Record<string, string>;
+  body: Record<string, unknown>;
+  /** Body keys that may be dropped and retried if the provider rejects them. */
+  optionalKeys: string[];
+  parse: (payload: any) => { content: string; promptTokens: number; completionTokens: number };
+}
+
+function parseChatCompletion(payload: any) {
+  return {
+    content: payload.choices?.[0]?.message?.content ?? "",
+    promptTokens: payload.usage?.prompt_tokens ?? 0,
+    completionTokens: payload.usage?.completion_tokens ?? 0,
+  };
+}
+
+function buildVisionRequest(provider: Provider, apiKey: string, model: string, base64: string): VisionRequest {
+  const openAiContent = [
+    { type: "text", text: ZERO_LEAK_BOOKLET_PROMPT },
+    { type: "image_url", image_url: { url: `data:image/jpeg;base64,${base64}` } },
+  ];
+  if (provider === "anthropic") {
+    return {
+      url: ANTHROPIC_MESSAGES_ENDPOINT,
+      headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "Content-Type": "application/json" },
+      body: {
+        model,
+        max_tokens: 4096,
+        temperature: 0,
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "image", source: { type: "base64", media_type: "image/jpeg", data: base64 } },
+              { type: "text", text: ZERO_LEAK_BOOKLET_PROMPT },
+            ],
+          },
+        ],
+      },
+      optionalKeys: ["temperature"],
+      parse: (payload) => ({
+        content: (payload.content ?? []).filter((b: any) => b.type === "text").map((b: any) => b.text).join(""),
+        promptTokens: payload.usage?.input_tokens ?? 0,
+        completionTokens: payload.usage?.output_tokens ?? 0,
+      }),
+    };
+  }
+  if (provider === "openai" || provider === "gemini") {
+    return {
+      url: provider === "openai" ? OPENAI_CHAT_ENDPOINT : GEMINI_CHAT_ENDPOINT,
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: {
+        model,
+        temperature: 0,
+        reasoning_effort: "low",
+        max_completion_tokens: 16384,
+        messages: [{ role: "user", content: openAiContent }],
+      },
+      optionalKeys: ["temperature", "reasoning_effort"],
+      parse: parseChatCompletion,
+    };
+  }
+  return {
+    url: NEBIUS_CHAT_ENDPOINT,
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: {
+      model,
+      temperature: 0,
+      max_tokens: 2048,
+      chat_template_kwargs: { enable_thinking: false },
+      messages: [{ role: "user", content: openAiContent }],
+    },
+    optionalKeys: [],
+    parse: parseChatCompletion,
+  };
 }
 
 function parseArgs(argv: string[]) {
   let models = [...DEFAULT_MODELS];
   let booklets = [...DEFAULT_BOOKLETS];
   let concurrency = 3;
+  let json: string | null = null;
 
   for (const arg of argv) {
     if (arg.startsWith("--models=")) {
@@ -166,6 +275,8 @@ function parseArgs(argv: string[]) {
         .split(",")
         .map((s) => s.trim())
         .filter(Boolean);
+    } else if (arg.startsWith("--json=")) {
+      json = arg.slice("--json=".length);
     } else if (arg.startsWith("--concurrency=")) {
       const parsed = Number(arg.slice("--concurrency=".length));
       if (Number.isFinite(parsed) && parsed >= 1) {
@@ -173,7 +284,7 @@ function parseArgs(argv: string[]) {
       }
     }
   }
-  return { models, booklets, concurrency };
+  return { models, booklets, concurrency, json };
 }
 
 function emptyExtraction(): RawPageExtraction {
@@ -184,7 +295,8 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function callNebiusVisionPage(
+async function callVisionPage(
+  provider: Provider,
   apiKey: string,
   model: string,
   page: PreparedPage,
@@ -202,39 +314,29 @@ async function callNebiusVisionPage(
   const maxAttempts = 3;
   let lastError = "unknown error";
   const overallStart = Date.now();
+  const req = buildVisionRequest(provider, apiKey, model, page.base64);
+  const optional = [...req.optionalKeys];
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
-      const res = await fetch(NEBIUS_CHAT_ENDPOINT, {
+      const res = await fetch(req.url, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-        },
-        signal: AbortSignal.timeout(60_000),
-        body: JSON.stringify({
-          model,
-          temperature: 0,
-          max_tokens: 2048,
-          chat_template_kwargs: { enable_thinking: false },
-          messages: [
-            {
-              role: "user",
-              content: [
-                { type: "text", text: ZERO_LEAK_BOOKLET_PROMPT },
-                {
-                  type: "image_url",
-                  image_url: { url: `data:image/jpeg;base64,${page.base64}` },
-                },
-              ],
-            },
-          ],
-        }),
+        headers: req.headers,
+        signal: AbortSignal.timeout(180_000),
+        body: JSON.stringify(req.body),
       });
 
       if (!res.ok) {
         const bodyText = await res.text().catch(() => "");
         lastError = `HTTP ${res.status}: ${bodyText.slice(0, 220)}`;
+        const rejected = res.status === 400 ? optional.find((k) => bodyText.includes(k)) : undefined;
+        if (rejected) {
+          // Provider does not support this parameter for the model: drop it and retry for free.
+          delete req.body[rejected];
+          optional.splice(optional.indexOf(rejected), 1);
+          attempt--;
+          continue;
+        }
         if ((res.status === 429 || res.status >= 500) && attempt < maxAttempts) {
           await sleep(800 * Math.pow(2, attempt - 1));
           continue;
@@ -249,17 +351,13 @@ async function callNebiusVisionPage(
         };
       }
 
-      const payload = (await res.json()) as {
-        choices?: Array<{ message?: { content?: string | null } }>;
-        usage?: { prompt_tokens?: number; completion_tokens?: number };
-      };
-      const content = payload.choices?.[0]?.message?.content ?? "";
+      const { content, promptTokens, completionTokens } = req.parse(await res.json());
       const raw = parseVlmJson(content);
       return {
         raw,
         latencyMs: Date.now() - overallStart,
-        promptTokens: payload.usage?.prompt_tokens ?? 0,
-        completionTokens: payload.usage?.completion_tokens ?? 0,
+        promptTokens,
+        completionTokens,
         failed: false,
       };
     } catch (err) {
@@ -380,6 +478,7 @@ function collectSafetyStats(expectedEntries: Entry[], actualEntries: Entry[]): S
 }
 
 async function runModelBenchmark(
+  provider: Provider,
   apiKey: string,
   model: string,
   booklets: string[],
@@ -409,7 +508,7 @@ async function runModelBenchmark(
     const pages = await preparePages(files, { maxDim: 1280, trimEmptyTable: true });
 
     const calls = await mapWithConcurrency(pages, concurrency, (page) =>
-      callNebiusVisionPage(apiKey, model, page),
+      callVisionPage(provider, apiKey, model, page),
     );
     const durationMs = Date.now() - start;
 
@@ -542,15 +641,27 @@ export async function main(argv: string[] = process.argv.slice(2)) {
     process.exit(1);
   }
 
-  const apiKey = loadNebiusApiKey();
-  const { models, booklets, concurrency } = parseArgs(argv);
+  const { models, booklets, concurrency, json } = parseArgs(argv);
+  const blocked = booklets.filter((id) => !CLOUD_ALLOWED_BOOKLETS.has(id));
+  if (blocked.length) {
+    console.error(`Refusing to upload non-fictional booklets to a cloud API: ${blocked.join(", ")}`);
+    process.exit(1);
+  }
   const summaries: ModelBenchSummary[] = [];
 
-  for (const model of models) {
-    summaries.push(await runModelBenchmark(apiKey, model, booklets, concurrency));
+  for (const spec of models) {
+    const { provider, model } = parseModelSpec(spec);
+    const summary = await runModelBenchmark(provider, loadApiKey(provider), model, booklets, concurrency);
+    summaries.push({ ...summary, model: spec });
   }
 
-  console.log("\n=== Summary Comparison Table (B1-B5) ===");
+  if (json) {
+    fs.mkdirSync(path.dirname(json), { recursive: true });
+    fs.writeFileSync(json, JSON.stringify(summaries, null, 2) + "\n", "utf8");
+    console.log(`Wrote JSON report: ${json}`);
+  }
+
+  console.log(`\n=== Summary Comparison Table (${booklets.join(",")}) ===`);
   console.log("| Model | Strict | Vaccines | Dates | Core-8 | DOB | Review TP/FN/FP | Silent Wrong Dates | B4-p4-r5 (Dukor.. / ?.06.2013) | Avg/Booklet | Tokens (total) |");
   console.log("|---|---:|---:|---:|---:|---:|---|---:|---|---:|---:|");
   for (const s of summaries) {
