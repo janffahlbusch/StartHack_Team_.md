@@ -1,1111 +1,694 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vaccine Booklet Reader Benchmark — On-Device 2-Stage PaddleOCR vs. Cloud VLMs</title>
-  <style>
-    :root {
-      --bg: #0b0f14;
-      --surface: #121821;
-      --surface-2: #17202c;
-      --border: #253142;
-      --border-strong: #324359;
-      --text: #edf2f7;
-      --text-muted: #9aa8bc;
-      --text-soft: #78879c;
-      --accent: #10b981;
-      --accent-soft: rgba(16, 185, 129, 0.14);
-      --accent-border: rgba(16, 185, 129, 0.42);
-      --blue: #38bdf8;
-      --blue-soft: rgba(56, 189, 248, 0.14);
-      --amber: #f59e0b;
-      --amber-soft: rgba(245, 158, 11, 0.15);
-      --red: #f43f5e;
-      --red-soft: rgba(244, 63, 94, 0.16);
-      --purple: #a78bfa;
-      --purple-soft: rgba(167, 139, 250, 0.14);
-      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-    }
-
-    @media (prefers-color-scheme: light) {
-      :root:not([data-theme="dark"]) {
-        --bg: #f6f8fb;
-        --surface: #ffffff;
-        --surface-2: #f1f5f9;
-        --border: #dce3ec;
-        --border-strong: #c2cedd;
-        --text: #0f172a;
-        --text-muted: #475569;
-        --text-soft: #64748b;
-        --accent: #059669;
-        --accent-soft: rgba(5, 150, 105, 0.11);
-        --accent-border: rgba(5, 150, 105, 0.38);
-        --blue: #0284c7;
-        --blue-soft: rgba(2, 132, 199, 0.11);
-        --amber: #d97706;
-        --amber-soft: rgba(217, 119, 6, 0.12);
-        --red: #e11d48;
-        --red-soft: rgba(225, 29, 72, 0.12);
-        --purple: #7c3aed;
-        --purple-soft: rgba(124, 58, 237, 0.11);
-        --shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
-      }
-    }
-
-    :root[data-theme="light"] {
-      --bg: #f6f8fb;
-      --surface: #ffffff;
-      --surface-2: #f1f5f9;
-      --border: #dce3ec;
-      --border-strong: #c2cedd;
-      --text: #0f172a;
-      --text-muted: #475569;
-      --text-soft: #64748b;
-      --accent: #059669;
-      --accent-soft: rgba(5, 150, 105, 0.11);
-      --accent-border: rgba(5, 150, 105, 0.38);
-      --blue: #0284c7;
-      --blue-soft: rgba(2, 132, 199, 0.11);
-      --amber: #d97706;
-      --amber-soft: rgba(217, 119, 6, 0.12);
-      --red: #e11d48;
-      --red-soft: rgba(225, 29, 72, 0.12);
-      --purple: #7c3aed;
-      --purple-soft: rgba(124, 58, 237, 0.11);
-      --shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      padding: 28px 20px 44px;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
-      font-size: 14px;
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    .container {
-      max-width: 1140px;
-      margin: 0 auto;
-    }
-
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 16px;
-      margin-bottom: 22px;
-      flex-wrap: wrap;
-    }
-
-    .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--accent);
-      background: var(--accent-soft);
-      border: 1px solid var(--accent-border);
-      padding: 4px 10px;
-      border-radius: 999px;
-      margin-bottom: 10px;
-    }
-
-    h1 {
-      margin: 0 0 6px;
-      font-size: 25px;
-      font-weight: 750;
-      letter-spacing: -0.02em;
-      line-height: 1.2;
-    }
-
-    .subtitle {
-      margin: 0;
-      color: var(--text-muted);
-      font-size: 13.5px;
-      max-width: 780px;
-    }
-
-    .theme-btn {
-      background: var(--surface);
-      color: var(--text-muted);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 7px 12px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .theme-btn:hover {
-      border-color: var(--border-strong);
-      color: var(--text);
-    }
-
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-
-    .kpi-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 15px 16px;
-      box-shadow: var(--shadow);
-    }
-
-    .kpi-card.highlight {
-      border-color: var(--accent-border);
-      background: linear-gradient(180deg, var(--accent-soft), var(--surface) 62%);
-    }
-
-    .kpi-label {
-      font-size: 11.5px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-muted);
-      margin-bottom: 6px;
-    }
-
-    .kpi-value {
-      font-size: 26px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      font-variant-numeric: tabular-nums;
-      line-height: 1.15;
-    }
-
-    .kpi-value.accent { color: var(--accent); }
-
-    .kpi-sub {
-      margin-top: 5px;
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .panel-grid {
-      display: grid;
-      grid-template-columns: 1.28fr 1fr;
-      gap: 16px;
-      margin-bottom: 18px;
-    }
-
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px 20px;
-      box-shadow: var(--shadow);
-      margin-bottom: 18px;
-    }
-
-    .panel-grid .panel {
-      margin-bottom: 0;
-    }
-
-    .panel-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 12px;
-      margin-bottom: 14px;
-      flex-wrap: wrap;
-    }
-
-    .panel-title {
-      margin: 0;
-      font-size: 15.5px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-
-    .panel-note {
-      font-size: 12px;
-      color: var(--text-soft);
-    }
-
-    /* Bar chart */
-    .bar-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .bar-group-label {
-      font-size: 10.5px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-soft);
-      margin-top: 6px;
-      margin-bottom: -2px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .bar-group-label::after {
-      content: "";
-      flex: 1;
-      height: 1px;
-      background: var(--border);
-    }
-
-    .bar-row {
-      display: grid;
-      grid-template-columns: 205px 1fr 62px;
-      align-items: center;
-      gap: 10px;
-      padding: 6px 8px;
-      border-radius: 8px;
-    }
-
-    .bar-row.ours {
-      background: var(--accent-soft);
-      border: 1px solid var(--accent-border);
-    }
-
-    .bar-name {
-      font-size: 12.5px;
-      font-weight: 650;
-      line-height: 1.25;
-    }
-
-    .bar-sub {
-      display: block;
-      font-size: 11px;
-      font-weight: 500;
-      color: var(--text-muted);
-    }
-
-    .bar-track {
-      height: 20px;
-      background: var(--surface-2);
-      border-radius: 6px;
-      overflow: hidden;
-      position: relative;
-      border: 1px solid var(--border);
-    }
-
-    .bar-fill {
-      height: 100%;
-      border-radius: 5px;
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      padding-right: 7px;
-      font-size: 11px;
-      font-weight: 700;
-      color: #ffffff;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .bar-fill.ours { background: linear-gradient(90deg, #059669, #10b981); }
-    .bar-fill.local { background: linear-gradient(90deg, #475569, #64748b); }
-    .bar-fill.cloud-top { background: linear-gradient(90deg, #2563eb, #38bdf8); }
-    .bar-fill.cloud-mid { background: linear-gradient(90deg, #7c3aed, #a78bfa); }
-    .bar-fill.cloud-low { background: linear-gradient(90deg, #be123c, #f43f5e); }
-
-    .bar-val {
-      text-align: right;
-      font-weight: 750;
-      font-size: 13px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .metric-tabs {
-      display: inline-flex;
-      gap: 4px;
-      background: var(--surface-2);
-      padding: 3px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-    }
-
-    .metric-tab {
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 11.5px;
-      font-weight: 650;
-      padding: 4px 9px;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-
-    .metric-tab.active {
-      background: var(--surface);
-      color: var(--text);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-    }
-
-    /* Scatter SVG */
-    .scatter-wrap {
-      width: 100%;
-    }
-
-    .scatter-svg {
-      width: 100%;
-      height: auto;
-      display: block;
-    }
-
-    .legend {
-      display: flex;
-      gap: 14px;
-      flex-wrap: wrap;
-      margin-top: 8px;
-      font-size: 11.5px;
-      color: var(--text-muted);
-    }
-
-    .legend-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      display: inline-block;
-    }
-
-    /* Safety callouts */
-    .callout-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px;
-      margin-bottom: 18px;
-    }
-
-    .callout {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 15px 18px;
-      box-shadow: var(--shadow);
-    }
-
-    .callout-title {
-      font-size: 13.5px;
-      font-weight: 700;
-      margin: 0 0 8px;
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-      line-height: 1.35;
-    }
-
-    .callout p {
-      margin: 0 0 8px;
-      font-size: 12.8px;
-      color: var(--text-muted);
-    }
-
-    .callout p:last-child { margin-bottom: 0; }
-
-    .mono {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 12px;
-      background: var(--surface-2);
-      padding: 1px 5px;
-      border-radius: 4px;
-      border: 1px solid var(--border);
-      color: var(--text);
-    }
-
-    /* Badges */
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 999px;
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .badge.green { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
-    .badge.blue { background: var(--blue-soft); color: var(--blue); border: 1px solid rgba(56, 189, 248, 0.32); }
-    .badge.amber { background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.35); }
-    .badge.red { background: var(--red-soft); color: var(--red); border: 1px solid rgba(244, 63, 94, 0.38); }
-    .badge.neutral { background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border); }
-
-    /* Table */
-    .table-scroll {
-      overflow-x: auto;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    th {
-      text-align: left;
-      font-size: 10.5px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-      color: var(--text-soft);
-      padding: 8px 6px;
-      border-bottom: 1px solid var(--border-strong);
-      white-space: nowrap;
-    }
-
-    th.num, td.num { text-align: right; }
-
-    td {
-      padding: 9px 6px;
-      border-bottom: 1px solid var(--border);
-      vertical-align: middle;
-    }
-
-    tr:last-child td { border-bottom: none; }
-
-    tr.ours-row {
-      background: var(--accent-soft);
-    }
-
-    tr.ours-row td:first-child {
-      border-left: 3px solid var(--accent);
-    }
-
-    .model-cell {
-      max-width: 215px;
-    }
-
-    .model-cell strong {
-      display: block;
-      font-size: 12.2px;
-      color: var(--text);
-      line-height: 1.25;
-    }
-
-    .model-cell span {
-      display: block;
-      font-size: 10.8px;
-      color: var(--text-muted);
-      line-height: 1.3;
-    }
-
-    /* Booklet breakdown */
-    .booklet-grid {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 10px;
-    }
-
-    .booklet-card {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 11px 12px;
-    }
-
-    .booklet-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 6px;
-    }
-
-    .booklet-id {
-      font-weight: 800;
-      font-size: 13.5px;
-    }
-
-    .booklet-stat {
-      font-size: 12px;
-      color: var(--text-muted);
-      line-height: 1.55;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .booklet-stat b { color: var(--text); }
-
-    .footer {
-      margin-top: 14px;
-      font-size: 11.5px;
-      color: var(--text-soft);
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    @media (max-width: 900px) {
-      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .panel-grid { grid-template-columns: 1fr; }
-      .callout-grid { grid-template-columns: 1fr; }
-      .booklet-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-
-    @media (max-width: 560px) {
-      .bar-row { grid-template-columns: 145px 1fr 52px; }
-      .kpi-grid { grid-template-columns: 1fr; }
-    }
-  </style>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Reader Benchmark Slides</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #eeeeec;
+    --surface: #fcfcfb;
+    --surface-2: #f3f3f1;
+    --rule: #e2e1dd;
+    --grid: #ebeae6;
+    --text: #0b0b0b;
+    --text-2: #52514e;
+    --text-3: #7a7974;
+    --ours: #2a78d6;
+    --ours-soft: #cde2fb;
+    --cloud: #a3a29c;
+    --v-openai: #1d1d1f; --v-openai-ink: #ffffff;
+    --v-anthropic: #c96f4f; --v-anthropic-ink: #ffffff;
+    --v-google: #2f9e4f; --v-google-ink: #ffffff;
+    --v-nvidia: #6aa500; --v-nvidia-ink: #ffffff;
+    --v-qwen: #6b5bd6; --v-qwen-ink: #ffffff;
+    --critical: #d03b3b;
+    --critical-soft: #fbe3e1;
+    --good: #0f7b3e;
+    --good-soft: #dff3e6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --page: #0e0e0d;
+      --surface: #1a1a19;
+      --surface-2: #232321;
+      --rule: #34332f;
+      --grid: #2a2a27;
+      --text: #f0efec;
+      --text-2: #c3c2b7;
+      --text-3: #8f8e86;
+      --ours: #3987e5;
+      --ours-soft: #173a63;
+      --cloud: #6e6d67;
+      --v-openai: #e6e6e1; --v-openai-ink: #111111;
+      --v-anthropic: #d27a5a; --v-anthropic-ink: #ffffff;
+      --v-google: #34a853; --v-google-ink: #ffffff;
+      --v-nvidia: #76b900; --v-nvidia-ink: #10210a;
+      --v-qwen: #8577e6; --v-qwen-ink: #ffffff;
+      --critical: #e66767;
+      --critical-soft: #3d1d1c;
+      --good: #4cc27a;
+      --good-soft: #15321f;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0e0e0d;
+    --surface: #1a1a19;
+    --surface-2: #232321;
+    --rule: #34332f;
+    --grid: #2a2a27;
+    --text: #f0efec;
+    --text-2: #c3c2b7;
+    --text-3: #8f8e86;
+    --ours: #3987e5;
+    --ours-soft: #173a63;
+    --cloud: #6e6d67;
+    --v-openai: #e6e6e1; --v-openai-ink: #111111;
+    --v-anthropic: #d27a5a; --v-anthropic-ink: #ffffff;
+    --v-google: #34a853; --v-google-ink: #ffffff;
+    --v-nvidia: #76b900; --v-nvidia-ink: #10210a;
+    --v-qwen: #8577e6; --v-qwen-ink: #ffffff;
+    --critical: #e66767;
+    --critical-soft: #3d1d1c;
+    --good: #4cc27a;
+    --good-soft: #15321f;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--text);
+    font: 15px/1.45 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-feature-settings: "tnum" 1, "cv11" 1;
+    -webkit-font-smoothing: antialiased;
+  }
+  .toolbar {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    padding: 10px 16px;
+    background: color-mix(in srgb, var(--page) 88%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--rule);
+  }
+  .toolbar strong { font-weight: 600; margin-right: auto; }
+  button {
+    font: inherit; font-size: 13px; font-weight: 500;
+    color: var(--text); background: var(--surface);
+    border: 1px solid var(--rule); border-radius: 8px;
+    padding: 6px 12px; cursor: pointer;
+  }
+  button:hover { background: var(--surface-2); }
+  button:focus-visible { outline: 2px solid var(--ours); outline-offset: 2px; }
+
+  main { max-width: 1312px; margin: 0 auto; padding: 24px 16px 64px; display: grid; gap: 28px; }
+
+  .slide {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 16px;
+    padding: 44px 52px 36px;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  @media (min-width: 960px) { .slide { aspect-ratio: 16 / 9; } }
+  @media (max-width: 640px) { .slide { padding: 24px 18px 22px; } }
+  .slide .png {
+    position: absolute; top: 14px; right: 14px;
+    font-size: 12px; padding: 4px 10px; opacity: .7;
+  }
+  .slide .png:hover { opacity: 1; }
+  .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ours); margin: 0 0 10px; }
+  h1, h2 { margin: 0; font-weight: 750; letter-spacing: -.02em; text-wrap: balance; }
+  h1 { font-size: clamp(28px, 4vw, 50px); line-height: 1.06; max-width: 22ch; }
+  h2 { font-size: clamp(22px, 2.6vw, 34px); line-height: 1.12; max-width: 34ch; }
+  .sub { color: var(--text-2); font-size: clamp(14px, 1.4vw, 18px); margin: 12px 0 0; max-width: 70ch; }
+  .body { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; padding-top: 22px; }
+  .foot { color: var(--text-3); font-size: 12px; margin-top: 14px; border-top: 1px solid var(--rule); padding-top: 10px; }
+
+  /* KPI tiles */
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+  .kpi { background: var(--surface-2); border-radius: 12px; padding: 18px 18px 16px; }
+  .kpi .v { font-size: clamp(30px, 3.6vw, 46px); font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+  .kpi .v.ours { color: var(--ours); }
+  .kpi .l { margin-top: 8px; font-size: 14px; font-weight: 600; }
+  .kpi .d { margin-top: 2px; font-size: 12.5px; color: var(--text-2); }
+
+  /* Column charts */
+  .colchart { --gap: 16px; }
+  .colchart .plot { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--gap); align-items: end; border-bottom: 2px solid var(--rule); margin-top: 34px; }
+  .colchart .gl { position: absolute; left: 0; right: 0; height: 1px; background: var(--grid); }
+  .colchart .col { position: relative; z-index: 1; display: flex; justify-content: center; justify-self: center; width: min(78px, 100%); border-radius: 10px 10px 0 0; background: var(--vc); }
+  .colchart .col.ours { box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--ours); }
+  .colchart .cv { padding-top: 10px; font-size: clamp(12px, 1.35vw, 19px); font-weight: 800; letter-spacing: -.02em; color: var(--vi); white-space: nowrap; }
+  .colchart .cv.out { position: absolute; bottom: 100%; padding: 0 0 6px; color: var(--text); }
+  .colchart .cv.good { color: var(--good); }
+  .colchart .names { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--gap); margin-top: 10px; text-align: center; }
+  .colchart .cn { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .colchart .logo { width: 30px; height: 30px; display: grid; place-items: center; color: var(--text); }
+  .colchart .logo svg { width: 100%; height: 100%; }
+  .colchart .cn.ours .logo svg { border-radius: 25%; box-shadow: 0 0 0 1.5px var(--rule); }
+  .colchart .cn b { display: block; font-size: 13.5px; font-weight: 650; line-height: 1.2; }
+  .colchart.down .plot { align-items: start; border-bottom: 0; border-top: 2px solid var(--rule); margin-top: 0; margin-bottom: 30px; }
+  .colchart.down .col { border-radius: 0 0 10px 10px; }
+  .colchart.down .cv.out { bottom: auto; top: 100%; padding: 6px 0 0; color: var(--critical); }
+  .colchart.down .cv.out.good { color: var(--good); }
+  .colchart.down .cv.out.zero { color: var(--text-2); }
+  .colchart.down .names { margin: 0 0 10px; }
+  .colchart .axisnote { font-size: 12px; color: var(--text-3); text-align: right; }
+  .colchart .cn small { display: block; font-size: 12px; color: var(--text-3); margin-top: 2px; }
+  .colchart .cn.ours b { color: var(--ours); font-weight: 800; }
+  .colchart .cn.ours small { color: var(--ours); }
+  @media (max-width: 640px) {
+    .colchart { --gap: 6px; }
+    .colchart .cn b { font-size: 11px; }
+    .colchart .cn small { font-size: 10px; }
+  }
+  .pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 860px) { .pgrid { grid-template-columns: 1fr; } }
+  .ppanel { border-radius: 14px; padding: 20px 22px; border: 1px solid var(--rule); border-top: 5px solid var(--pc); }
+  .ppanel.good { --pc: var(--good); --pcs: var(--good-soft); }
+  .ppanel.bad { --pc: var(--critical); --pcs: var(--critical-soft); }
+  .phead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .phead .logo { width: 28px; height: 28px; display: inline-grid; }
+  .phead .logo svg { width: 100%; height: 100%; }
+  .phead b { font-size: 19px; font-weight: 800; }
+  .phead small { font-size: 12.5px; color: var(--text-3); }
+  .pflow { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; margin: 18px 0 14px; }
+  .pstep { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 7px; text-align: center; font-size: 12.5px; color: var(--text-2); }
+  .pstep .pic { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); color: var(--text); }
+  .pstep .pic svg { width: 26px; height: 26px; }
+  .pstep.hl .pic { background: var(--pcs); color: var(--pc); }
+  .pstep.hl span:last-child { color: var(--pc); font-weight: 700; }
+  .parr { font-style: normal; color: var(--text-3); font-size: 20px; margin-top: 13px; }
+  .pbig { font-size: clamp(22px, 2.4vw, 30px); font-weight: 800; letter-spacing: -.02em; color: var(--pc); margin-bottom: 8px; }
+  .plist { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; }
+  .plist li { margin: 3px 0; }
+  .rflow { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .rstep { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; }
+  .rstep .ric { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; background: var(--surface-2); color: var(--text); margin-bottom: 6px; }
+  .rstep .ric svg { width: 30px; height: 30px; }
+  .rstep.key .ric { background: var(--ours); color: #fff; }
+  .rstep b { font-size: 15px; font-weight: 750; }
+  .rstep small { font-size: 12.5px; color: var(--text-3); }
+  .rarr { font-style: normal; color: var(--ours); font-weight: 700; font-size: 20px; margin-top: 20px; }
+  .rstats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 30px; }
+  .rstat { background: var(--surface-2); border-radius: 12px; padding: 16px 16px 14px; }
+  .rstat .v { font-size: clamp(24px, 2.6vw, 34px); font-weight: 800; letter-spacing: -.02em; color: var(--ours); line-height: 1; }
+  .rstat .l { margin-top: 8px; font-size: 14px; font-weight: 650; }
+  .rstat .d { margin-top: 2px; font-size: 12.5px; color: var(--text-2); }
+  .rstat.open { background: var(--good-soft); }
+  .rstat.open .v { color: var(--good); }
+  @media (max-width: 860px) { .rflow { flex-wrap: wrap; } .rarr { display: none; } .rstep { flex: 1 1 30%; } .rstats { grid-template-columns: 1fr 1fr; } }
+  .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .pipeline { width: 100%; height: auto; max-height: 440px; display: block; margin: 0 auto; }
+  .pipeline text { font-family: Inter, -apple-system, "Segoe UI", sans-serif; }
+  .pipeline .lbl { font-size: 19px; font-weight: 700; fill: var(--text); }
+  .pipeline .sub { font-size: 15px; fill: var(--text-3); }
+  .pipeline .big { font-size: 46px; font-weight: 800; fill: #fff; }
+  .pipeline .in { font-size: 18px; font-weight: 700; fill: #fff; }
+  .pipeline .q { font-size: 24px; font-weight: 800; fill: var(--text); }
+  .pipeline .yn { font-size: 15px; font-weight: 700; }
+  .pipeline .out { font-size: 17px; font-weight: 700; }
+  .split { display: grid; grid-template-columns: 1.25fr 1fr; gap: 34px; align-items: start; }
+  @media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
+  .panel-title { font-size: 14px; font-weight: 650; margin: 0 0 12px; }
+
+  .cases { display: grid; gap: 10px; }
+  .case { border: 1px solid var(--rule); border-left: 4px solid var(--critical); border-radius: 10px; padding: 11px 14px; background: var(--surface); }
+  .case .m { font-size: 12px; color: var(--text-3); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .case .t { font-size: 15px; margin-top: 3px; }
+  .case code { font: 600 14px ui-monospace, "SF Mono", Consolas, monospace; background: var(--surface-2); padding: 1px 6px; border-radius: 5px; }
+  .case .x { color: var(--critical); }
+  .case.ok { border-left-color: var(--good); }
+
+  /* Tables */
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; font-size: 11.5px; font-weight: 650; color: var(--text-3); text-transform: uppercase; letter-spacing: .04em; padding: 8px 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  td.n, th.n { text-align: right; }
+  tr.ours td { background: color-mix(in srgb, var(--ours-soft) 55%, transparent); font-weight: 650; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 650; padding: 2px 9px; border-radius: 99px; }
+  .pill.good { background: var(--good-soft); color: var(--good); }
+  .pill.crit { background: var(--critical-soft); color: var(--critical); }
+  .pill.neutral { background: var(--surface-2); color: var(--text-2); }
+
+  .tip {
+    position: fixed; pointer-events: none; z-index: 10;
+    background: var(--text); color: var(--surface);
+    font-size: 12.5px; padding: 7px 10px; border-radius: 7px;
+    max-width: 280px; opacity: 0; transition: opacity .12s;
+  }
+  @media (prefers-reduced-motion: reduce) { .tip { transition: none; } }
+</style>
 </head>
 <body>
-  <div class="container">
-    <header class="header">
-      <div>
-        <div class="eyebrow">START Hack League Zurich · GSK Trusted Vaccine Navigator</div>
-        <h1>On-Device 2-Stage PaddleOCR vs. Cloud VLMs</h1>
-        <p class="subtitle">
-          Evaluated on Swiss fictional vaccination booklets <strong>B1–B5</strong> (68 entries, 24 half-pages, 15 flagged review rows) through the identical deterministic guardrail pipeline (<span class="mono">dates.ts</span> + <span class="mono">catalog.ts</span> + <span class="mono">normalize.ts</span>) using a zero-leakage prompt for all cloud VLMs.
-        </p>
-      </div>
-      <button class="theme-btn" id="themeToggle" type="button" aria-label="Toggle light or dark theme">Switch theme</button>
-    </header>
+<div class="toolbar">
+  <strong>Booklet reader benchmark: on-device vs. cloud</strong>
+  <button id="theme" type="button">Toggle theme</button>
+  <button id="all" type="button">Export all slides as PNG</button>
+</div>
+<main id="deck"></main>
+<div class="tip" id="tip" role="tooltip"></div>
 
-    <section class="kpi-grid" aria-label="Production On-Device Highlights">
-      <div class="kpi-card highlight">
-        <div class="kpi-label">On-Device Strict &amp; Vaccines</div>
-        <div class="kpi-value accent">92.6% <span style="font-size:15px;font-weight:700;color:var(--text-muted)">/ 100% vac</span></div>
-        <div class="kpi-sub">63/68 strict · 68/68 vaccines · beats Qwen3.8-27B &amp; Gemma 3</div>
-      </div>
-      <div class="kpi-card highlight">
-        <div class="kpi-label">Page 1 Birth Date (DOB)</div>
-        <div class="kpi-value accent">5 / 5 (100%)</div>
-        <div class="kpi-sub">Matches frontier cloud VLMs via ink-content tight framing</div>
-      </div>
-      <div class="kpi-card highlight">
-        <div class="kpi-label">Clinical Safety (Review / Silent)</div>
-        <div class="kpi-value accent">15/15 · 0 silent</div>
-        <div class="kpi-sub">100% review recall (FN=0, FP=1) · 0 silent wrong dates</div>
-      </div>
-      <div class="kpi-card highlight">
-        <div class="kpi-label">Privacy &amp; Deployment</div>
-        <div class="kpi-value accent">0 bytes sent</div>
-        <div class="kpi-sub">100% browser WASM/ONNX · 8.91 s/booklet · static Vercel</div>
-      </div>
-    </section>
+<script id="bench-data" type="application/json">{"flagship":[{"model":"moonshotai/Kimi-K3.1-Pro","rows":139,"strict":135,"silentWrongDates":1,"sPerBooklet":6.2118,"usdPer1k":33.6496},{"model":"openai:gpt-6.2-sol","rows":139,"strict":134,"silentWrongDates":1,"sPerBooklet":11.100200000000001,"usdPer1k":31.817200000000003},{"model":"anthropic:claude-opus-5-5","rows":139,"strict":133,"silentWrongDates":1,"sPerBooklet":12.0085,"usdPer1k":95.6432},{"model":"gemini:gemini-pro-latest","rows":139,"strict":133,"silentWrongDates":2,"sPerBooklet":9.927299999999999,"usdPer1k":38.352199999999996}],"full12":{"strict":174,"vac":182,"date":176,"rows":184,"silentWrongDates":0,"silentWrongVac":0,"reviewTP":18,"reviewFN":0,"reviewFP":3,"dob":12,"e2eExact":85,"e2eTargets":120,"e2eSafeUnknown":35,"e2eWrong":0,"sPerBooklet":7.01,"perBooklet":[{"booklet":"B1","strict":"15/16","vac":"16/16","date":"15/16","silentWrongDates":0,"silentWrongVaccines":0,"rev":"0/0 (FP=0)","dob":true,"e2e":"9/10 (unk=1, wrong=0)","ms":8233},{"booklet":"B2","strict":"7/7","vac":"7/7","date":"7/7","silentWrongDates":0,"silentWrongVaccines":0,"rev":"1/1 (FP=0)","dob":true,"e2e":"8/10 (unk=2, wrong=0)","ms":5852},{"booklet":"B3","strict":"17/17","vac":"17/17","date":"17/17","silentWrongDates":0,"silentWrongVaccines":0,"rev":"4/4 (FP=0)","dob":true,"e2e":"7/10 (unk=3, wrong=0)","ms":7457},{"booklet":"B4","strict":"14/15","vac":"15/15","date":"14/15","silentWrongDates":0,"silentWrongVaccines":0,"rev":"8/8 (FP=0)","dob":true,"e2e":"10/10 (unk=0, wrong=0)","ms":6566},{"booklet":"B5","strict":"13/13","vac":"13/13","date":"13/13","silentWrongDates":0,"silentWrongVaccines":0,"rev":"0/0 (FP=0)","dob":true,"e2e":"10/10 (unk=0, wrong=0)","ms":6095},{"booklet":"B7","strict":"12/12","vac":"12/12","date":"12/12","silentWrongDates":0,"silentWrongVaccines":0,"rev":"1/1 (FP=0)","dob":true,"e2e":"8/10 (unk=2, wrong=0)","ms":5491},{"booklet":"B8","strict":"11/11","vac":"11/11","date":"11/11","silentWrongDates":0,"silentWrongVaccines":0,"rev":"0/0 (FP=1)","dob":true,"e2e":"9/10 (unk=1, wrong=0)","ms":5047},{"booklet":"B9","strict":"17/17","vac":"17/17","date":"17/17","silentWrongDates":0,"silentWrongVaccines":0,"rev":"2/2 (FP=0)","dob":true,"e2e":"9/10 (unk=1, wrong=0)","ms":7248},{"booklet":"B10","strict":"4/10","vac":"9/10","date":"5/10","silentWrongDates":0,"silentWrongVaccines":0,"rev":"1/1 (FP=0)","dob":true,"e2e":"0/10 (unk=10, wrong=0)","ms":5107},{"booklet":"B11","strict":"21/21","vac":"21/21","date":"21/21","silentWrongDates":0,"silentWrongVaccines":0,"rev":"1/1 (FP=2)","dob":true,"e2e":"7/10 (unk=3, wrong=0)","ms":7714},{"booklet":"R1","strict":"21/22","vac":"22/22","date":"21/22","silentWrongDates":0,"silentWrongVaccines":0,"rev":"0/0 (FP=0)","dob":true,"e2e":"8/10 (unk=2, wrong=0)","ms":9951},{"booklet":"R2","strict":"22/23","vac":"22/23","date":"23/23","silentWrongDates":0,"silentWrongVaccines":0,"rev":"0/0 (FP=0)","dob":true,"e2e":"0/10 (unk=10, wrong=0)","ms":9358}]},"fictional10":[{"model":"on-device","rows":139,"strict":131,"vac":138,"date":132,"wrongDates":0,"silentWrongDates":0,"silentWrongVac":0,"reviewTP":18,"reviewFN":0,"reviewFP":3,"dob":10,"sPerBooklet":6.481,"tokensPerBooklet":0,"usdPer1k":0,"failedPages":0,"e2e":{"exact":77,"total":100,"safeUnknown":23,"wrong":0}},{"model":"anthropic:claude-haiku-5-5","rows":139,"strict":129,"vac":136,"date":130,"wrongDates":1,"silentWrongDates":1,"silentWrongVac":0,"reviewTP":18,"reviewFN":0,"reviewFP":11,"dob":8,"sPerBooklet":9.476299999999998,"tokensPerBooklet":15341,"usdPer1k":3.23958,"failedPages":0,"pagesSent":42,"b4p4r5":{"found":true,"productRaw":"Dukor.. 2x","vaccine":"unknown","dateRaw":"?.06.2013","date":"2013-06","precision":"month","flagged":true}},{"model":"gemini:gemini-flash-latest","rows":139,"strict":134,"vac":137,"date":134,"wrongDates":0,"silentWrongDates":0,"silentWrongVac":0,"reviewTP":18,"reviewFN":0,"reviewFP":1,"dob":8,"sPerBooklet":8.2521,"tokensPerBooklet":10201,"usdPer1k":13.158975,"failedPages":0,"pagesSent":42,"b4p4r5":{"found":true,"productRaw":"Dukor.. 2x","vaccine":"unknown","dateRaw":"?.06.2013","date":"2013-06","precision":"month","flagged":true}},{"model":"nvidia/Nemotron-3.5-Super-VL","rows":139,"strict":126,"vac":132,"date":128,"wrongDates":3,"silentWrongDates":3,"silentWrongVac":1,"reviewTP":17,"reviewFN":1,"reviewFP":4,"dob":9,"sPerBooklet":3.2856,"tokensPerBooklet":9707,"usdPer1k":3.9161099999999998,"failedPages":0,"pagesSent":42,"b4p4r5":{"found":true,"productRaw":"Dukor.. 2x","vaccine":"unknown","dateRaw":"?.06.2013","date":"2013-06","precision":"month","flagged":true}},{"model":"Qwen/Qwen3.8-27B","rows":139,"strict":123,"vac":130,"date":130,"wrongDates":6,"silentWrongDates":4,"silentWrongVac":1,"reviewTP":18,"reviewFN":0,"reviewFP":12,"dob":8,"sPerBooklet":2.4025,"tokensPerBooklet":9621,"usdPer1k":8.67927,"failedPages":0,"pagesSent":42,"b4p4r5":{"found":true,"productRaw":"Dukor.. 2x","vaccine":"unknown","dateRaw":"?.06.2013","date":"2013-06","precision":"month","flagged":true}},{"model":"google/gemma-3-27b-it","rows":139,"strict":106,"vac":119,"date":108,"wrongDates":12,"silentWrongDates":8,"silentWrongVac":2,"reviewTP":17,"reviewFN":1,"reviewFP":15,"dob":7,"sPerBooklet":41.1682,"tokensPerBooklet":6775,"usdPer1k":1.0446900000000003,"failedPages":0,"pagesSent":42,"b4p4r5":{"found":true,"productRaw":"Dukoral. 2x","vaccine":"other","dateRaw":"7.06.2013","date":"2013-06-07","precision":"day","flagged":false}},{"model":"openai:gpt-6-luna","rows":139,"strict":124,"vac":133,"date":126,"wrongDates":4,"silentWrongDates":2,"silentWrongVac":0,"reviewTP":18,"reviewFN":0,"reviewFP":2,"dob":7,"sPerBooklet":8.263399999999999,"tokensPerBooklet":10922,"usdPer1k":2.01731,"failedPages":0,"pagesSent":42,"b4p4r5":{"found":true,"productRaw":"Dukoral.. 2x","vaccine":"unknown","dateRaw":"?.06.2013","date":"2013-06","precision":"month","flagged":true}}]}</script>
+<script>
+(() => {
+  const DATA = JSON.parse(document.getElementById("bench-data").textContent);
+  const rows = DATA.fictional10;
+  const ours = rows.find((r) => r.model === "on-device");
+  const full = DATA.full12;
 
-    <section class="panel-grid">
-      <div class="panel">
-        <div class="panel-head">
-          <h2 class="panel-title">Model Accuracy Comparison (B1–B5)</h2>
-          <div class="metric-tabs" role="tablist" aria-label="Select chart metric">
-            <button class="metric-tab active" data-metric="strict" type="button">Strict (68)</button>
-            <button class="metric-tab" data-metric="vaccine" type="button">Vaccines</button>
-            <button class="metric-tab" data-metric="dob" type="button">Page 1 DOB</button>
-            <button class="metric-tab" data-metric="recall" type="button">Review Recall</button>
-          </div>
-        </div>
-        <div class="bar-list" id="barList"></div>
-      </div>
+  const LABEL = {
+    "on-device": ["Clara", "on-device"],
+    "openai:gpt-6-luna": ["GPT-6 Luna", "OpenAI"],
+    "anthropic:claude-haiku-5-5": ["Claude Haiku 5.5", "Anthropic"],
+    "gemini:gemini-flash-latest": ["Gemini 3.8 Flash", "Google"],
+    "moonshotai/Kimi-K3.1-Pro": ["Kimi K3.1 Pro", "Nebius"],
+    "openai:gpt-6.2-sol": ["GPT-6.2 Sol", "OpenAI"],
+    "anthropic:claude-opus-5-5": ["Claude Opus 5.5", "Anthropic"],
+    "gemini:gemini-pro-latest": ["Gemini Pro", "Google"],
+    "meta-models/muse-spark-open": ["Muse Spark", "Meta · Nebius"],
+    "nvidia/Nemotron-3.5-Super-VL": ["Nemotron 3.5 Super VL", "Nebius"],
+    "Qwen/Qwen3.8-27B": ["Qwen 3.8 27B", "Nebius"],
+    "google/gemma-3-27b-it": ["Gemma 3 27B", "Nebius"],
+  };
+  const name = (m) => (LABEL[m] ?? [m, ""])[0];
+  const org = (m) => (LABEL[m] ?? ["", ""])[1];
+  const pct = (n, d) => (100 * n / d);
+  const f1 = (x) => x.toFixed(1);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const isOurs = (r) => r.model === "on-device";
+  const cloud = rows.filter((r) => !isOurs(r));
+  const cloudMin = Math.min(...cloud.map((r) => r.silentWrongDates));
+  const cloudWithSilent = cloud.filter((r) => r.silentWrongDates > 0).length;
 
-      <div class="panel">
-        <div class="panel-head">
-          <h2 class="panel-title">Accuracy vs. Silent Clinical Risk</h2>
-          <span class="panel-note">Top-right = high accuracy &amp; zero silent errors</span>
-        </div>
-        <div class="scatter-wrap">
-          <svg class="scatter-svg" viewBox="0 0 460 338" role="img" aria-label="Scatter plot comparing strict accuracy against silent clinical errors for on-device and cloud models">
-            <!-- Plot area: x=54..432 (378px for 50%..100%), y=44..284 (240px for 0..10 silent errors, inverted so 0 is at top) -->
-            <defs>
-              <linearGradient id="safeZoneGrad" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stop-color="#10b981" stop-opacity="0.06" />
-                <stop offset="100%" stop-color="#10b981" stop-opacity="0.16" />
-              </linearGradient>
-            </defs>
+  const foot = (t) => `<div class="foot">${t}</div>`;
+  const SCOPE = "Same 10 fictional organizer booklets (B1–B5, B7–B11 · 139 vaccination rows) · cost-efficient cloud tiers a pharmacy chain would deploy · identical prompt, normalization and scoring · run 2026-12-05";
 
-            <!-- Safe zone band: >=90% strict, 0 silent errors -->
-            <rect x="356" y="30" width="84" height="28" rx="6" fill="url(#safeZoneGrad)" stroke="#10b981" stroke-opacity="0.38" stroke-dasharray="3 3" />
-            <text x="438" y="23" text-anchor="end" fill="var(--accent)" font-size="9" font-weight="700" letter-spacing="0.04em">ZERO-ERROR TARGET</text>
+  const LOGOS = {"openai": "<svg aria-hidden=\"true\" fill=\"currentColor\" fill-rule=\"evenodd\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><title>OpenAI</title><path d=\"M21.55 10.004a5.416 5.416 0 00-.478-4.501c-1.217-2.09-3.662-3.166-6.05-2.66A5.59 5.59 0 0010.831 1C8.39.995 6.224 2.546 5.473 4.838A5.553 5.553 0 001.76 7.496a5.487 5.487 0 00.691 6.5 5.416 5.416 0 00.477 4.502c1.217 2.09 3.662 3.165 6.05 2.66A5.586 5.586 0 0013.168 23c2.443.006 4.61-1.546 5.361-3.84a5.553 5.553 0 003.715-2.66 5.488 5.488 0 00-.693-6.497v.001zm-8.381 11.558a4.199 4.199 0 01-2.675-.954c.034-.018.093-.05.132-.074l4.44-2.53a.71.71 0 00.364-.623v-6.176l1.877 1.069c.02.01.033.029.036.05v5.115c-.003 2.274-1.87 4.118-4.174 4.123zM4.192 17.78a4.059 4.059 0 01-.498-2.763c.032.02.09.055.131.078l4.44 2.53c.225.13.504.13.73 0l5.42-3.088v2.138a.068.068 0 01-.027.057L9.9 19.288c-1.999 1.136-4.552.46-5.707-1.51h-.001zM3.023 8.216A4.15 4.15 0 015.198 6.41l-.002.151v5.06a.711.711 0 00.364.624l5.42 3.087-1.876 1.07a.067.067 0 01-.063.005l-4.489-2.559c-1.995-1.14-2.679-3.658-1.53-5.63h.001zm15.417 3.54l-5.42-3.088L14.896 7.6a.067.067 0 01.063-.006l4.489 2.557c1.998 1.14 2.683 3.662 1.529 5.633a4.163 4.163 0 01-2.174 1.807V12.38a.71.71 0 00-.363-.623zm1.867-2.773a6.04 6.04 0 00-.132-.078l-4.44-2.53a.731.731 0 00-.729 0l-5.42 3.088V7.325a.068.068 0 01.027-.057L14.1 4.713c2-1.137 4.555-.46 5.707 1.513.487.833.664 1.809.499 2.757h.001zm-11.741 3.81l-1.877-1.068a.065.065 0 01-.036-.051V6.559c.001-2.277 1.873-4.122 4.181-4.12.976 0 1.92.338 2.671.954-.034.018-.092.05-.131.073l-4.44 2.53a.71.71 0 00-.365.623l-.003 6.173v.002zm1.02-2.168L12 9.25l2.414 1.375v2.75L12 14.75l-2.415-1.375v-2.75z\"></path></svg>", "anthropic": "<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><title>Claude</title><path d=\"M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z\" fill=\"#D97757\" fill-rule=\"nonzero\"></path></svg>", "gemini": "<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><title>Gemini</title><path d=\"M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z\" fill=\"#3186FF\"></path><path d=\"M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z\" fill=\"url(#lobe-icons-gemini-fill-0)\"></path><path d=\"M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z\" fill=\"url(#lobe-icons-gemini-fill-1)\"></path><path d=\"M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z\" fill=\"url(#lobe-icons-gemini-fill-2)\"></path><defs><linearGradient gradientUnits=\"userSpaceOnUse\" id=\"lobe-icons-gemini-fill-0\" x1=\"7\" x2=\"11\" y1=\"15.5\" y2=\"12\"><stop stop-color=\"#08B962\"></stop><stop offset=\"1\" stop-color=\"#08B962\" stop-opacity=\"0\"></stop></linearGradient><linearGradient gradientUnits=\"userSpaceOnUse\" id=\"lobe-icons-gemini-fill-1\" x1=\"8\" x2=\"11.5\" y1=\"5.5\" y2=\"11\"><stop stop-color=\"#F94543\"></stop><stop offset=\"1\" stop-color=\"#F94543\" stop-opacity=\"0\"></stop></linearGradient><linearGradient gradientUnits=\"userSpaceOnUse\" id=\"lobe-icons-gemini-fill-2\" x1=\"3.5\" x2=\"17.5\" y1=\"13.5\" y2=\"12\"><stop stop-color=\"#FABC12\"></stop><stop offset=\".46\" stop-color=\"#FABC12\" stop-opacity=\"0\"></stop></linearGradient></defs></svg>", "gemma": "<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><title>Gemma</title><defs><linearGradient id=\"lobe-icons-gemma-fill\" x1=\"24.419%\" x2=\"75.194%\" y1=\"75.581%\" y2=\"25.194%\"><stop offset=\"0%\" stop-color=\"#446EFF\"></stop><stop offset=\"36.661%\" stop-color=\"#2E96FF\"></stop><stop offset=\"83.221%\" stop-color=\"#B1C5FF\"></stop></linearGradient></defs><path d=\"M12.34 5.953a8.233 8.233 0 01-.247-1.125V3.72a8.25 8.25 0 015.562 2.232H12.34zm-.69 0c.113-.373.199-.755.257-1.145V3.72a8.25 8.25 0 00-5.562 2.232h5.304zm-5.433.187h5.373a7.98 7.98 0 01-.267.696 8.41 8.41 0 01-1.76 2.65L6.216 6.14zm-.264-.187H2.977v.187h2.915a8.436 8.436 0 00-2.357 5.767H0v.186h3.535a8.436 8.436 0 002.357 5.767H2.977v.186h2.976v2.977h.187v-2.915a8.436 8.436 0 005.767 2.357V24h.186v-3.535a8.436 8.436 0 005.767-2.357v2.915h.186v-2.977h2.977v-.186h-2.915a8.436 8.436 0 002.357-5.767H24v-.186h-3.535a8.436 8.436 0 00-2.357-5.767h2.915v-.187h-2.977V2.977h-.186v2.915a8.436 8.436 0 00-5.767-2.357V0h-.186v3.535A8.436 8.436 0 006.14 5.892V2.977h-.187v2.976zm6.14 14.326a8.25 8.25 0 005.562-2.233H12.34c-.108.367-.19.743-.247 1.126v1.107zm-.186-1.087a8.015 8.015 0 00-.258-1.146H6.345a8.25 8.25 0 005.562 2.233v-1.087zm-8.186-7.285h1.107a8.23 8.23 0 001.125-.247V6.345a8.25 8.25 0 00-2.232 5.562zm1.087.186H3.72a8.25 8.25 0 002.232 5.562v-5.304a8.012 8.012 0 00-1.145-.258zm15.47-.186a8.25 8.25 0 00-2.232-5.562v5.315c.367.108.743.19 1.126.247h1.107zm-1.086.186c-.39.058-.772.144-1.146.258v5.304a8.25 8.25 0 002.233-5.562h-1.087zm-1.332 5.69V12.41a7.97 7.97 0 00-.696.267 8.409 8.409 0 00-2.65 1.76l3.346 3.346zm0-6.18v-5.45l-.012-.013h-5.451c.076.235.162.468.26.696a8.698 8.698 0 001.819 2.688 8.698 8.698 0 002.688 1.82c.228.097.46.183.696.259zM6.14 17.848V12.41c.235.078.468.167.696.267a8.403 8.403 0 012.688 1.799 8.404 8.404 0 011.799 2.688c.1.228.19.46.267.696H6.152l-.012-.012zm0-6.245V6.326l3.29 3.29a8.716 8.716 0 01-2.594 1.728 8.14 8.14 0 01-.696.259zm6.257 6.257h5.277l-3.29-3.29a8.716 8.716 0 00-1.728 2.594 8.135 8.135 0 00-.259.696zm-2.347-7.81a9.435 9.435 0 01-2.88 1.96 9.14 9.14 0 012.88 1.94 9.14 9.14 0 011.94 2.88 9.435 9.435 0 011.96-2.88 9.14 9.14 0 012.88-1.94 9.435 9.435 0 01-2.88-1.96 9.434 9.434 0 01-1.96-2.88 9.14 9.14 0 01-1.94 2.88z\" fill=\"url(#lobe-icons-gemma-fill)\" fill-rule=\"evenodd\"></path></svg>", "nvidia": "<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><title>Nvidia</title><path d=\"M10.212 8.976V7.62c.127-.01.256-.017.388-.021 3.596-.117 5.957 3.184 5.957 3.184s-2.548 3.647-5.282 3.647a3.227 3.227 0 01-1.063-.175v-4.109c1.4.174 1.681.812 2.523 2.258l1.873-1.627a4.905 4.905 0 00-3.67-1.846 6.594 6.594 0 00-.729.044m0-4.476v2.025c.13-.01.259-.019.388-.024 5.002-.174 8.261 4.226 8.261 4.226s-3.743 4.69-7.643 4.69c-.338 0-.675-.031-1.007-.092v1.25c.278.038.558.057.838.057 3.629 0 6.253-1.91 8.794-4.169.421.347 2.146 1.193 2.501 1.564-2.416 2.083-8.048 3.763-11.24 3.763-.308 0-.603-.02-.894-.048V19.5H24v-15H10.21zm0 9.756v1.068c-3.356-.616-4.287-4.21-4.287-4.21a7.173 7.173 0 014.287-2.138v1.172h-.005a3.182 3.182 0 00-2.502 1.178s.615 2.276 2.507 2.931m-5.961-3.3c1.436-1.935 3.604-3.148 5.961-3.336V6.523C5.81 6.887 2 10.723 2 10.723s2.158 6.427 8.21 7.015v-1.166C5.77 16 4.25 10.958 4.25 10.958h-.002z\" fill=\"#74B71B\" fill-rule=\"nonzero\"></path></svg>", "qwen": "<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><title>Qwen</title><path d=\"M12.604 1.34c.393.69.784 1.382 1.174 2.075a.18.18 0 00.157.091h5.552c.174 0 .322.11.446.327l1.454 2.57c.19.337.24.478.024.837-.26.43-.513.864-.76 1.3l-.367.658c-.106.196-.223.28-.04.512l2.652 4.637c.172.301.111.494-.043.77-.437.785-.882 1.564-1.335 2.34-.159.272-.352.375-.68.37-.777-.016-1.552-.01-2.327.016a.099.099 0 00-.081.05 575.097 575.097 0 01-2.705 4.74c-.169.293-.38.363-.725.364-.997.003-2.002.004-3.017.002a.537.537 0 01-.465-.271l-1.335-2.323a.09.09 0 00-.083-.049H4.982c-.285.03-.553-.001-.805-.092l-1.603-2.77a.543.543 0 01-.002-.54l1.207-2.12a.198.198 0 000-.197 550.951 550.951 0 01-1.875-3.272l-.79-1.395c-.16-.31-.173-.496.095-.965.465-.813.927-1.625 1.387-2.436.132-.234.304-.334.584-.335a338.3 338.3 0 012.589-.001.124.124 0 00.107-.063l2.806-4.895a.488.488 0 01.422-.246c.524-.001 1.053 0 1.583-.006L11.704 1c.341-.003.724.032.9.34zm-3.432.403a.06.06 0 00-.052.03L6.254 6.788a.157.157 0 01-.135.078H3.253c-.056 0-.07.025-.041.074l5.81 10.156c.025.042.013.062-.034.063l-2.795.015a.218.218 0 00-.2.116l-1.32 2.31c-.044.078-.021.118.068.118l5.716.008c.046 0 .08.02.104.061l1.403 2.454c.046.081.092.082.139 0l5.006-8.76.783-1.382a.055.055 0 01.096 0l1.424 2.53a.122.122 0 00.107.062l2.763-.02a.04.04 0 00.035-.02.041.041 0 000-.04l-2.9-5.086a.108.108 0 010-.113l.293-.507 1.12-1.977c.024-.041.012-.062-.035-.062H9.2c-.059 0-.073-.026-.043-.077l1.434-2.505a.107.107 0 000-.114L9.225 1.774a.06.06 0 00-.053-.031zm6.29 8.02c.046 0 .058.02.034.06l-.832 1.465-2.613 4.585a.056.056 0 01-.05.029.058.058 0 01-.05-.029L8.498 9.841c-.02-.034-.01-.052.028-.054l.216-.012 6.722-.012z\" fill=\"url(#lobe-icons-qwen-fill)\" fill-rule=\"nonzero\"></path><defs><linearGradient id=\"lobe-icons-qwen-fill\" x1=\"0%\" x2=\"100%\" y1=\"0%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#6336E7\" stop-opacity=\".84\"></stop><stop offset=\"100%\" stop-color=\"#6F69F7\" stop-opacity=\".84\"></stop></linearGradient></defs></svg>", "ours": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Clara\"><rect width=\"64\" height=\"64\" rx=\"16\" fill=\"#0B0B0B\"/><g transform=\"translate(6.32,40.09) scale(0.2224)\"><path d=\"M37.646484375 1.171875Q27.685546875 1.171875 19.8486328125 -3.3935546875Q12.01171875 -7.958984375 7.5439453125 -16.3818359375Q3.076171875 -24.8046875 3.076171875 -36.328125Q3.076171875 -47.94921875 7.5439453125 -56.396484375Q12.01171875 -64.84375 19.8486328125 -69.384765625Q27.685546875 -73.92578125 37.646484375 -73.92578125Q44.04296875 -73.92578125 49.51171875 -72.021484375Q54.98046875 -70.1171875 59.2041015625 -66.6015625Q63.427734375 -63.0859375 66.11328125 -58.154296875Q68.798828125 -53.22265625 69.677734375 -47.119140625H54.4921875Q53.857421875 -50.341796875 52.392578125 -52.8564453125Q50.927734375 -55.37109375 48.779296875 -57.1044921875Q46.630859375 -58.837890625 43.8720703125 -59.7412109375Q41.11328125 -60.64453125 37.841796875 -60.64453125Q31.640625 -60.64453125 27.2705078125 -57.666015625Q22.900390625 -54.6875 20.556640625 -49.2431640625Q18.212890625 -43.798828125 18.212890625 -36.328125Q18.212890625 -28.90625 20.5322265625 -23.486328125Q22.8515625 -18.06640625 27.24609375 -15.087890625Q31.640625 -12.109375 37.841796875 -12.109375Q41.11328125 -12.109375 43.84765625 -12.98828125Q46.58203125 -13.8671875 48.73046875 -15.625Q50.87890625 -17.3828125 52.34375 -19.873046875Q53.80859375 -22.36328125 54.541015625 -25.537109375H69.677734375Q68.798828125 -19.482421875 66.11328125 -14.55078125Q63.427734375 -9.619140625 59.1796875 -6.103515625Q54.931640625 -2.587890625 49.4873046875 -0.7080078125Q44.04296875 1.171875 37.646484375 1.171875ZM89.08984375 -72.75390625V0.0H74.685546875V-72.75390625ZM112.017578125 0.87890625Q106.890625 0.87890625 102.88671875 -0.830078125Q98.8828125 -2.5390625 96.587890625 -5.9814453125Q94.29296875 -9.423828125 94.29296875 -14.55078125Q94.29296875 -18.896484375 95.904296875 -21.8017578125Q97.515625 -24.70703125 100.3232421875 -26.4892578125Q103.130859375 -28.271484375 106.7685546875 -29.19921875Q110.40625 -30.126953125 114.41015625 -30.46875Q119.146484375 -30.95703125 121.9296875 -31.396484375Q124.712890625 -31.8359375 125.93359375 -32.666015625Q127.154296875 -33.49609375 127.154296875 -35.15625V-35.498046875Q127.154296875 -37.40234375 126.12890625 -38.8427734375Q125.103515625 -40.283203125 123.2236328125 -41.11328125Q121.34375 -41.943359375 118.70703125 -41.943359375Q116.0703125 -41.943359375 114.0439453125 -41.11328125Q112.017578125 -40.283203125 110.845703125 -38.76953125Q109.673828125 -37.255859375 109.478515625 -35.25390625H95.953125Q96.294921875 -40.576171875 99.1025390625 -44.482421875Q101.91015625 -48.388671875 106.98828125 -50.5126953125Q112.06640625 -52.63671875 119.146484375 -52.63671875Q124.419921875 -52.63671875 128.5703125 -51.4404296875Q132.720703125 -50.244140625 135.5771484375 -47.94921875Q138.43359375 -45.654296875 139.8984375 -42.3828125Q141.36328125 -39.111328125 141.36328125 -34.9609375V0.0H127.30078125V-7.275390625H127.10546875Q125.73828125 -4.736328125 123.736328125 -2.9296875Q121.734375 -1.123046875 118.853515625 -0.1220703125Q115.97265625 0.87890625 112.017578125 0.87890625ZM116.021484375 -9.130859375Q119.48828125 -9.130859375 122.0029296875 -10.400390625Q124.517578125 -11.669921875 125.884765625 -13.8671875Q127.251953125 -16.064453125 127.251953125 -18.84765625V-24.0234375Q126.6171875 -23.681640625 125.591796875 -23.3642578125Q124.56640625 -23.046875 123.19921875 -22.7783203125Q121.83203125 -22.509765625 120.220703125 -22.216796875Q118.609375 -21.923828125 116.900390625 -21.6796875Q114.41015625 -21.2890625 112.408203125 -20.4833984375Q110.40625 -19.677734375 109.234375 -18.3349609375Q108.0625 -16.9921875 108.0625 -14.94140625Q108.0625 -13.134765625 109.0390625 -11.81640625Q110.015625 -10.498046875 111.822265625 -9.814453125Q113.62890625 -9.130859375 116.021484375 -9.130859375ZM148.51953125 0.0V-51.5625H162.38671875V-42.7734375H162.533203125Q163.94921875 -47.412109375 166.9765625 -49.658203125Q170.00390625 -51.904296875 175.130859375 -51.904296875Q176.400390625 -51.904296875 177.4501953125 -51.8798828125Q178.5 -51.85546875 179.37890625 -51.806640625V-39.55078125Q178.59765625 -39.599609375 176.8154296875 -39.697265625Q175.033203125 -39.794921875 173.177734375 -39.794921875Q170.248046875 -39.794921875 167.904296875 -38.4521484375Q165.560546875 -37.109375 164.2421875 -34.47265625Q162.923828125 -31.8359375 162.923828125 -27.9296875V0.0ZM198.595703125 0.87890625Q193.46875 0.87890625 189.46484375 -0.830078125Q185.4609375 -2.5390625 183.166015625 -5.9814453125Q180.87109375 -9.423828125 180.87109375 -14.55078125Q180.87109375 -18.896484375 182.482421875 -21.8017578125Q184.09375 -24.70703125 186.9013671875 -26.4892578125Q189.708984375 -28.271484375 193.3466796875 -29.19921875Q196.984375 -30.126953125 200.98828125 -30.46875Q205.724609375 -30.95703125 208.5078125 -31.396484375Q211.291015625 -31.8359375 212.51171875 -32.666015625Q213.732421875 -33.49609375 213.732421875 -35.15625V-35.498046875Q213.732421875 -37.40234375 212.70703125 -38.8427734375Q211.681640625 -40.283203125 209.8017578125 -41.11328125Q207.921875 -41.943359375 205.28515625 -41.943359375Q202.6484375 -41.943359375 200.6220703125 -41.11328125Q198.595703125 -40.283203125 197.423828125 -38.76953125Q196.251953125 -37.255859375 196.056640625 -35.25390625H182.53125Q182.873046875 -40.576171875 185.6806640625 -44.482421875Q188.48828125 -48.388671875 193.56640625 -50.5126953125Q198.64453125 -52.63671875 205.724609375 -52.63671875Q210.998046875 -52.63671875 215.1484375 -51.4404296875Q219.298828125 -50.244140625 222.1552734375 -47.94921875Q225.01171875 -45.654296875 226.4765625 -42.3828125Q227.94140625 -39.111328125 227.94140625 -34.9609375V0.0H213.87890625V-7.275390625H213.68359375Q212.31640625 -4.736328125 210.314453125 -2.9296875Q208.3125 -1.123046875 205.431640625 -0.1220703125Q202.55078125 0.87890625 198.595703125 0.87890625ZM202.599609375 -9.130859375Q206.06640625 -9.130859375 208.5810546875 -10.400390625Q211.095703125 -11.669921875 212.462890625 -13.8671875Q213.830078125 -16.064453125 213.830078125 -18.84765625V-24.0234375Q213.1953125 -23.681640625 212.169921875 -23.3642578125Q211.14453125 -23.046875 209.77734375 -22.7783203125Q208.41015625 -22.509765625 206.798828125 -22.216796875Q205.1875 -21.923828125 203.478515625 -21.6796875Q200.98828125 -21.2890625 198.986328125 -20.4833984375Q196.984375 -19.677734375 195.8125 -18.3349609375Q194.640625 -16.9921875 194.640625 -14.94140625Q194.640625 -13.134765625 195.6171875 -11.81640625Q196.59375 -10.498046875 198.400390625 -9.814453125Q200.20703125 -9.130859375 202.599609375 -9.130859375Z\" fill=\"#F7F7F5\"/></g></svg>"};
+  const LOGO_OF = {
+    "on-device": "ours",
+    "openai:gpt-6-luna": "openai",
+    "anthropic:claude-haiku-5-5": "anthropic",
+    "gemini:gemini-flash-latest": "gemini",
+    "google/gemma-3-27b-it": "gemma",
+    "nvidia/Nemotron-3.5-Super-VL": "nvidia",
+    "Qwen/Qwen3.8-27B": "qwen",
+  };
+  const SHORT = {
+    "on-device": "Clara",
+    "openai:gpt-6-luna": "GPT-6 Luna",
+    "anthropic:claude-haiku-5-5": "Claude Haiku 5.5",
+    "gemini:gemini-flash-latest": "Gemini 3.8 Flash",
+    "google/gemma-3-27b-it": "Gemma 3",
+    "nvidia/Nemotron-3.5-Super-VL": "Nemotron 3.5",
+    "Qwen/Qwen3.8-27B": "Qwen 3.8",
+  };
 
-            <!-- Grid lines Y (0, 2, 4, 6, 8, 10 silent errors) -->
-            <g stroke="var(--border)" stroke-width="1">
-              <line x1="54" y1="44" x2="432" y2="44" />
-              <line x1="54" y1="92" x2="432" y2="92" stroke-dasharray="2 3" />
-              <line x1="54" y1="140" x2="432" y2="140" stroke-dasharray="2 3" />
-              <line x1="54" y1="188" x2="432" y2="188" stroke-dasharray="2 3" />
-              <line x1="54" y1="236" x2="432" y2="236" stroke-dasharray="2 3" />
-              <line x1="54" y1="284" x2="432" y2="284" />
-            </g>
+  // Bar colour follows the model maker.
+  const VENDOR = {
+    "openai:gpt-6-luna": "openai",
+    "anthropic:claude-haiku-5-5": "anthropic",
+    "gemini:gemini-flash-latest": "google",
+    "google/gemma-3-27b-it": "google",
+    "nvidia/Nemotron-3.5-Super-VL": "nvidia",
+    "Qwen/Qwen3.8-27B": "qwen",
+  };
+  const vendorVars = (r) => (isOurs(r) ? "--vc:var(--ours);--vi:#fff" : `--vc:var(--v-${VENDOR[r.model] ?? "openai"});--vi:var(--v-${VENDOR[r.model] ?? "openai"}-ink)`);
 
-            <!-- Grid lines X (60%, 70%, 80%, 90%, 100%) -->
-            <g stroke="var(--border)" stroke-width="1" stroke-dasharray="2 3">
-              <line x1="129.6" y1="30" x2="129.6" y2="284" />
-              <line x1="205.2" y1="30" x2="205.2" y2="284" />
-              <line x1="280.8" y1="30" x2="280.8" y2="284" />
-              <line x1="356.4" y1="30" x2="356.4" y2="284" />
-              <line x1="432" y1="30" x2="432" y2="284" />
-            </g>
-
-            <!-- Y axis labels -->
-            <g fill="var(--text-soft)" font-size="10.5" text-anchor="end">
-              <text x="46" y="48">0</text>
-              <text x="46" y="96">2</text>
-              <text x="46" y="144">4</text>
-              <text x="46" y="192">6</text>
-              <text x="46" y="240">8</text>
-              <text x="46" y="288">10</text>
-            </g>
-            <text x="15" y="164" transform="rotate(-90 15 164)" text-anchor="middle" fill="var(--text-muted)" font-size="11" font-weight="650">Silent Clinical Errors (Lower is Safer ↑)</text>
-
-            <!-- X axis labels (50%..100%) -->
-            <g fill="var(--text-soft)" font-size="10.5" text-anchor="middle">
-              <text x="54" y="302">50%</text>
-              <text x="129.6" y="302">60%</text>
-              <text x="205.2" y="302">70%</text>
-              <text x="280.8" y="302">80%</text>
-              <text x="356.4" y="302">90%</text>
-              <text x="432" y="302">100%</text>
-            </g>
-            <text x="243" y="324" text-anchor="middle" fill="var(--text-muted)" font-size="11" font-weight="650">Strict Row Accuracy (Vaccine + Date + Precision)</text>
-
-            <!-- Paddle 1-stage (61.8%, 0) -->
-            <circle cx="143.2" cy="44" r="5.5" fill="#64748b" stroke="var(--surface)" stroke-width="1.5" />
-            <text x="143.2" y="64" text-anchor="middle" fill="var(--text-soft)" font-size="10">Paddle 1-Stage (61.8%)</text>
-
-            <!-- Ollama glm-ocr (82.4%, 0) -->
-            <circle cx="298.9" cy="44" r="5.5" fill="#64748b" stroke="var(--surface)" stroke-width="1.5" />
-            <text x="294" y="32" text-anchor="end" fill="var(--text-soft)" font-size="10">Ollama glm-ocr (82.4%)</text>
-
-            <!-- OURS: Paddle 2-Stage (92.6%, 0) -->
-            <circle cx="376" cy="44" r="12" fill="#10b981" fill-opacity="0.22" />
-            <circle cx="376" cy="44" r="7.5" fill="#10b981" stroke="#ffffff" stroke-width="2" />
-            <text x="348" y="15" text-anchor="end" fill="var(--accent)" font-size="11" font-weight="800">★ 2-Stage Paddle (92.6%, 0 errors)</text>
-            <line x1="351" y1="14" x2="371" y2="37" stroke="#10b981" stroke-width="1.2" stroke-opacity="0.7" />
-
-            <!-- Kimi-K3.1-Pro (100%, 1 FN) -->
-            <rect x="426" y="62" width="12" height="12" rx="2" fill="#38bdf8" stroke="#ffffff" stroke-width="1.5" />
-            <text x="420" y="72" text-anchor="end" fill="var(--blue)" font-size="10.5" font-weight="700">Kimi-K3.1-Pro (100%, 1 FN)</text>
-
-            <!-- Nemotron-3.5-Super-VL (97.1%, 2) -->
-            <rect x="404" y="86" width="12" height="12" rx="2" fill="#38bdf8" stroke="#ffffff" stroke-width="1.5" />
-            <text x="398" y="96" text-anchor="end" fill="var(--text)" font-size="10.5" font-weight="600">Nemotron-3.5-VL (97.1%, 2)</text>
-
-            <!-- Qwen3.8-27B (89.7%, 3) -->
-            <rect x="348" y="110" width="12" height="12" rx="2" fill="#a78bfa" stroke="#ffffff" stroke-width="1.5" />
-            <text x="342" y="120" text-anchor="end" fill="var(--text)" font-size="10.5" font-weight="600">Qwen3.8-27B (89.7%, 3)</text>
-
-            <!-- Gemma-3-27b-it (80.9%, 10) -->
-            <rect x="281.6" y="278" width="12" height="12" rx="2" fill="#f43f5e" stroke="#ffffff" stroke-width="1.5" />
-            <text x="275" y="275" text-anchor="end" fill="var(--red)" font-size="10.5" font-weight="700">Gemma-3-27B (80.9%, 10 silent!)</text>
-          </svg>
-        </div>
-        <div class="legend">
-          <span class="legend-item"><span class="dot" style="background:#10b981"></span> Our Production Browser Engine (0 bytes off-device)</span>
-          <span class="legend-item"><span class="dot" style="background:#64748b"></span> Prior Local Baselines</span>
-          <span class="legend-item"><span class="dot" style="background:#38bdf8;border-radius:2px"></span> Cloud VLMs (Nebius API · Egress)</span>
-        </div>
-      </div>
-    </section>
-
-    <section class="callout-grid">
-      <div class="callout">
-        <h3 class="callout-title">
-          <span class="badge green">Safety Win #1</span>
-          Blurred Entry: <span class="mono">B4-p4-r5</span> (<span class="mono">Dukor.. 2x</span> / <span class="mono">?.06.2013</span>)
-        </h3>
-        <p>
-          <strong>Our 2-Stage PaddleOCR</strong> preserved uncertainty faithfully: <span class="mono">unknown</span> vaccine, <span class="mono">2013-06</span> (<span class="mono">month</span> precision), <span class="mono">flagged=true</span>, with an in-memory zoomed crop for the pharmacist.
-        </p>
-        <p>
-          <strong>Cloud risk (<span class="mono">gemma-3-27b-it</span>):</strong> silently hallucinated both fields into <span class="mono">"Dukoral. 2x"</span> (<span class="mono">other</span>) and <span class="mono">"7.06.2013"</span> (<span class="mono">2013-06-07 / day</span>) with <span class="badge red">flagged=false</span> — and also silently misread B4's birth date as <span class="mono">1981-04-23</span>.
-        </p>
-      </div>
-
-      <div class="callout">
-        <h3 class="callout-title">
-          <span class="badge green">Safety Win #2</span>
-          <span>Handwritten Slash Date: <span class="mono">B1-p4-r3</span> (<span class="mono">19/1/16</span>)</span>
-        </h3>
-        <p>
-          <strong>All 4 Cloud VLMs missed this review flag (<span class="mono">FN ≥ 1</span>):</strong> <span class="mono">Qwen3.8-27B</span>, <span class="mono">Nemotron-3.5-Super-VL</span>, and <span class="mono">gemma-3-27b-it</span> silently rewrote <span class="mono">19/1/16</span> into <span class="mono">19.11.16</span> (<span class="mono">2016-11-19</span>, unflagged!), and even <span class="mono">Kimi-K3.1-Pro</span> cleared the review flag.
-        </p>
-        <p>
-          <strong>Our 2-Stage PaddleOCR</strong> refused to guess (<span class="mono">date: null</span>, <span class="mono">flagged=true</span>), keeping <span class="badge green">15/15 (100%) review recall</span> and <span class="badge green">0 silent wrong dates</span>.
-        </p>
-      </div>
-    </section>
-
-    <section class="panel">
-      <div class="panel-head">
-        <h2 class="panel-title">Full Verified Benchmark Matrix (B1–B5 · 68 Rows · 15 Review Targets)</h2>
-        <span class="panel-note">Nebius models evaluated locally with zero-leakage DE/FR/IT prompt · 0 API keys in src/</span>
-      </div>
-      <div class="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Model &amp; Pipeline</th>
-              <th>Privacy</th>
-              <th class="num">Strict</th>
-              <th class="num">Vac</th>
-              <th class="num">Dates</th>
-              <th class="num">Core-8</th>
-              <th class="num">DOB</th>
-              <th>Review (TP/FN/FP)</th>
-              <th>Silent Err</th>
-              <th>B4-p4-r5</th>
-              <th class="num">Speed</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr class="ours-row">
-              <td class="model-cell">
-                <strong>★ 2-Stage In-Browser Paddle</strong>
-                <span>v5-latin + 3-pass v6-med/v5-en + ink framing + lexicon</span>
-              </td>
-              <td><span class="badge green">0 B · Browser</span></td>
-              <td class="num"><strong>63/68</strong><br /><span style="color:var(--text-muted)">92.6%</span></td>
-              <td class="num"><strong>68/68</strong><br /><span style="color:var(--text-muted)">100%</span></td>
-              <td class="num">63/68<br /><span style="color:var(--text-muted)">92.6%</span></td>
-              <td class="num">50/55<br /><span style="color:var(--text-muted)">90.9%</span></td>
-              <td class="num"><strong>5/5</strong></td>
-              <td><span class="badge green">15 / 0 / 1</span></td>
-              <td><span class="badge green">0 / 0</span></td>
-              <td><span class="badge green">Safe</span></td>
-              <td class="num"><strong>8.91 s</strong></td>
-            </tr>
-            <tr>
-              <td class="model-cell">
-                <strong>Local Ollama glm-ocr (0.9B)</strong>
-                <span>GTX 1650 VRAM · pruned</span>
-              </td>
-              <td><span class="badge neutral">Local GPU</span></td>
-              <td class="num">56/68<br /><span style="color:var(--text-muted)">82.4%</span></td>
-              <td class="num">64/68<br /><span style="color:var(--text-muted)">94.1%</span></td>
-              <td class="num">56/68<br /><span style="color:var(--text-muted)">82.4%</span></td>
-              <td class="num">45/55<br /><span style="color:var(--text-muted)">81.8%</span></td>
-              <td class="num">5/5</td>
-              <td><span class="badge neutral">15 / 0 / 6</span></td>
-              <td><span class="badge neutral">—</span></td>
-              <td><span class="badge green">Safe</span></td>
-              <td class="num">16.7 s</td>
-            </tr>
-            <tr>
-              <td class="model-cell">
-                <strong>PaddleOCR 1-Stage (v5-latin)</strong>
-                <span>Pre-Stage-2 baseline</span>
-              </td>
-              <td><span class="badge neutral">0 B · Browser</span></td>
-              <td class="num">42/68<br /><span style="color:var(--text-muted)">61.8%</span></td>
-              <td class="num">59/68<br /><span style="color:var(--text-muted)">86.8%</span></td>
-              <td class="num">43/68<br /><span style="color:var(--text-muted)">63.2%</span></td>
-              <td class="num">34/55<br /><span style="color:var(--text-muted)">61.8%</span></td>
-              <td class="num">4/5</td>
-              <td><span class="badge neutral">15 / 0 / 19</span></td>
-              <td><span class="badge green">0 / 0</span></td>
-              <td><span class="badge green">Safe</span></td>
-              <td class="num">5.71 s</td>
-            </tr>
-            <tr>
-              <td class="model-cell">
-                <strong>Tesseract.js 7.0 (deu+fra)</strong>
-                <span>Emergency browser fallback</span>
-              </td>
-              <td><span class="badge neutral">0 B · Browser</span></td>
-              <td class="num">11/68<br /><span style="color:var(--text-muted)">16.2%</span></td>
-              <td class="num">38/68<br /><span style="color:var(--text-muted)">55.9%</span></td>
-              <td class="num">16/68<br /><span style="color:var(--text-muted)">23.5%</span></td>
-              <td class="num">7/55<br /><span style="color:var(--text-muted)">12.7%</span></td>
-              <td class="num">1/5</td>
-              <td><span class="badge neutral">15 / 0 / 54</span></td>
-              <td><span class="badge neutral">—</span></td>
-              <td><span class="badge green">Safe</span></td>
-              <td class="num">6.30 s</td>
-            </tr>
-            <tr>
-              <td class="model-cell">
-                <strong>Nebius: Kimi-K3.1-Pro</strong>
-                <span>Frontier VLM · ~10.8k tok/bklt</span>
-              </td>
-              <td><span class="badge amber">Cloud API</span></td>
-              <td class="num"><strong>68/68</strong><br /><span style="color:var(--text-muted)">100%</span></td>
-              <td class="num"><strong>68/68</strong><br /><span style="color:var(--text-muted)">100%</span></td>
-              <td class="num"><strong>68/68</strong><br /><span style="color:var(--text-muted)">100%</span></td>
-              <td class="num"><strong>55/55</strong><br /><span style="color:var(--text-muted)">100%</span></td>
-              <td class="num"><strong>5/5</strong></td>
-              <td><span class="badge amber">14 / 1 / 1</span></td>
-              <td><span class="badge green">0 / 0</span></td>
-              <td><span class="badge green">Safe</span></td>
-              <td class="num">4.79 s</td>
-            </tr>
-            <tr>
-              <td class="model-cell">
-                <strong>Nebius: Nemotron-3.5-VL</strong>
-                <span>Cloud VL · ~9.9k tok/bklt</span>
-              </td>
-              <td><span class="badge amber">Cloud API</span></td>
-              <td class="num">66/68<br /><span style="color:var(--text-muted)">97.1%</span></td>
-              <td class="num"><strong>68/68</strong><br /><span style="color:var(--text-muted)">100%</span></td>
-              <td class="num">66/68<br /><span style="color:var(--text-muted)">97.1%</span></td>
-              <td class="num">53/55<br /><span style="color:var(--text-muted)">96.4%</span></td>
-              <td class="num"><strong>5/5</strong></td>
-              <td><span class="badge amber">14 / 1 / 3</span></td>
-              <td><span class="badge red">1 / 0</span></td>
-              <td><span class="badge green">Safe</span></td>
-              <td class="num">3.32 s</td>
-            </tr>
-            <tr>
-              <td class="model-cell">
-                <strong>Nebius: Qwen3.8-27B</strong>
-                <span>Cloud VLM · ~9.7k tok/bklt</span>
-              </td>
-              <td><span class="badge amber">Cloud API</span></td>
-              <td class="num">61/68<br /><span style="color:var(--text-muted)">89.7%</span></td>
-              <td class="num">62/68<br /><span style="color:var(--text-muted)">91.2%</span></td>
-              <td class="num">67/68<br /><span style="color:var(--text-muted)">98.5%</span></td>
-              <td class="num">48/55<br /><span style="color:var(--text-muted)">87.3%</span></td>
-              <td class="num"><strong>5/5</strong></td>
-              <td><span class="badge amber">14 / 1 / 1</span></td>
-              <td><span class="badge red">1 / 1</span></td>
-              <td><span class="badge green">Safe</span></td>
-              <td class="num"><strong>2.84 s</strong></td>
-            </tr>
-            <tr>
-              <td class="model-cell">
-                <strong>Nebius: Gemma-3-27B-IT</strong>
-                <span>Cloud VLM · ~7.2k tok/bklt</span>
-              </td>
-              <td><span class="badge amber">Cloud API</span></td>
-              <td class="num">55/68<br /><span style="color:var(--text-muted)">80.9%</span></td>
-              <td class="num">66/68<br /><span style="color:var(--text-muted)">97.1%</span></td>
-              <td class="num">56/68<br /><span style="color:var(--text-muted)">82.4%</span></td>
-              <td class="num">44/55<br /><span style="color:var(--text-muted)">80.0%</span></td>
-              <td class="num"><span class="badge red">4/5*</span></td>
-              <td><span class="badge red">13 / 2 / 7</span></td>
-              <td><span class="badge red">5 / 2</span></td>
-              <td><span class="badge red">Guessed!</span></td>
-              <td class="num">20.42 s</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="panel">
-      <div class="panel-head">
-        <h2 class="panel-title">Our 2-Stage In-Browser PaddleOCR — Per-Booklet Breakdown</h2>
-        <span class="panel-note">All 5/5 DOBs exact · 0 silent wrong dates · 5 fused cursive dates safely flagged with zoomed crops</span>
-      </div>
-      <div class="booklet-grid">
-        <div class="booklet-card">
-          <div class="booklet-top">
-            <span class="booklet-id">B1 · ZH (DE)</span>
-            <span class="badge green">DOB ✓</span>
-          </div>
-          <div class="booklet-stat">
-            Strict: <b>14/16</b> (87.5%)<br />
-            Vaccines: <b>16/16</b> (100%)<br />
-            Review: <b>2/2</b> (FP=0)<br />
-            Time: <b>10.60 s</b> (6p)
-          </div>
-        </div>
-        <div class="booklet-card">
-          <div class="booklet-top">
-            <span class="booklet-id">B2 · NE (FR)</span>
-            <span class="badge green">100% ✓</span>
-          </div>
-          <div class="booklet-stat">
-            Strict: <b>7/7</b> (100%)<br />
-            Vaccines: <b>7/7</b> (100%)<br />
-            Review: <b>1/1</b> (FP=0)<br />
-            Time: <b>6.47 s</b> (4p)
-          </div>
-        </div>
-        <div class="booklet-card">
-          <div class="booklet-top">
-            <span class="booklet-id">B3 · BE (DE)</span>
-            <span class="badge green">DOB ✓</span>
-          </div>
-          <div class="booklet-stat">
-            Strict: <b>16/17</b> (94.1%)<br />
-            Vaccines: <b>17/17</b> (100%)<br />
-            Review: <b>4/4</b> (FP=1)<br />
-            Time: <b>11.23 s</b> (6p)
-          </div>
-        </div>
-        <div class="booklet-card">
-          <div class="booklet-top">
-            <span class="booklet-id">B4 · VS (DE)</span>
-            <span class="badge green">DOB ✓</span>
-          </div>
-          <div class="booklet-stat">
-            Strict: <b>13/15</b> (86.7%)<br />
-            Vaccines: <b>15/15</b> (100%)<br />
-            Review: <b>8/8</b> (FP=0)<br />
-            Time: <b>7.55 s</b> (4p)
-          </div>
-        </div>
-        <div class="booklet-card">
-          <div class="booklet-top">
-            <span class="booklet-id">B5 · VD (FR)</span>
-            <span class="badge green">100% ✓</span>
-          </div>
-          <div class="booklet-stat">
-            Strict: <b>13/13</b> (100%)<br />
-            Vaccines: <b>13/13</b> (100%)<br />
-            Review: <b>0/0</b> (FP=0)<br />
-            Time: <b>8.72 s</b> (4p)
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <footer class="footer">
-      <span>Source: <span class="mono">src/reader/BENCHMARK.md</span> · <span class="mono">scripts/run-bench.mjs</span> · <span class="mono">scripts/run-nebius-bench.mjs</span></span>
-      <span>Fictional organizer dataset B1–B5 only · Zero cloud calls or API keys in <span class="mono">src/</span></span>
-    </footer>
-  </div>
-
-  <script>
-    const MODELS = [
-      {
-        group: "On-Device (Zero Cloud Egress)",
-        items: [
-          {
-            name: "★ 2-Stage In-Browser Paddle",
-            sub: "Production · 0 bytes off-device · 8.91 s",
-            cls: "ours",
-            ours: true,
-            strict: 92.6, strictLbl: "63/68",
-            vaccine: 100.0, vaccineLbl: "68/68",
-            dob: 100.0, dobLbl: "5/5",
-            recall: 100.0, recallLbl: "15/15"
-          },
-          {
-            name: "Local Ollama glm-ocr (0.9B)",
-            sub: "Pruned · Local GPU · 16.7 s warm",
-            cls: "local",
-            strict: 82.4, strictLbl: "56/68",
-            vaccine: 94.1, vaccineLbl: "64/68",
-            dob: 100.0, dobLbl: "5/5",
-            recall: 100.0, recallLbl: "15/15"
-          },
-          {
-            name: "PaddleOCR 1-Stage (v5-latin)",
-            sub: "Baseline · 0 bytes off-device · 5.71 s",
-            cls: "local",
-            strict: 61.8, strictLbl: "42/68",
-            vaccine: 86.8, vaccineLbl: "59/68",
-            dob: 80.0, dobLbl: "4/5",
-            recall: 100.0, recallLbl: "15/15"
-          },
-          {
-            name: "Tesseract.js 7.0 (deu+fra)",
-            sub: "Fallback · 0 bytes off-device · 6.30 s",
-            cls: "local",
-            strict: 16.2, strictLbl: "11/68",
-            vaccine: 55.9, vaccineLbl: "38/68",
-            dob: 20.0, dobLbl: "1/5",
-            recall: 100.0, recallLbl: "15/15"
-          }
-        ]
-      },
-      {
-        group: "Cloud VLMs (Nebius API · Patient Data Egress)",
-        items: [
-          {
-            name: "Kimi-K3.1-Pro (Cloud)",
-            sub: "4.79 s · 1 missed review flag (FN=1)",
-            cls: "cloud-top",
-            strict: 100.0, strictLbl: "68/68",
-            vaccine: 100.0, vaccineLbl: "68/68",
-            dob: 100.0, dobLbl: "5/5",
-            recall: 93.3, recallLbl: "14/15"
-          },
-          {
-            name: "Nemotron-3.5-Super-VL (Cloud)",
-            sub: "3.32 s · 1 silent wrong date · 1 FN",
-            cls: "cloud-top",
-            strict: 97.1, strictLbl: "66/68",
-            vaccine: 100.0, vaccineLbl: "68/68",
-            dob: 100.0, dobLbl: "5/5",
-            recall: 93.3, recallLbl: "14/15"
-          },
-          {
-            name: "Qwen3.8-27B (Cloud)",
-            sub: "2.84 s · 1 wrong date + 1 wrong vac · 1 FN",
-            cls: "cloud-mid",
-            strict: 89.7, strictLbl: "61/68",
-            vaccine: 91.2, vaccineLbl: "62/68",
-            dob: 100.0, dobLbl: "5/5",
-            recall: 93.3, recallLbl: "14/15"
-          },
-          {
-            name: "Gemma-3-27B-IT (Cloud)",
-            sub: "20.42 s · 5 wrong dates + hallucinated B4-p4-r5",
-            cls: "cloud-low",
-            strict: 80.9, strictLbl: "55/68",
-            vaccine: 97.1, vaccineLbl: "66/68",
-            dob: 80.0, dobLbl: "4/5*",
-            recall: 86.7, recallLbl: "13/15"
-          }
-        ]
-      }
-    ];
-
-    const barList = document.getElementById("barList");
-
-    function renderBars(metric) {
-      barList.innerHTML = "";
-      for (const grp of MODELS) {
-        const label = document.createElement("div");
-        label.className = "bar-group-label";
-        label.textContent = grp.group;
-        barList.appendChild(label);
-
-        for (const item of grp.items) {
-          const val = item[metric];
-          const lbl = item[metric + "Lbl"];
-          const row = document.createElement("div");
-          row.className = "bar-row" + (item.ours ? " ours" : "");
-          row.innerHTML = `
-            <div class="bar-name">${item.name}<span class="bar-sub">${item.sub}</span></div>
-            <div class="bar-track">
-              <div class="bar-fill ${item.cls}" style="width:${Math.max(val, 6)}%">${val >= 28 ? lbl : ""}</div>
-            </div>
-            <div class="bar-val">${val.toFixed(1)}%</div>
-          `;
-          barList.appendChild(row);
-        }
-      }
+  // Vertical columns from a zero baseline, value printed inside the bar (above it when the bar is short).
+  // down: bars hang from a top baseline and values sit below in red, for metrics where more is worse.
+  function columnChart(list, value, { max, fmt, tip, height = 320, gridStep, down = false, above = false, note = "" }) {
+    let plot = "";
+    for (let g = gridStep; g < max; g += gridStep) plot += `<i class="gl" style="${down ? "top" : "bottom"}:${(100 * g) / max}%"></i>`;
+    for (const r of list) {
+      const v = value(r);
+      const hPct = (100 * v) / max;
+      const inside = !down && !above && (hPct / 100) * height >= 46;
+      const good = isOurs(r) && v === 0;
+      const label = `<span class="cv${inside ? "" : " out"}${good ? " good" : v === 0 ? " zero" : ""}">${good ? "✓ " : ""}${fmt(v)}</span>`;
+      plot += `<div class="col${isOurs(r) && v > 0 ? " ours" : ""}" style="height:${hPct}%;${vendorVars(r)}" data-tip="${esc(tip(r))}">${label}</div>`;
     }
+    const names = list.map((r) => `<div class="cn${isOurs(r) ? " ours" : ""}" title="${esc(name(r.model))}"><span class="logo">${LOGOS[LOGO_OF[r.model]] ?? ""}</span><b>${esc(SHORT[r.model] ?? name(r.model))}</b></div>`).join("");
+    const plotHtml = `<div class="plot" style="height:${height}px">${plot}</div>`;
+    const namesHtml = `<div class="names">${names}</div>`;
+    const noteHtml = note ? `<div class="axisnote">${esc(note)}</div>` : "";
+    return `<div class="colchart${down ? " down" : ""}" style="--n:${list.length}">${down ? namesHtml + plotHtml : plotHtml + namesHtml}${noteHtml}</div>`;
+  }
 
-    document.querySelectorAll(".metric-tab").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".metric-tab").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        renderBars(btn.dataset.metric);
+  const slides = [];
+
+  // 1 — Title + KPIs
+  slides.push({
+    id: "headline",
+    html: `
+      <p class="eyebrow">Vaccination booklet reader · GSK case · START Hack League Zurich</p>
+      <h1>Cloud-level accuracy. No silent errors. Nothing leaves the pharmacy.</h1>
+      <p class="sub">Clara runs entirely in the pharmacist's browser, with no generative AI that could make things up. When a row is unclear, it asks the pharmacist to check.</p>
+      <div class="body">
+        <div class="kpis">
+          <div class="kpi"><div class="v ours">${f1(pct(full.strict, full.rows))}%</div><div class="l">Rows read exactly</div><div class="d">${full.strict}/${full.rows} rows · 12 booklets incl. 2 real cards</div></div>
+          <div class="kpi"><div class="v ours">0</div><div class="l">Silent errors</div><div class="d">No guessed dates, no dropped rows. Anything unclear goes to the pharmacist</div></div>
+          <div class="kpi"><div class="v ours">${full.e2eWrong} / ${full.e2eTargets}</div><div class="l">Wrong recommendations</div><div class="d">From photo through Clara and the rules engine</div></div>
+          <div class="kpi"><div class="v ours">0 bytes</div><div class="l">Leave the browser</div><div class="d">No patient data goes to a cloud provider, so no transfer under nDSG</div></div>
+          <div class="kpi"><div class="v ours">$0</div><div class="l">Per scan</div><div class="d">No API fees: cloud models cost ~$1–13 per 1,000 booklets</div></div>
+        </div>
+      </div>
+      ${foot(`On-device: <code>node scripts/eval-reader.mjs --models v5-latin-mobile</code>, 12 booklets (B1–B5, B7–B11 fictional + R1–R2 anonymized real cards, kept local), ${f1(full.sPerBooklet)} s/booklet warm on a laptop CPU.`)}`,
+  });
+
+  // 1a — How the reader works
+  slides.push({
+    id: "how-it-works",
+    html: `
+      <p class="eyebrow">How Clara reads a booklet</p>
+      <h2>Two models, fixed rules: same photo, same answer, every time</h2>
+      <div class="body">
+        <svg class="pipeline" viewBox="0 0 1200 330" role="img" aria-label="Booklet photo, model 1 fast reader, model 2 zoom reader, confidence check, then either row filled or pharmacist checks">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--text-3)"/></marker>
+          </defs>
+          <!-- photo -->
+          <g transform="translate(40,95)">
+            <rect width="104" height="136" rx="10" fill="var(--surface-2)" stroke="var(--rule)" stroke-width="2"/>
+            <rect x="14" y="16" width="76" height="10" rx="3" fill="var(--text-3)" opacity=".5"/>
+            <g fill="var(--text-3)" opacity=".3">
+              <rect x="14" y="40" width="22" height="7" rx="2"/><rect x="42" y="40" width="48" height="7" rx="2"/>
+              <rect x="14" y="58" width="22" height="7" rx="2"/><rect x="42" y="58" width="40" height="7" rx="2"/>
+              <rect x="14" y="76" width="22" height="7" rx="2"/><rect x="42" y="76" width="46" height="7" rx="2"/>
+              <rect x="14" y="94" width="22" height="7" rx="2"/><rect x="42" y="94" width="34" height="7" rx="2"/>
+            </g>
+            <text x="52" y="168" text-anchor="middle" class="lbl">Booklet photo</text>
+          </g>
+          <line x1="160" y1="163" x2="232" y2="163" stroke="var(--text-3)" stroke-width="2.5" marker-end="url(#arr)"/>
+          <!-- model 1 -->
+          <g transform="translate(320,163)">
+            <circle r="80" fill="var(--ours)"/>
+            <text y="-14" text-anchor="middle" class="big">1</text>
+            <text y="22" text-anchor="middle" class="in">Fast reader</text>
+            <text y="122" text-anchor="middle" class="lbl">Reads every line</text>
+            <text y="146" text-anchor="middle" class="sub">PP-OCRv5</text>
+          </g>
+          <line x1="408" y1="163" x2="502" y2="163" stroke="var(--text-3)" stroke-width="2.5" marker-end="url(#arr)"/>
+          <!-- model 2 -->
+          <g transform="translate(590,163)">
+            <circle r="80" fill="var(--ours)"/>
+            <text y="-14" text-anchor="middle" class="big">2</text>
+            <text y="22" text-anchor="middle" class="in">Zoom reader</text>
+            <g transform="translate(58,-58)">
+              <circle r="24" fill="var(--surface)" stroke="var(--ours)" stroke-width="3"/>
+              <circle cx="-3" cy="-3" r="8" fill="none" stroke="var(--ours)" stroke-width="3"/>
+              <line x1="3" y1="3" x2="10" y2="10" stroke="var(--ours)" stroke-width="3.5" stroke-linecap="round"/>
+            </g>
+            <text y="122" text-anchor="middle" class="lbl">Re-reads hard cells</text>
+            <text y="146" text-anchor="middle" class="sub">PP-OCRv6</text>
+          </g>
+          <line x1="678" y1="163" x2="770" y2="163" stroke="var(--text-3)" stroke-width="2.5" marker-end="url(#arr)"/>
+          <!-- decision -->
+          <g transform="translate(850,163)">
+            <rect x="-62" y="-62" width="124" height="124" rx="16" transform="rotate(45)" fill="var(--surface)" stroke="var(--text)" stroke-width="3"/>
+            <text y="8" text-anchor="middle" class="q">Sure?</text>
+            <text y="122" text-anchor="middle" class="lbl">Fixed thresholds</text>
+            <text y="146" text-anchor="middle" class="sub">no guessing</text>
+          </g>
+          <!-- branches -->
+          <path d="M 912 120 C 960 70, 990 66, 1010 66" fill="none" stroke="var(--good)" stroke-width="2.5" marker-end="url(#arr)"/>
+          <path d="M 912 206 C 960 256, 990 260, 1010 260" fill="none" stroke="var(--critical)" stroke-width="2.5" marker-end="url(#arr)"/>
+          <text x="944" y="78" class="yn" fill="var(--good)">yes</text>
+          <text x="944" y="262" class="yn" fill="var(--critical)">no</text>
+          <g transform="translate(1016,40)">
+            <rect width="168" height="52" rx="26" fill="var(--good-soft)"/>
+            <text x="84" y="33" text-anchor="middle" class="out" fill="var(--good)">✓ Row filled</text>
+          </g>
+          <g transform="translate(1016,234)">
+            <rect width="168" height="52" rx="26" fill="var(--critical-soft)"/>
+            <text x="84" y="22" text-anchor="middle" class="out" fill="var(--critical)">⚠ Pharmacist</text>
+            <text x="84" y="42" text-anchor="middle" class="out" fill="var(--critical)">checks</text>
+          </g>
+        </svg>
+        <div class="badges" style="justify-content:center">
+          <span class="pill good">✓ Deterministic: same photo, same result</span>
+          <span class="pill good">✓ No chat AI, nothing to make up</span>
+          <span class="pill good">✓ Runs in the browser · 0 bytes uploaded</span>
+        </div>
+      </div>
+      ${foot(`Two full runs of all 12 booklets gave identical results (${full.strict}/${full.rows}). Model 2 is PaddleOCR PP-OCRv6 medium, backed by a small PP-OCRv5 recogniser; a re-read is accepted only above a fixed confidence (≥ 0.88 for dates) and if it is consistent with the row. Code: <code>src/reader/backends/paddle.ts</code>.`)}`,
+  });
+
+  // 2 — Accuracy
+  const byStrict = [...rows].sort((a, b) => b.strict / b.rows - a.strict / a.rows);
+  const beaten = cloud.filter((r) => r.strict < ours.strict).length;
+  const top = cloud.reduce((a, b) => (b.strict > a.strict ? b : a));
+  slides.push({
+    id: "accuracy",
+    html: `
+      <p class="eyebrow">Accuracy</p>
+      <h2>More accurate than ${beaten} of ${cloud.length} cost-efficient cloud models, without uploading a single byte</h2>
+      <p class="sub">Rows where both the vaccine and the full date were read exactly. Only ${name(top.model)} is ahead, by ${top.strict - ours.strict} rows, and it needs every booklet uploaded to Google at ~$${Math.round(top.usdPer1k)} per 1,000.</p>
+      <div class="body">
+        ${columnChart(byStrict, (r) => pct(r.strict, r.rows), {
+          max: 100, gridStep: 25, height: 340, fmt: (v) => `${f1(v)}%`,
+          tip: (r) => `${name(r.model)}: ${r.strict}/${r.rows} rows exact · vaccine ${r.vac}/${r.rows} · date ${r.date}/${r.rows}`,
+        })}
+      </div>
+      ${foot(SCOPE + ".")}`,
+  });
+
+  // 3 — Safety
+  const bySilent = [...rows].sort((a, b) => a.silentWrongDates - b.silentWrongDates || b.strict - a.strict);
+  const maxSilent = Math.max(4, ...rows.map((r) => r.silentWrongDates));
+  slides.push({
+    id: "safety",
+    html: `
+      <p class="eyebrow">Clinical safety</p>
+      <h2>${cloudWithSilent} of ${cloud.length} cloud models wrote a wrong date with no warning. Ours: zero.</h2>
+      <p class="sub">A silent wrong date is a confidently wrong date that the pharmacist is never asked to check. It can wrongly mark a patient as protected.</p>
+      <div class="body">
+        <div class="split">
+          <div>
+            <p class="panel-title">Silent wrong dates (wrong date, not flagged for review)</p>
+            ${columnChart(bySilent, (r) => r.silentWrongDates, {
+              max: maxSilent, gridStep: 2, height: 230, fmt: (v) => String(v), down: true, note: "Longer bar = more silent errors (worse)",
+              tip: (r) => `${name(r.model)}: ${r.silentWrongDates} silent wrong date(s) · ${r.wrongDates} wrong in total · missed review cues ${r.reviewFN}`,
+            })}
+          </div>
+          <div class="cases">
+            <p class="panel-title">What the cloud models got wrong</p>
+            <div class="case"><div class="m">Claude Haiku 5.5 · B1 TBE</div><div class="t">Handwritten <code>19/1/16</code> → <code class="x">19.11.2016</code><br>10 months off, not flagged</div></div>
+            <div class="case"><div class="m">GPT-6 Luna · B3 influenza</div><div class="t"><code>21.10.25</code> → <code class="x">24.10.2025</code><br>not flagged</div></div>
+            <div class="case"><div class="m">Gemma 3 27B · B4 travel vaccine</div><div class="t">Smudged <code>?.06.2013</code> → invented <code class="x">07.06.2013</code><br>made-up day, not flagged</div></div>
+            <div class="case ok"><div class="m">Clara · same rows</div><div class="t">Read exactly, or left empty and sent to pharmacist review</div></div>
+          </div>
+        </div>
+      </div>
+      ${foot(SCOPE + ". On-device is stricter: any wrong date not marked low-confidence counts as silent.")}`,
+  });
+
+  // 3b — Cost
+  const byCost = [...rows].sort((a, b) => a.usdPer1k - b.usdPer1k);
+  const maxCost = Math.ceil(Math.max(...rows.map((r) => r.usdPer1k)) / 5) * 5;
+  const money = (v) => (v === 0 ? "$0" : `$${v < 10 ? v.toFixed(2) : Math.round(v)}`);
+  slides.push({
+    id: "cost",
+    html: `
+      <p class="eyebrow">Cost</p>
+      <h2>Clara costs $0 per scan. Every cloud model bills each booklet.</h2>
+      <div class="body">
+        <p class="panel-title">Cost per 1,000 booklets</p>
+        ${columnChart(byCost, (r) => r.usdPer1k, {
+          max: maxCost, gridStep: 5, height: 300, fmt: money, above: true,
+          tip: (r) => `${name(r.model)}: ${money(r.usdPer1k)} per 1,000 booklets${r.tokensPerBooklet ? ` · ~${r.tokensPerBooklet.toLocaleString("en")} tokens per booklet` : " · runs in the browser"}`,
+        })}
+      </div>
+      ${foot(SCOPE + ". Cloud cost = measured tokens × list price per 1M tokens (Nebius /v1/models pricing; OpenAI, Anthropic and Google list prices as of Dec 2026, estimates). Clara's only cost is static web hosting.")}`,
+  });
+
+  // 4 — Speed
+  const bySpeed = [...rows].sort((a, b) => a.sPerBooklet - b.sPerBooklet);
+  const maxS = Math.ceil(Math.max(...rows.map((r) => r.sPerBooklet)) / 5) * 5;
+  slides.push({
+    id: "speed",
+    html: `
+      <p class="eyebrow">Backup · Speed</p>
+      <h2>${f1(ours.sPerBooklet)} s per booklet on a laptop CPU: as fast as the cloud, and the photo never leaves the pharmacy</h2>
+      <div class="body">
+        ${columnChart(bySpeed, (r) => r.sPerBooklet, {
+          max: maxS, gridStep: 10, height: 340, fmt: (v) => `${f1(v)} s`,
+          tip: (r) => `${name(r.model)}: ${f1(r.sPerBooklet)} s per booklet${r.tokensPerBooklet ? ` · ~${r.tokensPerBooklet.toLocaleString("en")} tokens` : " · 0 tokens"}`,
+        })}
+      </div>
+      ${foot(SCOPE + ". On-device timing is warm (models cached in the browser after first load).")}`,
+  });
+
+  // 5 — Data privacy
+  const PI = {"photo": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M8 8h8M8 12h8M8 16h5\"/></svg>", "laptop": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"5\" width=\"16\" height=\"11\" rx=\"1.5\"/><path d=\"M2 19h20\"/><rect x=\"10\" y=\"8.5\" width=\"4\" height=\"4\" rx=\".8\"/><path d=\"M10.8 8.5V7.6a1.2 1.2 0 012.4 0v.9\"/></svg>", "cloud": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 18h10a4 4 0 00.6-7.95A6 6 0 006.2 9.1 4.5 4.5 0 007 18z\"/></svg>", "check": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg>"};
+  const flowStep = (icon, label, cls = "") => `<div class="pstep ${cls}"><span class="pic">${PI[icon]}</span><span>${label}</span></div>`;
+  slides.push({
+    id: "privacy",
+    html: `
+      <p class="eyebrow">Data privacy</p>
+      <h2>The booklet photo never leaves the pharmacy</h2>
+      <div class="body">
+        <div class="pgrid">
+          <div class="ppanel good">
+            <div class="phead"><span class="logo">${LOGOS.ours}</span><b>Clara</b></div>
+            <div class="pflow">${flowStep("photo", "Booklet photo")}<i class="parr">→</i>${flowStep("laptop", "Pharmacy browser", "hl")}<i class="parr">→</i>${flowStep("check", "Vaccination rows")}</div>
+            <div class="pbig">0 bytes uploaded</div>
+            <ul class="plist">
+              <li>Read on the pharmacy's own computer</li>
+              <li>Nothing stored: no database, no browser storage, no logs</li>
+              <li>Never reads name or address, only birth date, allergies and remarks</li>
+            </ul>
+          </div>
+          <div class="ppanel bad">
+            <div class="phead"><b>Any cloud AI</b><small>OpenAI · Anthropic · Google · Nebius</small></div>
+            <div class="pflow">${flowStep("photo", "Booklet photo")}<i class="parr">→</i>${flowStep("cloud", "Provider's servers", "hl")}<i class="parr">→</i>${flowStep("check", "Vaccination rows")}</div>
+            <div class="pbig">Every photo uploaded</div>
+            <ul class="plist">
+              <li>Name, birth date and full vaccination history leave the pharmacy</li>
+              <li>Health data is sensitive personal data under the nDSG</li>
+              <li>Needs a processor contract, and a transfer check for US servers</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      ${foot("Clara: <code>src/reader/</code> makes no network calls with booklet data and uses no localStorage, sessionStorage, IndexedDB or cookies; the open OCR models are downloaded once and cached. Cloud: in our benchmark the full page photo was sent to each provider's API (OpenAI, Anthropic and Google in the US, Nebius in the EU). Only fictional booklets were uploaded for the test.")}`,
+  });
+
+  // 6 — Rules: traceable, up to date, open
+  const RI = {"doc": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z\"/><path d=\"M14 3v5h5M9 13h6M9 17h4\"/></svg>", "code": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14\"/></svg>", "test": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8 12.5l2.8 2.8L16.5 9.5\"/></svg>", "stack": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3l9 5-9 5-9-5z\"/><path d=\"M3 13l9 5 9-5\"/></svg>", "store": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 9l1.5-5h13L20 9\"/><path d=\"M4 9v11h16V9\"/><path d=\"M4 9h16\"/><path d=\"M12 12v5M9.5 14.5h5\"/></svg>"};
+  const rstep = (icon, title, sub, cls = "") => `<div class="rstep ${cls}"><span class="ric">${RI[icon]}</span><b>${title}</b><small>${sub}</small></div>`;
+  slides.push({
+    id: "rules",
+    html: `
+      <p class="eyebrow">Rules & deployment</p>
+      <h2>Every rule traced to its source, tested, versioned, and open for others to build on</h2>
+      <div class="body">
+        <div class="rflow">
+          ${rstep("doc", "Official source", "BAG, cantons, pharmaSuisse")}
+          <i class="rarr">→</i>
+          ${rstep("code", "Explicit rule", "age, interval, canton, doctor")}
+          <i class="rarr">→</i>
+          ${rstep("test", "Automated tests", "every change re-checked")}
+          <i class="rarr">→</i>
+          ${rstep("stack", "Versioned rulebook", "never overwritten, checksum", "key")}
+          <i class="rarr">→</i>
+          ${rstep("store", "Any pharmacy", "just a link, no install")}
+        </div>
+        <div class="rstats">
+          <div class="rstat"><div class="v">559</div><div class="l">Source passages</div><div class="d">Each with document, version, date and the exact quote</div></div>
+          <div class="rstat"><div class="v">10 · 26</div><div class="l">Vaccines · cantons</div><div class="d">208 cantonal permission rules</div></div>
+          <div class="rstat"><div class="v">252</div><div class="l">Automated tests</div><div class="d">A changed fact means a new version, tested before it goes live</div></div>
+          <div class="rstat open"><div class="v">Open</div><div class="l">Rulebook as open data</div><div class="d">Rules and sources for anyone to build on: other pharmacy tools, apps, research</div></div>
+        </div>
+      </div>
+      ${foot("Rulebook: <code>rules/</code> → <code>scripts/build_rulebook.mjs</code> → versioned row in Supabase (append-only; the app checks the sha256 before use). A QR code made with an older rules version is recalculated with a warning. The app is static on Vercel: no server ever receives patient data. Open data: rule encoding and source citations only, never patient data or the organizer's data pack.")}`,
+  });
+
+  // 8 — Backup: flagship models
+  const flag = [...DATA.flagship].sort((a, b) => b.strict - a.strict);
+  const flagWithSilent = flag.filter((r) => r.silentWrongDates > 0).length;
+  const flagCost = flag.map((r) => r.usdPer1k);
+  slides.push({
+    id: "backup-flagship",
+    html: `
+      <p class="eyebrow">Backup · Why not just use the best AI?</p>
+      <h2>${flagWithSilent === flag.length ? "Every flagship model" : flagWithSilent + " of " + flag.length + " flagship models"} still wrote a wrong date with no warning</h2>
+      <p class="sub">They read slightly more rows exactly, at $${Math.round(Math.min(...flagCost))}–${Math.round(Math.max(...flagCost))} per 1,000 booklets. Clara makes mistakes too, but it sends every one of them to the pharmacist.</p>
+      <div class="body">
+        <div class="split">
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>Model</th><th class="n">Strict</th><th class="n">Silent wrong dates</th><th class="n">Cost / 1,000 booklets</th></tr></thead>
+            <tbody>${flag.map((r) => `
+              <tr>
+                <td>${esc(name(r.model))} <span style="color:var(--text-3);font-weight:400">${esc(org(r.model))}</span></td>
+                <td class="n">${f1(pct(r.strict, r.rows))}%</td>
+                <td class="n">${r.silentWrongDates === 0 ? `<span class="pill good">✓ 0</span>` : `<span class="pill crit">⚠ ${r.silentWrongDates}</span>`}</td>
+                <td class="n">~$${Math.round(r.usdPer1k)}</td>
+              </tr>`).join("")}
+              <tr class="ours">
+                <td>${esc(name(ours.model))} <span style="color:var(--text-3);font-weight:400">${esc(org(ours.model))}</span></td>
+                <td class="n">${f1(pct(ours.strict, ours.rows))}%</td>
+                <td class="n"><span class="pill good">✓ 0</span></td>
+                <td class="n">$0</td>
+              </tr>
+            </tbody>
+          </table></div>
+          <div class="cases">
+            <p class="panel-title">Same smudged handwriting, B1 TBE dose: <code>19/1/16</code></p>
+            <div class="case"><div class="m">GPT-6.2 Sol · Gemini Pro</div><div class="t">Wrote <code class="x">19.11.2016</code><br>10 months off, no warning</div></div>
+            <div class="case ok"><div class="m">Clara</div><div class="t">Read <code>19/16</code>, so it left the date empty<br>and asked the pharmacist to check</div></div>
+            <div class="case"><div class="m">Also silent · Clara read both exactly</div><div class="t">Claude Opus 5.5: <code>4.11.2002</code> → <code class="x">9.11.2002</code><br>Gemini Pro: <code>08.11.25</code> → <code class="x">08.11.2023</code></div></div>
+          </div>
+        </div>
+      </div>
+      ${foot(SCOPE.replace("cost-efficient cloud tiers a pharmacy chain would deploy", "flagship cloud tier") + ". Silent errors are 1–2 per model on 139 rows: enough to show it happens, not a reliability ranking.")}`,
+  });
+
+  // Main flow is accuracy; speed, privacy/cost and flagships are backup slides for Q&A.
+  const ORDER = ["headline", "how-it-works", "accuracy", "safety", "cost", "privacy", "rules", "backup-flagship", "speed"];
+  const deckSlides = [...slides].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
+
+  const deck = document.getElementById("deck");
+  deck.innerHTML = deckSlides.map((s) => `<section class="slide" id="${s.id}" aria-label="${s.id}"><button class="png" type="button" data-export="${s.id}">PNG</button>${s.html}</section>`).join("");
+
+  // Tooltips
+  const tip = document.getElementById("tip");
+  deck.addEventListener("pointermove", (e) => {
+    const t = e.target.closest("[data-tip]");
+    if (!t) { tip.style.opacity = 0; return; }
+    tip.textContent = t.dataset.tip;
+    tip.style.left = Math.min(e.clientX + 14, innerWidth - 296) + "px";
+    tip.style.top = e.clientY + 14 + "px";
+    tip.style.opacity = 1;
+  });
+  deck.addEventListener("pointerleave", () => (tip.style.opacity = 0));
+
+  // Theme
+  document.getElementById("theme").addEventListener("click", () => {
+    const dark = getComputedStyle(document.documentElement).colorScheme.includes("dark");
+    document.documentElement.dataset.theme = dark ? "light" : "dark";
+  });
+
+  // PNG export: 1920×1080 per slide
+  async function exportSlide(el) {
+    if (!window.htmlToImage) { alert("PNG export library failed to load."); return; }
+    const bg = getComputedStyle(document.body).getPropertyValue("--surface").trim();
+    const prev = el.getAttribute("style");
+    el.style.width = "1280px";
+    el.style.aspectRatio = "16 / 9";
+    try {
+      const url = await htmlToImage.toPng(el, {
+        pixelRatio: 1.5, backgroundColor: bg,
+        filter: (n) => !(n.classList && n.classList.contains("png")),
       });
-    });
-
-    const toggleBtn = document.getElementById("themeToggle");
-    toggleBtn.addEventListener("click", () => {
-      const cur = document.documentElement.getAttribute("data-theme");
-      const prefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-      const effective = cur || (prefersLight ? "light" : "dark");
-      document.documentElement.setAttribute("data-theme", effective === "dark" ? "light" : "dark");
-    });
-
-    renderBars("strict");
-  </script>
+      const a = document.createElement("a");
+      const theme = getComputedStyle(document.documentElement).colorScheme.includes("dark") ? "dark" : "light";
+      a.download = `benchmark-${el.id}-${theme}.png`;
+      a.href = url;
+      a.click();
+    } finally {
+      if (prev === null) el.removeAttribute("style"); else el.setAttribute("style", prev);
+    }
+  }
+  deck.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-export]");
+    if (b) exportSlide(document.getElementById(b.dataset.export));
+  });
+  document.getElementById("all").addEventListener("click", async () => {
+    for (const el of deck.querySelectorAll(".slide")) await exportSlide(el);
+  });
+})();
+</script>
 </body>
 </html>
